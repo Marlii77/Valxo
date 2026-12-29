@@ -4,15 +4,21 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#050507" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Aegis Vault" />
-  <title>Aegis Vault — Zero-Knowledge Tresor</title>
+  <meta name="apple-mobile-web-app-title" content="Valxo" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='24' height='24' rx='6' fill='%230b0c10' stroke='none'/%3E%3Cpath d='M12 20s6-3 6-7.5V7l-6-2.25L6 7v5.5C6 17 12 20 12 20z'/%3E%3Crect x='9.5' y='11' width='5' height='4' rx='0.8'/%3E%3Cpath d='M10.5 11V9.5a1.5 1.5 0 0 1 3 0V11'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230b0c10'/%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='10' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M90 146s46-23 46-58V48L90 30 44 48v40c0 35 46 58 46 58z'/%3E%3Crect x='71' y='83' width='38' height='31' rx='6'/%3E%3Cpath d='M78 83V72a12 12 0 0 1 24 0v11'/%3E%3C/g%3E%3C/svg%3E" />
+  <title>Valxo — Zero-Knowledge Tresor</title>
 
-  <!-- Google Fonts: Inter -->
+  <!-- Google Fonts: Inter & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <!-- Google Identity Services (für Google Drive OAuth 2.0 im Browser) -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -40,11 +46,10 @@
     :root {
       color-scheme: dark;
       --bg-deep: #050507;
-      --glass-bg: rgba(16, 17, 22, 0.58);
-      --glass-bg-hover: rgba(24, 26, 34, 0.72);
+      --glass-bg: rgba(16, 17, 22, 0.62);
       --glass-border: rgba(255, 255, 255, 0.08);
       --glass-border-strong: rgba(255, 255, 255, 0.14);
-      --glass-highlight: rgba(255, 255, 255, 0.03);
+      --glass-highlight: rgba(255, 255, 255, 0.035);
     }
 
     * {
@@ -59,11 +64,12 @@
       color: #f4f4f5;
       font-family: 'Inter', sans-serif;
       min-height: 100vh;
+      min-height: 100dvh;
       overflow-x: hidden;
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Subtiles animiertes Hintergrund-Grid + Ambient Glow */
+    /* Animiertes Hintergrund-Grid + Ambient Glow */
     .ambient-bg {
       position: fixed;
       inset: 0;
@@ -75,10 +81,10 @@
 
     .ambient-grid {
       position: absolute;
-      inset: -40px;
+      inset: -56px;
       background-image:
-        linear-gradient(to right, rgba(255, 255, 255, 0.028) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+        linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
       background-size: 56px 56px;
       mask-image: radial-gradient(ellipse 80% 65% at 50% 25%, #000 35%, transparent 100%);
       -webkit-mask-image: radial-gradient(ellipse 80% 65% at 50% 25%, #000 35%, transparent 100%);
@@ -103,7 +109,7 @@
       height: 48vw;
       max-width: 560px;
       max-height: 560px;
-      background: radial-gradient(circle, rgba(99, 102, 241, 0.7), rgba(56, 189, 248, 0.15) 70%, transparent);
+      background: radial-gradient(circle, rgba(99, 102, 241, 0.65), rgba(56, 189, 248, 0.15) 70%, transparent);
       top: -14%;
       left: -8%;
     }
@@ -152,7 +158,7 @@
     }
 
     .glass-input {
-      background: rgba(8, 9, 13, 0.65);
+      background: rgba(8, 9, 13, 0.68);
       border: 1px solid var(--glass-border);
       color: #f4f4f5;
       transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
@@ -160,17 +166,20 @@
 
     .glass-input:focus {
       outline: none;
-      background: rgba(10, 12, 18, 0.85);
+      background: rgba(10, 12, 18, 0.88);
       border-color: rgba(255, 255, 255, 0.28);
       box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.06);
     }
 
+    .glass-input option {
+      background-color: #111218;
+      color: #f4f4f5;
+    }
+
     .btn-primary {
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(228, 228, 231, 0.92) 100%);
+      background: #ffffff;
       color: #09090b;
-      border: 1px solid rgba(255, 255, 255, 0.8);
-      box-shadow: 0 4px 18px rgba(255, 255, 255, 0.12);
-      transition: transform 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+      transition: opacity 0.15s ease, transform 0.15s ease, box-shadow 0.2s ease;
     }
 
     .btn-primary:hover {
@@ -178,9 +187,8 @@
       box-shadow: 0 6px 22px rgba(255, 255, 255, 0.18);
     }
 
-    .btn-primary:active {
-      transform: scale(0.98);
-    }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
 
     .btn-ghost {
       background: rgba(255, 255, 255, 0.04);
@@ -194,29 +202,19 @@
       border-color: var(--glass-border-strong);
     }
 
-    .btn-ghost:active {
-      transform: scale(0.97);
-    }
+    .btn-ghost:active { transform: scale(0.97); }
 
-    /* Hide scrollbar for category pills */
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-    /* Masked secret dot spacing */
     .secret-masked {
       letter-spacing: 0.18em;
       user-select: none;
     }
 
-    /* Safe area spacing for iPhone PWA */
-    .pb-safe {
-      padding-bottom: max(1rem, env(safe-area-inset-bottom));
-    }
-    .pt-safe {
-      padding-top: max(0.75rem, env(safe-area-inset-top));
-    }
+    .pb-safe { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+    .pt-safe { padding-top: max(0.5rem, env(safe-area-inset-top)); }
 
-    /* Fade/Scale Animations */
     @keyframes fadeUp {
       from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
@@ -230,9 +228,12 @@
       20%, 60% { transform: translateX(-6px); }
       40%, 80% { transform: translateX(6px); }
     }
-    .animate-shake {
-      animation: shake 0.35s ease;
+    .animate-shake { animation: shake 0.35s ease; }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
     }
+    .animate-spin-slow { animation: spin 1s linear infinite; }
   </style>
 </head>
 <body class="selection:bg-white/20 selection:text-white">
@@ -247,36 +248,132 @@
   <!-- =========================================
        TOAST NOTIFICATION
        ========================================= -->
-  <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-[100] pointer-events-none opacity-0 -translate-y-2 transition-all duration-200">
+  <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-[120] pointer-events-none opacity-0 -translate-y-2 transition-all duration-200 max-w-[90vw]">
     <div class="glass px-4 py-2.5 rounded-full flex items-center gap-2 text-xs font-medium text-white shadow-2xl border border-white/15">
       <svg id="toast-icon" class="w-4 h-4 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
         <polyline points="20 6 9 17 4 12"></polyline>
       </svg>
-      <span id="toast-text">Kopiert</span>
+      <span id="toast-text" class="truncate">Kopiert</span>
     </div>
   </div>
 
   <!-- =========================================
-       LOCK SCREEN / SETUP SCREEN
+       BOOT LOADING SCREEN
        ========================================= -->
-  <section id="lock-screen" class="relative z-20 min-h-screen flex flex-col items-center justify-center px-4 py-10">
-    <div id="lock-card" class="glass w-full max-w-md rounded-3xl p-7 sm:p-9 animate-fade-up">
-      <!-- Brand Header -->
+  <section id="boot-screen" class="relative z-30 min-h-[100dvh] flex flex-col items-center justify-center px-4">
+    <div class="w-12 h-12 rounded-2xl bg-white/[0.06] border border-white/10 flex items-center justify-center mb-4">
+      <svg class="w-6 h-6 text-zinc-300 animate-spin-slow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12a9 9 0 1 1-6.219-8.56"></path>
+      </svg>
+    </div>
+    <p class="text-xs text-zinc-400 tracking-wide">Verbinde mit Valxo...</p>
+  </section>
+
+  <!-- =========================================
+       STEP 1: FIREBASE AUTH LOGIN SCREEN
+       ========================================= -->
+  <section id="auth-screen" class="hidden relative z-20 min-h-[100dvh] flex flex-col items-center justify-center px-4 py-10">
+    <div id="auth-card" class="glass w-full max-w-md rounded-3xl p-7 sm:p-9 animate-fade-up">
       <div class="flex flex-col items-center text-center mb-7">
-        <div class="w-14 h-14 rounded-2xl bg-white/[0.06] border border-white/12 flex items-center justify-center mb-4 shadow-inner">
+        <div class="w-14 h-14 rounded-2xl bg-white/[0.06] border border-white/[0.12] flex items-center justify-center mb-4 shadow-inner">
           <svg class="w-7 h-7 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
             <rect x="9" y="11" width="6" height="5" rx="1"></rect>
             <path d="M10 11V9a2 2 0 1 1 4 0v2"></path>
           </svg>
         </div>
-        <h1 class="text-2xl font-semibold tracking-tight text-white">Aegis Vault</h1>
-        <p id="lock-subtitle" class="text-sm text-zinc-400 mt-1.5 leading-relaxed">
-          Zero-Knowledge-Tresor. Alle Daten werden ausschließlich lokal in deinem Browser mit AES-GCM verschlüsselt.
+        <div class="text-[10px] font-medium uppercase tracking-[0.2em] text-zinc-500 mb-1.5">Schritt 1 von 2 · Konto-Login</div>
+        <h1 class="text-2xl font-semibold tracking-tight text-white">Valxo</h1>
+        <p class="text-sm text-zinc-400 mt-1.5 leading-relaxed">
+          Melde dich mit deinem Firebase-Konto an, um deinen verschlüsselten Tresor zu synchronisieren.
         </p>
       </div>
 
-      <!-- Unlock Form -->
+      <form id="auth-form" class="space-y-4">
+        <div>
+          <label for="auth-email" class="block text-xs font-medium text-zinc-400 mb-1.5">E-Mail-Adresse</label>
+          <input
+            id="auth-email"
+            type="email"
+            autocomplete="email"
+            required
+            placeholder="name@beispiel.de"
+            class="glass-input w-full rounded-xl px-4 py-3 text-sm"
+          />
+        </div>
+
+        <div>
+          <label for="auth-password" class="block text-xs font-medium text-zinc-400 mb-1.5">Konto-Passwort</label>
+          <div class="relative">
+            <input
+              id="auth-password"
+              type="password"
+              autocomplete="current-password"
+              required
+              placeholder="Passwort eingeben"
+              class="glass-input w-full rounded-xl pl-4 pr-11 py-3 text-sm"
+            />
+            <button type="button" id="toggle-auth-pw" aria-label="Passwort anzeigen" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-zinc-400 hover:text-white transition-colors">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <p id="auth-error" class="hidden text-xs text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-xl px-3.5 py-2.5 leading-relaxed"></p>
+
+        <button id="auth-submit-btn" type="submit" class="btn-primary w-full rounded-xl py-3 text-sm font-semibold flex items-center justify-center gap-2 mt-2">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+            <polyline points="10 17 15 12 10 7"></polyline>
+            <line x1="15" y1="12" x2="3" y2="12"></line>
+          </svg>
+          <span id="auth-submit-text">Anmelden</span>
+        </button>
+      </form>
+
+      <div class="mt-6 pt-5 border-t border-white/[0.06] flex items-center justify-between text-[11px] text-zinc-500">
+        <span class="flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400/80"></span>
+          Zero-Knowledge Cloud-Sync
+        </span>
+        <span>Firebase Auth</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================
+       STEP 2: MASTER PASSWORD LOCK SCREEN
+       ========================================= -->
+  <section id="lock-screen" class="hidden relative z-20 min-h-[100dvh] flex flex-col items-center justify-center px-4 py-10">
+    <div id="lock-card" class="glass w-full max-w-md rounded-3xl p-7 sm:p-9 animate-fade-up">
+      <div class="flex flex-col items-center text-center mb-7">
+        <div class="w-14 h-14 rounded-2xl bg-white/[0.06] border border-white/[0.12] flex items-center justify-center mb-4 shadow-inner">
+          <svg class="w-7 h-7 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+        </div>
+        <div class="text-[10px] font-medium uppercase tracking-[0.2em] text-zinc-500 mb-1.5">Schritt 2 von 2 · Zero-Knowledge</div>
+        <h1 class="text-2xl font-semibold tracking-tight text-white">Tresor entsperren</h1>
+        <p id="lock-subtitle" class="text-sm text-zinc-400 mt-1.5 leading-relaxed">
+          Gib dein Master-Passwort ein, um deine Daten lokal im Browser zu entschlüsseln.
+        </p>
+      </div>
+
+      <!-- Signed-in user pill -->
+      <div class="mb-5 px-3.5 py-2.5 rounded-xl bg-white/[0.03] border border-white/[0.07] flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
+          <span id="lock-user-email" class="text-xs text-zinc-300 truncate">-</span>
+        </div>
+        <button id="lock-logout-btn" type="button" class="text-[11px] text-zinc-400 hover:text-white transition-colors shrink-0">
+          Abmelden
+        </button>
+      </div>
+
       <form id="unlock-form" class="space-y-4">
         <div>
           <label for="master-password" class="block text-xs font-medium text-zinc-400 mb-1.5">Master-Passwort</label>
@@ -298,7 +395,7 @@
           </div>
         </div>
 
-        <!-- Confirm Field (nur beim ersten Setup sichtbar) -->
+        <!-- Confirm Field (only during first-time vault creation) -->
         <div id="confirm-pw-wrapper" class="hidden">
           <label for="master-password-confirm" class="block text-xs font-medium text-zinc-400 mb-1.5">Master-Passwort bestätigen</label>
           <input
@@ -308,8 +405,8 @@
             placeholder="Passwort wiederholen"
             class="glass-input w-full rounded-xl px-4 py-3 text-sm"
           />
-          <p class="text-[11px] text-zinc-500 mt-2 leading-relaxed">
-            Wichtig: Es gibt kein Passwort-Reset. Wenn du das Master-Passwort vergisst, sind die verschlüsselten Daten unwiderruflich unlesbar.
+          <p class="text-[11px] text-amber-300/80 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3 py-2 mt-2.5 leading-relaxed">
+            Wichtig: Ein vergessenes Master-Passwort kann nicht wiederhergestellt werden. Deine Daten wären dauerhaft unlesbar.
           </p>
         </div>
 
@@ -324,20 +421,25 @@
         </button>
       </form>
 
-      <!-- Footer Info -->
+      <!-- Fatal Cloud/Offline Error State (verhindert versehentliches Überschreiben im Setup-Modus) -->
+      <div id="lock-retry-wrap" class="hidden space-y-4">
+        <p id="lock-fatal-error" class="text-xs text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-xl px-4 py-3 leading-relaxed"></p>
+        <button id="lock-retry-btn" type="button" class="btn-primary w-full rounded-xl py-3 text-sm font-semibold flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <polyline points="1 20 1 14 7 14"></polyline>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+          </svg>
+          <span>Erneut verbinden</span>
+        </button>
+      </div>
+
       <div class="mt-6 pt-5 border-t border-white/[0.06] flex items-center justify-between text-[11px] text-zinc-500">
         <span class="flex items-center gap-1.5">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400/80"></span>
           AES-256-GCM · PBKDF2
         </span>
-        <span id="lock-storage-badge">Lokal</span>
-      </div>
-
-      <!-- Optional Import on Fresh Setup -->
-      <div id="setup-import-wrap" class="hidden mt-4 text-center">
-        <button type="button" id="setup-import-btn" class="text-xs text-zinc-400 hover:text-white underline underline-offset-4 transition-colors">
-          Bestehendes Backup (.json) importieren
-        </button>
+        <span id="lock-source-label">Cloud bereit</span>
       </div>
     </div>
   </section>
@@ -345,33 +447,32 @@
   <!-- =========================================
        MAIN APP SHELL
        ========================================= -->
-  <div id="app-shell" class="hidden relative z-10 min-h-screen flex flex-col">
+  <div id="app-shell" class="hidden relative z-10 min-h-[100dvh] flex flex-col">
 
     <!-- Sticky Glass Header -->
     <header class="sticky top-0 z-30 glass border-x-0 border-t-0 pt-safe">
       <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-        <!-- Logo -->
+        <!-- Brand & Live Sync Status -->
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-9 h-9 rounded-xl bg-white/[0.06] border border-white/10 flex items-center justify-center shrink-0">
-            <svg class="w-4.5 h-4.5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
               <rect x="9" y="11" width="6" height="5" rx="1"></rect>
               <path d="M10 11V9a2 2 0 1 1 4 0v2"></path>
             </svg>
           </div>
           <div class="truncate">
-            <div class="text-sm font-semibold tracking-tight text-white leading-none">Aegis Vault</div>
+            <div class="text-sm font-semibold tracking-tight text-white leading-none">Valxo</div>
             <div class="flex items-center gap-1.5 mt-1">
               <span id="sync-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-              <span id="sync-status-label" class="text-[11px] text-zinc-400 truncate">Lokal verschlüsselt</span>
+              <span id="sync-status-label" class="text-[11px] text-zinc-400 truncate">Synchronisiert</span>
             </div>
           </div>
         </div>
 
         <!-- Header Actions -->
         <div class="flex items-center gap-2 shrink-0">
-          <!-- Auto-Lock Countdown -->
-          <div class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.04] border border-white/[0.07] text-[11px] text-zinc-400 font-mono" title="Auto-Lock Countdown">
+          <div id="autolock-pill" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.04] border border-white/[0.07] text-[11px] text-zinc-400 font-mono" title="Auto-Lock Countdown">
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="10"></circle>
               <polyline points="12 6 12 12 16 14"></polyline>
@@ -379,10 +480,10 @@
             <span id="autolock-timer">05:00</span>
           </div>
 
-          <button id="open-settings-btn" type="button" class="btn-ghost p-2.5 rounded-xl" title="Einstellungen & Sync" aria-label="Einstellungen">
+          <button id="open-settings-btn" type="button" class="btn-ghost p-2.5 rounded-xl" title="Einstellungen" aria-label="Einstellungen">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="3"></circle>
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
             </svg>
           </button>
 
@@ -428,14 +529,10 @@
       </div>
 
       <!-- Category Filter Pills -->
-      <div id="category-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 mb-5">
-        <!-- Rendered by JS -->
-      </div>
+      <div id="category-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 mb-5"></div>
 
       <!-- Entries Grid -->
-      <div id="entries-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        <!-- Rendered by JS -->
-      </div>
+      <div id="entries-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
 
       <!-- Empty State -->
       <div id="empty-state" class="hidden glass rounded-3xl p-10 text-center max-w-md mx-auto mt-8">
@@ -446,21 +543,26 @@
             <line x1="12" y1="22.08" x2="12" y2="12"></line>
           </svg>
         </div>
-        <h3 class="text-base font-medium text-white">Noch keine Einträge</h3>
-        <p class="text-xs text-zinc-400 mt-1.5 leading-relaxed">
+        <h3 id="empty-state-title" class="text-base font-medium text-white">Noch keine Einträge</h3>
+        <p id="empty-state-desc" class="text-xs text-zinc-400 mt-1.5 leading-relaxed">
           Lege deinen ersten Eintrag an – z. B. Ausweisnummer, IBAN, Versicherungsschein oder Seriennummer.
         </p>
-        <button id="empty-add-btn" type="button" class="btn-primary mt-5 px-4 py-2.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="12" y1="5" x2="12" y2="19"></line>
-            <line x1="5" y1="12" x2="19" y2="12"></line>
-          </svg>
-          <span>Ersten Eintrag erstellen</span>
-        </button>
+        <div class="mt-5 flex items-center justify-center gap-2">
+          <button id="empty-reset-btn" type="button" class="hidden btn-ghost px-4 py-2.5 rounded-xl text-xs font-medium">
+            Filter zurücksetzen
+          </button>
+          <button id="empty-add-btn" type="button" class="btn-primary px-4 py-2.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span id="empty-add-label">Ersten Eintrag erstellen</span>
+          </button>
+        </div>
       </div>
     </main>
 
-    <!-- Mobile Bottom Navigation (iPhone PWA Feeling) -->
+    <!-- Mobile Bottom Navigation (iPhone PWA) -->
     <nav class="sm:hidden fixed bottom-0 left-0 right-0 z-30 glass border-x-0 border-b-0 pb-safe">
       <div class="grid grid-cols-3 items-center h-16 px-4">
         <button id="mob-nav-vault" type="button" class="flex flex-col items-center justify-center gap-1 text-white">
@@ -518,18 +620,18 @@
             <select id="entry-category" class="glass-input w-full rounded-xl px-3.5 py-2.5 text-sm">
               <option value="Identität">Identität</option>
               <option value="Finanzen">Finanzen</option>
-              <option value="Auto & Technik">Auto & Technik</option>
+              <option value="Dokumente">Dokumente</option>
+              <option value="Auto/Technik">Auto/Technik</option>
               <option value="Verträge">Verträge</option>
               <option value="Sonstiges">Sonstiges</option>
             </select>
           </div>
         </div>
 
-        <!-- Dynamic Custom Fields -->
         <div>
           <div class="flex items-center justify-between mb-2">
-            <label class="text-xs font-medium text-zinc-400">Benutzerdefinierte Felder</label>
-            <button id="add-field-btn" type="button" class="text-xs text-zinc-200 hover:text-white flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] transition-colors">
+            <label class="text-xs font-medium text-zinc-400">Datenfelder</label>
+            <button id="add-field-btn" type="button" class="text-[11px] font-medium text-zinc-300 hover:text-white bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="12" y1="5" x2="12" y2="19"></line>
                 <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -537,14 +639,60 @@
               <span>Feld hinzufügen</span>
             </button>
           </div>
-          <div id="fields-editor" class="space-y-2.5">
-            <!-- Rendered by JS -->
+          <div id="fields-editor" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Verschlüsselte Datei-Anhänge (Google Drive 5 TB + Firestore-Fallback) -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-xs font-medium text-zinc-400">Anhänge (Fotos, PDFs, Dateien)</label>
+            <span id="attachment-limit-label" class="text-[11px] text-zinc-500">AES-256 · Drive max. 50 MB</span>
           </div>
+
+          <!-- Kompakter Google-Drive-Verbindungsstatus -->
+          <div id="entry-drive-status" class="rounded-xl bg-white/[0.03] border border-white/[0.07] px-3 py-2 mb-2.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span id="entry-drive-dot" class="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"></span>
+              <span id="entry-drive-label" class="text-[11px] text-zinc-300 truncate">Google Drive nicht verbunden</span>
+            </div>
+            <button id="entry-drive-connect-btn" type="button" class="text-[11px] font-medium text-white bg-white/[0.08] hover:bg-white/[0.15] border border-white/[0.12] px-2.5 py-1 rounded-lg transition-colors shrink-0">
+              Verbinden
+            </button>
+          </div>
+
+          <div
+            id="attachment-dropzone"
+            role="button"
+            tabindex="0"
+            class="rounded-2xl border border-dashed border-white/15 bg-black/25 hover:bg-white/[0.04] hover:border-white/25 transition-colors p-4 text-center cursor-pointer"
+          >
+            <div class="w-9 h-9 rounded-xl bg-white/[0.05] border border-white/10 flex items-center justify-center mx-auto mb-2 text-zinc-300">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+            </div>
+            <div class="text-xs font-medium text-zinc-200">Foto, PDF oder Datei auswählen</div>
+            <div id="attachment-dropzone-sub" class="text-[11px] text-zinc-500 mt-0.5">Klicken oder hierher ziehen · verschlüsselt in Valxo/&lt;Kategorie&gt;</div>
+          </div>
+          <div id="attachments-editor" class="space-y-2 mt-2.5"></div>
         </div>
 
         <div>
           <label for="entry-note" class="block text-xs font-medium text-zinc-400 mb-1.5">Optionale Notiz</label>
           <textarea id="entry-note" rows="3" placeholder="Zusätzliche Hinweise, Ablaufdaten, Ansprechpartner..." class="glass-input w-full rounded-xl px-3.5 py-2.5 text-sm resize-none"></textarea>
+        </div>
+
+        <!-- Upload-Fortschritt -->
+        <div id="entry-upload-progress" class="hidden rounded-xl bg-white/[0.04] border border-white/[0.08] p-3 space-y-2">
+          <div class="flex items-center justify-between text-[11px] text-zinc-300">
+            <span id="entry-upload-label">Verschlüssele & lade hoch...</span>
+            <span id="entry-upload-pct" class="font-mono text-zinc-400">0%</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+            <div id="entry-upload-bar" class="h-full bg-white rounded-full transition-all duration-200" style="width: 0%"></div>
+          </div>
         </div>
 
         <div class="flex items-center justify-between gap-3 pt-2">
@@ -553,7 +701,7 @@
           </button>
           <div class="flex items-center gap-2 ml-auto">
             <button id="cancel-entry-btn" type="button" class="btn-ghost px-4 py-2.5 rounded-xl text-xs font-medium">Abbrechen</button>
-            <button type="submit" class="btn-primary px-5 py-2.5 rounded-xl text-xs font-semibold">Speichern</button>
+            <button id="save-entry-btn" type="submit" class="btn-primary px-5 py-2.5 rounded-xl text-xs font-semibold">Speichern</button>
           </div>
         </div>
       </form>
@@ -561,7 +709,7 @@
   </div>
 
   <!-- =========================================
-       MODAL: SETTINGS, BACKUP & FIREBASE
+       MODAL: SETTINGS, SYNC & BACKUP
        ========================================= -->
   <div id="settings-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-0 sm:p-4">
     <div class="glass w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col overflow-hidden animate-fade-up border-b-0 sm:border-b">
@@ -576,20 +724,101 @@
       </div>
 
       <div class="p-6 overflow-y-auto space-y-6 pb-safe">
-        <!-- Auto-Lock Timer -->
+        <!-- Konto & Cloud-Sync -->
+        <div>
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-3">Konto & Cloud-Sync</h3>
+          <div class="glass-card rounded-2xl p-4 space-y-3.5">
+            <div class="flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="text-xs text-zinc-500">Angemeldet als</div>
+                <div id="settings-user-email" class="text-sm font-medium text-white truncate">-</div>
+              </div>
+              <button id="settings-logout-btn" type="button" class="btn-ghost px-3 py-1.5 rounded-xl text-xs font-medium shrink-0">
+                Abmelden
+              </button>
+            </div>
+
+            <div class="pt-3 border-t border-white/[0.06] flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span id="settings-sync-dot" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+                <div class="min-w-0">
+                  <div id="settings-sync-state" class="text-xs font-medium text-white">Online · Synchronisiert</div>
+                  <div id="settings-sync-time" class="text-[11px] text-zinc-400">Gerade eben</div>
+                </div>
+              </div>
+              <button id="manual-sync-btn" type="button" class="btn-ghost px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-1.5 shrink-0">
+                <svg id="manual-sync-icon" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="23 4 23 10 17 10"></polyline>
+                  <polyline points="1 20 1 14 7 14"></polyline>
+                  <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                </svg>
+                <span>Jetzt synchronisieren</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Google Drive Dateispeicher (5 TB) -->
+        <div>
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-3">Google Drive Dateispeicher</h3>
+          <div class="glass-card rounded-2xl p-4 space-y-3.5">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span id="settings-drive-dot" class="w-2 h-2 rounded-full bg-zinc-500 shrink-0 mt-0.5"></span>
+                <div class="min-w-0">
+                  <div id="settings-drive-state" class="text-xs font-medium text-white">Nicht verbunden</div>
+                  <div id="settings-drive-meta" class="text-[11px] text-zinc-400 truncate mt-0.5">Ordner: Valxo / &lt;Kategorie&gt;</div>
+                </div>
+              </div>
+              <span id="settings-drive-ttl" class="hidden text-[10px] font-mono text-zinc-400 bg-white/[0.05] border border-white/[0.08] px-2 py-1 rounded-lg shrink-0">60 Min.</span>
+            </div>
+
+            <div id="settings-drive-quota-wrap" class="hidden space-y-1.5 pt-1">
+              <div class="flex items-center justify-between text-[11px] text-zinc-400">
+                <span id="settings-drive-account" class="truncate">-</span>
+                <span id="settings-drive-quota-text" class="font-mono shrink-0 ml-2">-</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+                <div id="settings-drive-quota-bar" class="h-full bg-emerald-400/80 rounded-full transition-all duration-300" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 pt-1">
+              <button id="settings-drive-connect-btn" type="button" class="btn-primary flex-1 py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-2">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path>
+                </svg>
+                <span id="settings-drive-connect-text">Mit Google Drive verbinden</span>
+              </button>
+              <button id="settings-drive-disconnect-btn" type="button" class="hidden btn-ghost py-2.5 px-3.5 rounded-xl text-xs font-medium shrink-0">
+                Trennen
+              </button>
+            </div>
+          </div>
+          <p class="text-[11px] text-zinc-400 bg-white/[0.03] border border-white/[0.07] rounded-xl px-3.5 py-2.5 mt-2.5 leading-relaxed">
+            Valxo nutzt den sicheren Minimal-Zugriff (<span class="font-mono text-zinc-300">drive.file</span>) und legt einen eigenen Ordner <span class="text-zinc-200 font-medium">Valxo</span> mit Unterordnern pro Kategorie an. Andere Drive-Dateien bleiben unsichtbar; alle Uploads werden vorab per AES-256-GCM verschlüsselt.
+          </p>
+        </div>
+
+        <!-- Sicherheit & Auto-Lock -->
         <div>
           <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-3">Sicherheit</h3>
           <div class="glass-card rounded-2xl p-4 flex items-center justify-between gap-4">
             <div>
               <div class="text-sm font-medium text-white">Auto-Lock bei Inaktivität</div>
-              <div class="text-xs text-zinc-400 mt-0.5">Tresor sperrt sich automatisch</div>
+              <div class="text-xs text-zinc-400 mt-0.5">Löscht Schlüssel aus dem RAM</div>
             </div>
             <select id="autolock-select" class="glass-input rounded-xl px-3 py-2 text-xs font-medium">
+              <option value="1">1 Min.</option>
               <option value="2">2 Min.</option>
               <option value="5">5 Min.</option>
-              <option value="15">15 Min.</option>
+              <option value="10">10 Min.</option>
+              <option value="0">Aus</option>
             </select>
           </div>
+          <p class="text-[11px] text-zinc-400 bg-white/[0.03] border border-white/[0.07] rounded-xl px-3.5 py-2.5 mt-2.5 leading-relaxed">
+            Hinweis: Dein Master-Passwort verlässt niemals dein Gerät. Wenn du es vergisst, können die verschlüsselten Daten nicht wiederhergestellt werden.
+          </p>
         </div>
 
         <!-- Backup Export / Import -->
@@ -597,7 +826,7 @@
           <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-3">Verschlüsseltes Backup</h3>
           <div class="glass-card rounded-2xl p-4 space-y-3">
             <p class="text-xs text-zinc-400 leading-relaxed">
-              Exportiert den reinen AES-GCM-verschlüsselten Blob (inkl. Salt & IV) als JSON-Datei. Ohne dein Master-Passwort wertlos.
+              Exportiert den reinen AES-256-GCM-verschlüsselten Tresor-Blob als JSON-Datei (Dateianhänge liegen separat verschlüsselt in Google Drive bzw. Firestore).
             </p>
             <div class="grid grid-cols-2 gap-2.5">
               <button id="export-backup-btn" type="button" class="btn-ghost py-2.5 px-3 rounded-xl text-xs font-medium flex items-center justify-center gap-2">
@@ -619,47 +848,93 @@
             </div>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
 
-        <!-- Sync Status & Firebase Guide -->
-        <div>
-          <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-3">Speicher-Modus & Cloud-Sync</h3>
-          <div class="glass-card rounded-2xl p-4 space-y-3">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-2.5">
-                <span id="settings-sync-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                <span id="settings-sync-title" class="text-sm font-medium text-white">Lokal-Modus (localStorage)</span>
-              </div>
-              <span class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-white/[0.06] text-zinc-300 border border-white/[0.08]">Zero-Knowledge</span>
-            </div>
-            <p class="text-xs text-zinc-400 leading-relaxed">
-              Um zwischen PC und Handy in Echtzeit zu synchronisieren, öffne diese HTML-Datei im Editor, trage im Abschnitt <code class="font-mono text-zinc-200">FIREBASE SYNC CONFIG</code> deine Firebase-Daten ein und setze <code class="font-mono text-zinc-200">ENABLED: true</code>.
-            </p>
-            <div id="firebase-auth-actions" class="hidden pt-2 border-t border-white/[0.06] flex items-center justify-between gap-2">
-              <span id="firebase-user-label" class="text-xs text-zinc-400 truncate">Nicht angemeldet</span>
-              <button id="firebase-login-btn" type="button" class="btn-ghost px-3 py-1.5 rounded-lg text-xs font-medium">Anmelden</button>
-            </div>
+  <!-- =========================================
+       MODAL: ZERO-KNOWLEDGE FILE VIEWER
+       ========================================= -->
+  <div id="viewer-modal" class="hidden fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-md p-0 sm:p-4">
+    <div class="glass w-full max-w-4xl rounded-t-3xl sm:rounded-3xl max-h-[94dvh] flex flex-col overflow-hidden animate-fade-up border-b-0 sm:border-b">
+      <div class="flex items-center justify-between gap-3 px-5 py-4 border-b border-white/[0.08]">
+        <div class="min-w-0">
+          <h2 id="viewer-title" class="text-sm font-semibold text-white truncate">Datei</h2>
+          <p id="viewer-meta" class="text-[11px] text-zinc-400 truncate mt-0.5">-</p>
+        </div>
+        <button id="close-viewer-modal" type="button" aria-label="Schließen" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-auto p-4 sm:p-5 flex flex-col items-center justify-center min-h-[260px] bg-black/30">
+        <!-- Loading / Decryption State -->
+        <div id="viewer-loading" class="w-full max-w-xs text-center space-y-3 py-10">
+          <div class="w-10 h-10 rounded-2xl bg-white/[0.06] border border-white/10 flex items-center justify-center mx-auto">
+            <svg class="w-5 h-5 text-zinc-300 animate-spin-slow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 1 1-6.219-8.56"></path>
+            </svg>
+          </div>
+          <div id="viewer-loading-text" class="text-xs text-zinc-300">Lade & entschlüssle Datei...</div>
+          <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+            <div id="viewer-progress-bar" class="h-full bg-white rounded-full transition-all duration-200" style="width: 0%"></div>
           </div>
         </div>
 
-        <!-- Danger Zone: Reset Vault -->
-        <div>
-          <h3 class="text-xs font-semibold uppercase tracking-wider text-rose-400/80 mb-3">Gefahrenbereich</h3>
-          <div class="rounded-2xl p-4 bg-rose-500/[0.06] border border-rose-500/20 flex items-center justify-between gap-4">
-            <div>
-              <div class="text-sm font-medium text-rose-200">Tresor zurücksetzen</div>
-              <div class="text-xs text-rose-300/70 mt-0.5">Löscht alle lokalen Daten unwiderruflich</div>
-            </div>
-            <button id="reset-vault-btn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-medium text-rose-300 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/25 transition-colors shrink-0">
-              Zurücksetzen
-            </button>
+        <!-- Error State -->
+        <div id="viewer-error" class="hidden max-w-sm text-center space-y-3 py-8">
+          <div class="w-10 h-10 rounded-2xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center mx-auto text-rose-400">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
           </div>
+          <p id="viewer-error-text" class="text-xs text-rose-300 leading-relaxed">Datei konnte nicht geladen werden.</p>
+          <button id="viewer-connect-drive-btn" type="button" class="hidden btn-primary px-4 py-2.5 rounded-xl text-xs font-semibold inline-flex items-center gap-2 mx-auto">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path>
+            </svg>
+            <span>Mit Google Drive verbinden</span>
+          </button>
+        </div>
+
+        <!-- Decrypted Preview Container -->
+        <div id="viewer-content" class="hidden w-full flex flex-col items-center justify-center"></div>
+      </div>
+
+      <div id="viewer-footer" class="hidden px-5 py-3.5 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-2 pb-safe">
+        <span class="text-[11px] text-zinc-500 flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400/80"></span>
+          Lokal im RAM entschlüsselt
+        </span>
+        <div class="flex items-center gap-2 ml-auto">
+          <button id="viewer-open-tab-btn" type="button" class="btn-ghost px-3.5 py-2 rounded-xl text-xs font-medium flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+              <polyline points="15 3 21 3 21 9"></polyline>
+              <line x1="10" y1="14" x2="21" y2="3"></line>
+            </svg>
+            <span>Öffnen</span>
+          </button>
+          <button id="viewer-download-btn" type="button" class="btn-primary px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>Herunterladen</span>
+          </button>
         </div>
       </div>
     </div>
   </div>
 
   <!-- =========================================
-       CONFIRM MODAL (No native confirm/alert!)
+       CONFIRM MODAL (No native confirm/alert)
        ========================================= -->
   <div id="confirm-modal" class="hidden fixed inset-0 z-[70] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
     <div class="glass w-full max-w-sm rounded-3xl p-6 animate-fade-up">
@@ -672,134 +947,97 @@
     </div>
   </div>
 
-  <!-- Hidden File Input for Backup Import -->
   <input id="backup-file-input" type="file" accept=".json,application/json" class="hidden" />
+  <input id="attachment-file-input" type="file" multiple class="hidden" />
 
   <!-- =========================================
-       APPLICATION SCRIPT
+       APPLICATION SCRIPT (Firebase v10+ Modular)
        ========================================= -->
   <script type="module">
-    /**
-     * =========================================================================
-     * FIREBASE SYNC CONFIG (Optional – für PC ↔ Handy Echtzeit-Synchronisation)
-     * -------------------------------------------------------------------------
-     * Anleitung:
-     * 1. Erstelle ein Projekt in der Firebase Console (https://console.firebase.google.com).
-     * 2. Aktiviere "Authentication" (Anmeldemethode: Google) und "Firestore Database".
-     * 3. Firestore Sicherheitsregeln (nur du darfst deinen Tresor lesen/schreiben):
-     *      rules_version = '2';
-     *      service cloud.firestore {
-     *        match /databases/{database}/documents {
-     *          match /vaults/{userId} {
-     *            allow read, write: if request.auth != null && request.auth.uid == userId;
-     *          }
-     *        }
-     *      }
-     * 4. Setze ENABLED auf true und trage unten deine firebaseConfig ein.
-     *    In Firestore wird AUSSCHLIESSLICH der AES-GCM-verschlüsselte Blob gespeichert.
-     * =========================================================================
-     */
-    const FIREBASE_SYNC_CONFIG = {
-      ENABLED: false,
-      firebaseConfig: {
-        apiKey: "DEIN_API_KEY",
-        authDomain: "DEIN_PROJEKT.firebaseapp.com",
-        projectId: "DEIN_PROJEKT",
-        storageBucket: "DEIN_PROJEKT.appspot.com",
-        messagingSenderId: "DEINE_ID",
-        appId: "DEINE_APP_ID"
-      }
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth,
+      onAuthStateChanged,
+      signInWithEmailAndPassword,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      deleteDoc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // Exakte Firebase-Konfiguration des Benutzers
+    const firebaseConfig = {
+      apiKey: "AIzaSyC-FJKCIfzjHKKY-e1jUXRnTme6dIqoOu8",
+      authDomain: "spark-plan-eb503.firebaseapp.com",
+      projectId: "spark-plan-eb503",
+      storageBucket: "spark-plan-eb503.firebasestorage.app",
+      messagingSenderId: "1096795403087",
+      appId: "1:1096795403087:web:22b85e1a4562e91eb5cb3a"
     };
 
-    // Optionale dynamische Firebase-Integration (lädt nur wenn ENABLED === true)
-    let firebaseReady = false;
-    let firebaseAuth = null;
-    let firebaseDb = null;
-    let firebaseUser = null;
-    let firebaseMod = null;
-
-    async function initFirebaseIfEnabled() {
-      if (!FIREBASE_SYNC_CONFIG.ENABLED) return;
-      try {
-        const [appMod, authMod, dbMod] = await Promise.all([
-          import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
-          import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js"),
-          import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js")
-        ]);
-        const app = appMod.initializeApp(FIREBASE_SYNC_CONFIG.firebaseConfig);
-        firebaseAuth = authMod.getAuth(app);
-        firebaseDb = dbMod.getFirestore(app);
-        firebaseMod = { authMod, dbMod };
-        firebaseReady = true;
-
-        authMod.onAuthStateChanged(firebaseAuth, async (user) => {
-          firebaseUser = user;
-          updateSyncUI();
-          if (user) {
-            // Verschlüsselten Blob aus Firestore laden, falls neuer
-            await pullEncryptedBlobFromFirebase();
-          }
-        });
-
-        document.getElementById("firebase-auth-actions").classList.remove("hidden");
-        updateSyncUI();
-      } catch (err) {
-        console.error("Firebase Init fehlgeschlagen:", err);
-        showToast("Firebase konnte nicht geladen werden", true);
-      }
-    }
-
-    async function pushEncryptedBlobToFirebase(blobObj) {
-      if (!firebaseReady || !firebaseUser) return;
-      try {
-        const { doc, setDoc } = firebaseMod.dbMod;
-        await setDoc(doc(firebaseDb, "vaults", firebaseUser.uid), {
-          ...blobObj,
-          syncedAt: Date.now()
-        });
-      } catch (err) {
-        console.error("Firebase Push Fehler:", err);
-        showToast("Cloud-Sync fehlgeschlagen", true);
-      }
-    }
-
-    async function pullEncryptedBlobFromFirebase() {
-      if (!firebaseReady || !firebaseUser) return null;
-      try {
-        const { doc, getDoc } = firebaseMod.dbMod;
-        const snap = await getDoc(doc(firebaseDb, "vaults", firebaseUser.uid));
-        if (snap.exists()) {
-          const remoteBlob = snap.data();
-          const localBlob = loadEncryptedBlob();
-          if (!localBlob || (remoteBlob.updatedAt || 0) > (localBlob.updatedAt || 0)) {
-            saveEncryptedBlobLocalOnly(remoteBlob);
-            return remoteBlob;
-          }
-        }
-      } catch (err) {
-        console.error("Firebase Pull Fehler:", err);
-      }
-      return null;
-    }
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
 
     // =========================================================================
-    // CONSTANTS & STATE
+    // CONSTANTS & APP STATE
     // =========================================================================
-    const STORAGE_KEY = "aegis_vault_encrypted_v1";
+    // Lokale Schlüssel-Präfixe bewusst beibehalten, damit bestehende Caches erhalten bleiben
+    const CACHE_PREFIX = "aegis_vault_cache_v1_";
+    const PENDING_PREFIX = "aegis_vault_pending_v1_";
+    const PENDING_DRIVE_DEL_PREFIX = "valxo_pending_drive_del_v1_";
     const SETTINGS_KEY = "aegis_vault_settings_v1";
-    const CATEGORIES = ["Alle", "Identität", "Finanzen", "Auto & Technik", "Verträge", "Sonstiges"];
+    const DEFAULT_ITERATIONS = 200000;
+    const MAX_FIRESTORE_BYTES = 950000;
+    const CHUNK_SIZE = 480 * 1024;           // 480 KB Rohdaten -> ~640 KB Base64 (< 1 MB Firestore-Limit)
+    const MAX_FILE_SIZE = 10 * 1024 * 1024;  // 10 MB pro Datei (Firestore-Fallback)
+    const MAX_DRIVE_FILE_SIZE = 50 * 1024 * 1024; // 50 MB pro Datei (Google Drive, RAM-schonend für iOS)
+    const MAX_ATTACHMENTS_PER_ENTRY = 10;
+    const CATEGORIES = ["Alle", "Identität", "Finanzen", "Dokumente", "Auto/Technik", "Verträge", "Sonstiges"];
 
-    let state = {
-      masterKey: null,       // CryptoKey nur im RAM (nie gespeichert)
-      saltBase64: null,      // Aktuelles Salt des Tresors
-      entries: [],           // Entschlüsselte Einträge (nur im RAM solange entsperrt)
+    // Google Drive OAuth 2.0 Konfiguration (Zero-Knowledge Dateispeicher)
+    const GOOGLE_DRIVE_CLIENT_ID = "1096795403087-aljb32ajlohm1pur1il162frpie3v6dm.apps.googleusercontent.com";
+    const GOOGLE_DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
+    const GOOGLE_DRIVE_ROOT_FOLDER = "Valxo";
+    const GDRIVE_TOKEN_BUFFER_MS = 60 * 1000; // 1 Minute Puffer vor Ablauf
+    const DRIVE_MULTIPART_LIMIT = 5 * 1024 * 1024; // > 5 MB per Resumable Upload
+    const DRIVE_CATEGORY_META = {
+      "Identität": { name: "Identität", key: "identitaet" },
+      "Finanzen": { name: "Finanzen", key: "finanzen" },
+      "Dokumente": { name: "Dokumente", key: "dokumente" },
+      "Auto/Technik": { name: "Auto-Technik", key: "auto-technik" },
+      "Verträge": { name: "Verträge", key: "vertraege" },
+      "Sonstiges": { name: "Sonstiges", key: "sonstiges" }
+    };
+
+    const state = {
+      user: null,
+      masterKey: null,           // CryptoKey ausschließlich im RAM
+      saltBase64: null,          // Salt des aktuellen Tresors
+      iterations: DEFAULT_ITERATIONS,
+      remoteBlob: null,          // Zuletzt bekannter verschlüsselter Blob
+      entries: [],               // Entschlüsselte Einträge (nur im RAM)
       activeCategory: "Alle",
       searchQuery: "",
-      revealedFields: new Set(), // Key: `${entryId}:${fieldId}`
-      autoLockMinutes: 5,
-      autoLockSecondsLeft: 300,
+      revealedFields: new Set(),
+      autoLockMinutes: 5,        // 1, 2, 5, 10 oder 0 (Aus)
+      lastActivityAt: Date.now(),
       autoLockInterval: null,
-      isSetupMode: false
+      isSetupMode: false,
+      unsubscribeSnapshot: null,
+      lastSyncedAt: null,
+      // Google Drive Sitzung (Access-Token nur im RAM, nie in localStorage)
+      driveAccessToken: null,
+      driveTokenExpiresAt: 0,
+      driveAccountEmail: "",
+      driveQuota: null,
+      driveRootFolderId: null,
+      driveFolderCache: new Map()
     };
 
     // =========================================================================
@@ -808,11 +1046,21 @@
     const enc = new TextEncoder();
     const dec = new TextDecoder();
 
+    function ensureWebCryptoAvailable() {
+      if (!window.crypto || !window.crypto.subtle) {
+        const err = new Error("Web Crypto API ist nicht verfügbar. Bitte öffne die App über HTTPS oder localhost.");
+        err.isFatalCrypto = true;
+        throw err;
+      }
+    }
+
     function bufferToBase64(buf) {
       const bytes = new Uint8Array(buf);
+      const chunkSize = 0x8000;
       let binary = "";
-      for (let i = 0; i < bytes.byteLength; i++) {
-        binary += String.fromCharCode(bytes[i]);
+      for (let i = 0; i < bytes.byteLength; i += chunkSize) {
+        const chunk = bytes.subarray(i, i + chunkSize);
+        binary += String.fromCharCode.apply(null, chunk);
       }
       return btoa(binary);
     }
@@ -826,7 +1074,28 @@
       return bytes.buffer;
     }
 
-    async function deriveKeyFromPassword(password, saltBuffer) {
+    function isValidBase64(str, minBytes = 1, exactBytes = null) {
+      if (typeof str !== "string" || str.length === 0) return false;
+      try {
+        const buf = base64ToBuffer(str);
+        if (exactBytes !== null) return buf.byteLength === exactBytes;
+        return buf.byteLength >= minBytes;
+      } catch {
+        return false;
+      }
+    }
+
+    function sanitizeIterations(val) {
+      const n = Number(val);
+      return Number.isInteger(n) && n >= 100000 && n <= 2000000 ? n : DEFAULT_ITERATIONS;
+    }
+
+    function nextTimestamp() {
+      return Math.max(Date.now(), (state.remoteBlob?.updatedAt || 0) + 1);
+    }
+
+    async function deriveKeyFromPassword(password, saltBuffer, iterations = DEFAULT_ITERATIONS) {
+      ensureWebCryptoAvailable();
       const baseKey = await crypto.subtle.importKey(
         "raw",
         enc.encode(password),
@@ -838,7 +1107,7 @@
         {
           name: "PBKDF2",
           salt: saltBuffer,
-          iterations: 200000,
+          iterations,
           hash: "SHA-256"
         },
         baseKey,
@@ -848,7 +1117,8 @@
       );
     }
 
-    async function encryptPayload(payloadObj, key, saltBase64) {
+    async function encryptPayload(payloadObj, key, saltBase64, iterations = DEFAULT_ITERATIONS) {
+      ensureWebCryptoAvailable();
       const iv = crypto.getRandomValues(new Uint8Array(12));
       const plaintext = enc.encode(JSON.stringify(payloadObj));
       const ciphertext = await crypto.subtle.encrypt(
@@ -859,7 +1129,45 @@
       return {
         version: 1,
         kdf: "PBKDF2-SHA256",
-        iterations: 200000,
+        iterations,
+        cipher: "AES-256-GCM",
+        salt: saltBase64,
+        iv: bufferToBase64(iv),
+        ciphertext: bufferToBase64(ciphertext),
+        updatedAt: nextTimestamp()
+      };
+    }
+
+    async function decryptWithKey(blobObj, key) {
+      ensureWebCryptoAvailable();
+      const ivBuf = base64ToBuffer(blobObj.iv);
+      const cipherBuf = base64ToBuffer(blobObj.ciphertext);
+      const plainBuf = await crypto.subtle.decrypt(
+        { name: "AES-GCM", iv: new Uint8Array(ivBuf) },
+        key,
+        cipherBuf
+      );
+      return JSON.parse(dec.decode(plainBuf));
+    }
+
+    async function decryptWithPassword(blobObj, password) {
+      const saltBuf = base64ToBuffer(blobObj.salt);
+      const iterations = sanitizeIterations(blobObj.iterations);
+      const key = await deriveKeyFromPassword(password, saltBuf, iterations);
+      const data = await decryptWithKey(blobObj, key);
+      return { key, data, iterations };
+    }
+
+    async function encryptBinaryChunk(arrayBuffer, key, saltBase64) {
+      ensureWebCryptoAvailable();
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const ciphertext = await crypto.subtle.encrypt(
+        { name: "AES-GCM", iv },
+        key,
+        arrayBuffer
+      );
+      return {
+        version: 1,
         cipher: "AES-256-GCM",
         salt: saltBase64,
         iv: bufferToBase64(iv),
@@ -868,58 +1176,1132 @@
       };
     }
 
-    async function decryptPayload(blobObj, password) {
-      const saltBuf = base64ToBuffer(blobObj.salt);
-      const ivBuf = base64ToBuffer(blobObj.iv);
-      const cipherBuf = base64ToBuffer(blobObj.ciphertext);
-      const key = await deriveKeyFromPassword(password, saltBuf);
-      const plainBuf = await crypto.subtle.decrypt(
+    async function decryptBinaryChunk(chunkDoc, key) {
+      ensureWebCryptoAvailable();
+      const ivBuf = base64ToBuffer(chunkDoc.iv);
+      const cipherBuf = base64ToBuffer(chunkDoc.ciphertext);
+      return crypto.subtle.decrypt(
         { name: "AES-GCM", iv: new Uint8Array(ivBuf) },
         key,
         cipherBuf
       );
-      const data = JSON.parse(dec.decode(plainBuf));
-      return { key, data };
+    }
+
+    // Kompaktes Zero-Knowledge Binärformat für Google Drive:
+    // [4 Bytes Magic "VLX1"] [12 Bytes IV] [AES-256-GCM Ciphertext + 16 Bytes Tag]
+    const GDRIVE_MAGIC = new Uint8Array([0x56, 0x4c, 0x58, 0x31]);
+
+    async function encryptBinaryEnvelope(arrayBuffer, key) {
+      ensureWebCryptoAvailable();
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const ciphertext = await crypto.subtle.encrypt(
+        { name: "AES-GCM", iv },
+        key,
+        arrayBuffer
+      );
+      return new Blob([GDRIVE_MAGIC, iv, new Uint8Array(ciphertext)], {
+        type: "application/octet-stream"
+      });
+    }
+
+    async function decryptBinaryEnvelope(arrayBuffer, key) {
+      ensureWebCryptoAvailable();
+      const bytes = new Uint8Array(arrayBuffer);
+      if (bytes.byteLength < 4 + 12 + 16) {
+        throw new Error("Verschlüsselte Datei ist beschädigt oder unvollständig.");
+      }
+      if (
+        bytes[0] !== GDRIVE_MAGIC[0] ||
+        bytes[1] !== GDRIVE_MAGIC[1] ||
+        bytes[2] !== GDRIVE_MAGIC[2] ||
+        bytes[3] !== GDRIVE_MAGIC[3]
+      ) {
+        throw new Error("Unbekanntes Dateiformat in Google Drive.");
+      }
+      const iv = bytes.subarray(4, 16);
+      const ciphertext = bytes.subarray(16);
+      return crypto.subtle.decrypt(
+        { name: "AES-GCM", iv },
+        key,
+        ciphertext
+      );
     }
 
     // =========================================================================
-    // STORAGE HELPERS
+    // GOOGLE DRIVE ENGINE (5 TB Speicher · drive.file · Valxo/<Kategorie>)
     // =========================================================================
-    function loadEncryptedBlob() {
+    let driveTokenClient = null;
+    let driveConnectCallback = null;
+    let driveRootPromise = null;
+    const driveFolderPromises = new Map();
+
+    function isDriveConnected() {
+      return Boolean(
+        state.driveAccessToken &&
+        Date.now() < state.driveTokenExpiresAt - GDRIVE_TOKEN_BUFFER_MS
+      );
+    }
+
+    function getDriveRemainingMinutes() {
+      if (!isDriveConnected()) return 0;
+      return Math.max(1, Math.ceil((state.driveTokenExpiresAt - Date.now()) / 60000));
+    }
+
+    function getDriveCategoryMeta(category) {
+      return DRIVE_CATEGORY_META[category] || DRIVE_CATEGORY_META["Sonstiges"];
+    }
+
+    function escapeDriveQueryValue(str) {
+      return String(str ?? "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+    }
+
+    function getPendingDriveDelKey(uid) {
+      return PENDING_DRIVE_DEL_PREFIX + uid;
+    }
+
+    function loadPendingDriveDeletes(uid) {
+      if (!uid) return [];
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const arr = JSON.parse(localStorage.getItem(getPendingDriveDelKey(uid)) || "[]");
+        return Array.isArray(arr) ? arr.filter((x) => typeof x === "string" && x) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function savePendingDriveDeletes(uid, ids) {
+      if (!uid) return;
+      try {
+        const unique = [...new Set(ids.filter((x) => typeof x === "string" && x))];
+        if (unique.length === 0) localStorage.removeItem(getPendingDriveDelKey(uid));
+        else localStorage.setItem(getPendingDriveDelKey(uid), JSON.stringify(unique));
+      } catch {}
+    }
+
+    function queuePendingDriveDelete(uid, driveFileId) {
+      if (!uid || !driveFileId) return;
+      const list = loadPendingDriveDeletes(uid);
+      if (!list.includes(driveFileId)) {
+        list.push(driveFileId);
+        savePendingDriveDeletes(uid, list);
+      }
+    }
+
+    function initDriveTokenClient() {
+      if (driveTokenClient) return driveTokenClient;
+      if (!window.google?.accounts?.oauth2) return null;
+
+      driveTokenClient = window.google.accounts.oauth2.initTokenClient({
+        client_id: GOOGLE_DRIVE_CLIENT_ID,
+        scope: GOOGLE_DRIVE_SCOPE,
+        callback: async (resp) => {
+          const cb = driveConnectCallback;
+          driveConnectCallback = null;
+
+          if (!resp || resp.error) {
+            if (resp?.error && resp.error !== "popup_closed_by_user" && resp.error !== "access_denied") {
+              showToast(`Google Drive Fehler: ${resp.error}`, true);
+            } else if (resp?.error === "access_denied") {
+              showToast("Google-Drive-Zugriff wurde abgelehnt", true);
+            }
+            updateDriveUi();
+            return;
+          }
+
+          state.driveAccessToken = resp.access_token;
+          state.driveTokenExpiresAt = Date.now() + Number(resp.expires_in || 3600) * 1000;
+          state.driveRootFolderId = null;
+          state.driveFolderCache.clear();
+          updateDriveUi();
+          showToast("Google Drive verbunden");
+
+          // Konto-Info, Speicherplatz & offene Löschungen im Hintergrund aktualisieren
+          refreshDriveQuota();
+          if (state.user && state.masterKey) {
+            flushPendingDriveDeletes(state.user.uid);
+          }
+
+          if (typeof cb === "function") cb();
+        },
+        error_callback: (err) => {
+          driveConnectCallback = null;
+          if (err?.type === "popup_failed_to_open") {
+            showToast("Popup blockiert – bitte Popups für diese Seite erlauben", true);
+          } else if (err?.type && err.type !== "popup_closed") {
+            showToast("Google-Drive-Verbindung fehlgeschlagen", true);
+          }
+          updateDriveUi();
+        }
+      });
+      return driveTokenClient;
+    }
+
+    // Muss direkt synchron im Click-Handler aufgerufen werden (verhindert Popup-Blocker auf iOS/Safari)
+    function connectGoogleDrive(onConnected = null, forceSelectAccount = false) {
+      if (!navigator.onLine) {
+        showToast("Für Google Drive wird eine Internetverbindung benötigt", true);
+        return;
+      }
+      const client = initDriveTokenClient();
+      if (!client) {
+        showToast("Google-Login lädt noch – bitte kurz warten und erneut tippen", true);
+        return;
+      }
+      driveConnectCallback = onConnected;
+      try {
+        client.requestAccessToken({ prompt: forceSelectAccount ? "select_account" : "" });
+      } catch (err) {
+        driveConnectCallback = null;
+        console.warn("Google Drive requestAccessToken Fehler:", err);
+        showToast("Google-Drive-Dialog konnte nicht geöffnet werden", true);
+      }
+    }
+
+    function clearDriveSession(revokeRemote = false) {
+      const tokenToRevoke = state.driveAccessToken;
+      state.driveAccessToken = null;
+      state.driveTokenExpiresAt = 0;
+      state.driveAccountEmail = "";
+      state.driveQuota = null;
+      state.driveRootFolderId = null;
+      state.driveFolderCache.clear();
+      driveRootPromise = null;
+      driveFolderPromises.clear();
+      driveConnectCallback = null;
+
+      if (revokeRemote && tokenToRevoke && window.google?.accounts?.oauth2?.revoke) {
+        try {
+          window.google.accounts.oauth2.revoke(tokenToRevoke, () => {});
+        } catch {}
+      }
+      updateDriveUi();
+    }
+
+    function disconnectGoogleDrive() {
+      clearDriveSession(true);
+      showToast("Google Drive getrennt");
+    }
+
+    function makeDriveAuthError(msg = "Google-Drive-Sitzung abgelaufen. Bitte erneut verbinden.") {
+      const err = new Error(msg);
+      err.isDriveAuth = true;
+      return err;
+    }
+
+    async function driveApiFetch(url, options = {}) {
+      if (!isDriveConnected()) {
+        updateDriveUi();
+        throw makeDriveAuthError("Google Drive ist nicht verbunden.");
+      }
+
+      const headers = new Headers(options.headers || {});
+      headers.set("Authorization", `Bearer ${state.driveAccessToken}`);
+
+      const res = await fetch(url, { ...options, headers });
+      if (res.status === 401) {
+        clearDriveSession(false);
+        throw makeDriveAuthError();
+      }
+      return res;
+    }
+
+    async function parseDriveError(res, fallback) {
+      try {
+        const data = await res.json();
+        return data?.error?.message || fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    async function refreshDriveQuota() {
+      if (!isDriveConnected()) return;
+      try {
+        const res = await driveApiFetch("https://www.googleapis.com/drive/v3/about?fields=storageQuota,user");
+        if (!res.ok) return;
+        const data = await res.json();
+        state.driveAccountEmail = data?.user?.emailAddress || "";
+        state.driveQuota = data?.storageQuota || null;
+        updateDriveUi();
+      } catch (err) {
+        console.warn("Drive-Speicherinfo konnte nicht geladen werden:", err);
+      }
+    }
+
+    async function ensureDriveRootFolder() {
+      if (state.driveRootFolderId) return state.driveRootFolderId;
+      if (driveRootPromise) return driveRootPromise;
+
+      driveRootPromise = (async () => {
+        // 1. Zuerst nach dem per appProperties markierten Valxo-Stammordner suchen
+        const qRole = `mimeType='application/vnd.google-apps.folder' and trashed=false and appProperties has { key='valxoRole' and value='root' }`;
+        let res = await driveApiFetch(
+          `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(qRole)}&fields=files(id,name)&pageSize=5&spaces=drive`
+        );
+        if (!res.ok) {
+          throw new Error(await parseDriveError(res, "Valxo-Ordner konnte in Google Drive nicht gesucht werden."));
+        }
+        let data = await res.json();
+        if (data.files && data.files.length > 0) {
+          state.driveRootFolderId = data.files[0].id;
+          return state.driveRootFolderId;
+        }
+
+        // 2. Fallback: falls von dieser App erstellt, aber ohne appProperties
+        const qName = `name='${escapeDriveQueryValue(GOOGLE_DRIVE_ROOT_FOLDER)}' and mimeType='application/vnd.google-apps.folder' and trashed=false`;
+        res = await driveApiFetch(
+          `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(qName)}&fields=files(id,name)&pageSize=5&spaces=drive`
+        );
+        if (res.ok) {
+          data = await res.json();
+          if (data.files && data.files.length > 0) {
+            state.driveRootFolderId = data.files[0].id;
+            return state.driveRootFolderId;
+          }
+        }
+
+        // 3. Neu erstellen (mit drive.file-Scope gehört dieser Ordner eindeutig der Valxo-App)
+        res = await driveApiFetch("https://www.googleapis.com/drive/v3/files?fields=id,name", {
+          method: "POST",
+          headers: { "Content-Type": "application/json; charset=UTF-8" },
+          body: JSON.stringify({
+            name: GOOGLE_DRIVE_ROOT_FOLDER,
+            mimeType: "application/vnd.google-apps.folder",
+            description: "Verschlüsselter Dateispeicher für Valxo (AES-256-GCM)",
+            appProperties: { valxoRole: "root" }
+          })
+        });
+        if (!res.ok) {
+          throw new Error(await parseDriveError(res, "Valxo-Ordner konnte in Google Drive nicht erstellt werden."));
+        }
+        const created = await res.json();
+        state.driveRootFolderId = created.id;
+        return created.id;
+      })().finally(() => {
+        driveRootPromise = null;
+      });
+
+      return driveRootPromise;
+    }
+
+    async function ensureDriveCategoryFolder(category) {
+      const meta = getDriveCategoryMeta(category);
+      if (state.driveFolderCache.has(meta.key)) {
+        return state.driveFolderCache.get(meta.key);
+      }
+      if (driveFolderPromises.has(meta.key)) {
+        return driveFolderPromises.get(meta.key);
+      }
+
+      const promise = (async () => {
+        const rootId = await ensureDriveRootFolder();
+        const q = `'${escapeDriveQueryValue(rootId)}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false and appProperties has { key='valxoCategory' and value='${escapeDriveQueryValue(meta.key)}' }`;
+        let res = await driveApiFetch(
+          `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id,name)&pageSize=5&spaces=drive`
+        );
+        if (!res.ok) {
+          throw new Error(await parseDriveError(res, `Unterordner „${meta.name}“ konnte nicht gesucht werden.`));
+        }
+        const data = await res.json();
+        if (data.files && data.files.length > 0) {
+          state.driveFolderCache.set(meta.key, data.files[0].id);
+          return data.files[0].id;
+        }
+
+        res = await driveApiFetch("https://www.googleapis.com/drive/v3/files?fields=id,name", {
+          method: "POST",
+          headers: { "Content-Type": "application/json; charset=UTF-8" },
+          body: JSON.stringify({
+            name: meta.name,
+            mimeType: "application/vnd.google-apps.folder",
+            parents: [rootId],
+            appProperties: {
+              valxoRole: "category",
+              valxoCategory: meta.key
+            }
+          })
+        });
+        if (!res.ok) {
+          throw new Error(await parseDriveError(res, `Unterordner „${meta.name}“ konnte nicht erstellt werden.`));
+        }
+        const created = await res.json();
+        state.driveFolderCache.set(meta.key, created.id);
+        return created.id;
+      })().finally(() => {
+        driveFolderPromises.delete(meta.key);
+      });
+
+      driveFolderPromises.set(meta.key, promise);
+      return promise;
+    }
+
+    function xhrDriveUpload(url, method, body, contentType, authToken, onProgress) {
+      return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open(method, url, true);
+        if (authToken) xhr.setRequestHeader("Authorization", `Bearer ${authToken}`);
+        if (contentType) xhr.setRequestHeader("Content-Type", contentType);
+
+        if (xhr.upload && typeof onProgress === "function") {
+          xhr.upload.onprogress = (e) => {
+            if (e.lengthComputable) onProgress(e.loaded, e.total);
+          };
+        }
+
+        xhr.onload = () => {
+          if (xhr.status === 401) {
+            clearDriveSession(false);
+            reject(makeDriveAuthError());
+            return;
+          }
+          if (xhr.status >= 200 && xhr.status < 300) {
+            try {
+              resolve(JSON.parse(xhr.responseText));
+            } catch {
+              reject(new Error("Ungültige Antwort von Google Drive."));
+            }
+            return;
+          }
+          let msg = `Google Drive Upload-Fehler (HTTP ${xhr.status})`;
+          try {
+            const parsed = JSON.parse(xhr.responseText);
+            if (parsed?.error?.message) msg = parsed.error.message;
+          } catch {}
+          const err = new Error(msg);
+          err.status = xhr.status;
+          reject(err);
+        };
+
+        xhr.onerror = () => reject(new Error("Netzwerkfehler beim Upload zu Google Drive."));
+        xhr.onabort = () => reject(new Error("Upload wurde abgebrochen."));
+        xhr.send(body);
+      });
+    }
+
+    async function uploadEncryptedFileToDrive(file, fileId, category, onProgress, isRetry = false) {
+      if (!state.masterKey) throw new Error("Tresor ist gesperrt.");
+      if (!isDriveConnected()) throw makeDriveAuthError("Google Drive ist nicht verbunden.");
+
+      const folderId = await ensureDriveCategoryFolder(category);
+      const plainBuf = await file.arrayBuffer();
+      const encryptedBlob = await encryptBinaryEnvelope(plainBuf, state.masterKey);
+
+      const metadata = {
+        name: `valxo-${fileId.slice(0, 12)}.enc`,
+        parents: [folderId],
+        description: "Valxo Zero-Knowledge verschlüsselte Datei (AES-256-GCM)",
+        appProperties: {
+          valxoRole: "file",
+          valxoFileId: fileId
+        }
+      };
+
+      try {
+        let created;
+        if (encryptedBlob.size <= DRIVE_MULTIPART_LIMIT) {
+          const boundary = `-------valxo_${generateId().replace(/-/g, "")}`;
+          const multipartBody = new Blob([
+            `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n`,
+            JSON.stringify(metadata),
+            `\r\n--${boundary}\r\nContent-Type: application/octet-stream\r\n\r\n`,
+            encryptedBlob,
+            `\r\n--${boundary}--`
+          ], { type: `multipart/related; boundary=${boundary}` });
+
+          created = await xhrDriveUpload(
+            "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,parents",
+            "POST",
+            multipartBody,
+            `multipart/related; boundary=${boundary}`,
+            state.driveAccessToken,
+            onProgress
+          );
+        } else {
+          // Resumable Upload für Dateien > 5 MB
+          const initRes = await driveApiFetch(
+            "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,parents",
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json; charset=UTF-8" },
+              body: JSON.stringify(metadata)
+            }
+          );
+          if (!initRes.ok) {
+            const err = new Error(await parseDriveError(initRes, "Google-Drive-Upload konnte nicht gestartet werden."));
+            err.status = initRes.status;
+            throw err;
+          }
+          const uploadUrl = initRes.headers.get("Location");
+          if (!uploadUrl) {
+            throw new Error("Google Drive hat keine Upload-URL zurückgegeben.");
+          }
+          created = await xhrDriveUpload(
+            uploadUrl,
+            "PUT",
+            encryptedBlob,
+            "application/octet-stream",
+            null,
+            onProgress
+          );
+        }
+
+        if (!created?.id) {
+          throw new Error("Google Drive hat keine Datei-ID zurückgegeben.");
+        }
+        return {
+          driveFileId: created.id,
+          driveFolderId: folderId,
+          driveCategoryKey: getDriveCategoryMeta(category).key
+        };
+      } catch (err) {
+        // Falls ein gecachter Ordner manuell gelöscht wurde (404), einmalig neu anlegen & erneut hochladen
+        if (err?.status === 404 && !isRetry) {
+          state.driveRootFolderId = null;
+          state.driveFolderCache.clear();
+          return uploadEncryptedFileToDrive(file, fileId, category, onProgress, true);
+        }
+        throw err;
+      }
+    }
+
+    function xhrDriveDownload(url, authToken, onProgress) {
+      return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", url, true);
+        xhr.responseType = "arraybuffer";
+        xhr.setRequestHeader("Authorization", `Bearer ${authToken}`);
+
+        xhr.onprogress = (e) => {
+          if (typeof onProgress === "function") {
+            onProgress(e.loaded, e.lengthComputable ? e.total : 0);
+          }
+        };
+
+        xhr.onload = () => {
+          if (xhr.status === 401) {
+            clearDriveSession(false);
+            reject(makeDriveAuthError());
+            return;
+          }
+          if (xhr.status === 404) {
+            reject(new Error("Datei wurde in Google Drive nicht gefunden (möglicherweise manuell gelöscht)."));
+            return;
+          }
+          if (xhr.status >= 200 && xhr.status < 300) {
+            resolve(xhr.response);
+            return;
+          }
+          reject(new Error(`Google Drive Download-Fehler (HTTP ${xhr.status})`));
+        };
+
+        xhr.onerror = () => reject(new Error("Netzwerkfehler beim Laden aus Google Drive."));
+        xhr.send();
+      });
+    }
+
+    async function downloadAndDecryptDriveFile(att, onProgress) {
+      if (!state.masterKey) throw new Error("Tresor ist gesperrt.");
+      if (!isDriveConnected()) throw makeDriveAuthError("Google Drive ist nicht verbunden.");
+      if (!att.driveFileId) throw new Error("Ungültige Google-Drive-Referenz.");
+
+      const encryptedBuf = await xhrDriveDownload(
+        `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(att.driveFileId)}?alt=media`,
+        state.driveAccessToken,
+        onProgress
+      );
+      try {
+        const plainBuf = await decryptBinaryEnvelope(encryptedBuf, state.masterKey);
+        return new Blob([plainBuf], { type: att.type || "application/octet-stream" });
+      } catch (err) {
+        if (err?.name === "OperationError") {
+          throw new Error("Entschlüsselung fehlgeschlagen – falsches Master-Passwort oder beschädigte Datei.");
+        }
+        throw err;
+      }
+    }
+
+    async function deleteDriveFile(driveFileId) {
+      if (!driveFileId || !isDriveConnected()) return false;
+      try {
+        const res = await driveApiFetch(
+          `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(driveFileId)}`,
+          { method: "DELETE" }
+        );
+        // 404 = Datei existiert ohnehin nicht mehr
+        return res.ok || res.status === 404 || res.status === 410;
+      } catch (err) {
+        console.warn("Google-Drive-Datei konnte nicht gelöscht werden:", err);
+        return false;
+      }
+    }
+
+    async function moveDriveFileToCategory(att, newCategory) {
+      if (!isDriveConnected() || !att?.driveFileId) return null;
+      const targetMeta = getDriveCategoryMeta(newCategory);
+      if (att.driveCategoryKey === targetMeta.key) return null;
+
+      try {
+        const targetFolderId = await ensureDriveCategoryFolder(newCategory);
+        let oldParentId = att.driveFolderId || "";
+        if (!oldParentId) {
+          const infoRes = await driveApiFetch(
+            `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(att.driveFileId)}?fields=parents`
+          );
+          if (infoRes.ok) {
+            const info = await infoRes.json();
+            oldParentId = (info.parents || []).join(",");
+          }
+        }
+        if (oldParentId === targetFolderId) {
+          return { driveFolderId: targetFolderId, driveCategoryKey: targetMeta.key };
+        }
+
+        const params = new URLSearchParams({ addParents: targetFolderId });
+        if (oldParentId) params.set("removeParents", oldParentId);
+        params.set("fields", "id,parents");
+
+        const res = await driveApiFetch(
+          `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(att.driveFileId)}?${params.toString()}`,
+          { method: "PATCH" }
+        );
+        if (!res.ok) return null;
+        return { driveFolderId: targetFolderId, driveCategoryKey: targetMeta.key };
+      } catch (err) {
+        console.warn("Datei konnte nicht in den neuen Ordner verschoben werden:", err);
+        return null;
+      }
+    }
+
+    async function flushPendingDriveDeletes(uid) {
+      if (!uid || !state.masterKey || !isDriveConnected()) return;
+      const queued = loadPendingDriveDeletes(uid);
+      if (queued.length === 0) return;
+
+      // Sicherheits-Check: Dateien niemals löschen, falls sie noch in einem Eintrag referenziert sind
+      const activeIds = new Set();
+      state.entries.forEach((entry) => {
+        (entry.attachments || []).forEach((att) => {
+          if (att.storage === "gdrive" && att.driveFileId) activeIds.add(att.driveFileId);
+        });
+      });
+
+      const remaining = [];
+      for (const id of queued) {
+        if (activeIds.has(id)) continue;
+        const ok = await deleteDriveFile(id);
+        if (!ok) remaining.push(id);
+      }
+      savePendingDriveDeletes(uid, remaining);
+    }
+
+    function updateDriveUi() {
+      const connected = isDriveConnected();
+      const mins = getDriveRemainingMinutes();
+
+      // Settings Modal UI
+      const sDot = document.getElementById("settings-drive-dot");
+      const sState = document.getElementById("settings-drive-state");
+      const sMeta = document.getElementById("settings-drive-meta");
+      const sTtl = document.getElementById("settings-drive-ttl");
+      const sQuotaWrap = document.getElementById("settings-drive-quota-wrap");
+      const sAccount = document.getElementById("settings-drive-account");
+      const sQuotaText = document.getElementById("settings-drive-quota-text");
+      const sQuotaBar = document.getElementById("settings-drive-quota-bar");
+      const sConnectText = document.getElementById("settings-drive-connect-text");
+      const sDisconnectBtn = document.getElementById("settings-drive-disconnect-btn");
+
+      if (sDot && sState && sMeta) {
+        if (connected) {
+          sDot.className = "w-2 h-2 rounded-full bg-emerald-400 shrink-0 mt-0.5";
+          sState.textContent = "Verbunden · Bereit";
+          sMeta.textContent = `Ordner: ${GOOGLE_DRIVE_ROOT_FOLDER} / <Kategorie>`;
+          sTtl.textContent = `noch ${mins} Min.`;
+          sTtl.classList.remove("hidden");
+          sConnectText.textContent = "Konto wechseln / erneuern";
+          sDisconnectBtn.classList.remove("hidden");
+
+          if (state.driveQuota) {
+            const used = Number(state.driveQuota.usage) || 0;
+            const limit = Number(state.driveQuota.limit) || 0;
+            sAccount.textContent = state.driveAccountEmail || "Google Drive";
+            sQuotaText.textContent = limit > 0
+              ? `${formatBytes(used)} / ${formatBytes(limit)}`
+              : `${formatBytes(used)} belegt`;
+            const pct = limit > 0 ? Math.min(100, Math.max(1, Math.round((used / limit) * 100))) : 0;
+            sQuotaBar.style.width = `${pct}%`;
+            sQuotaWrap.classList.remove("hidden");
+          } else {
+            sQuotaWrap.classList.add("hidden");
+          }
+        } else {
+          sDot.className = "w-2 h-2 rounded-full bg-zinc-500 shrink-0 mt-0.5";
+          sState.textContent = "Nicht verbunden";
+          sMeta.textContent = `Ordner: ${GOOGLE_DRIVE_ROOT_FOLDER} / <Kategorie>`;
+          sTtl.classList.add("hidden");
+          sQuotaWrap.classList.add("hidden");
+          sConnectText.textContent = "Mit Google Drive verbinden";
+          sDisconnectBtn.classList.add("hidden");
+        }
+      }
+
+      // Entry Modal UI
+      const eDot = document.getElementById("entry-drive-dot");
+      const eLabel = document.getElementById("entry-drive-label");
+      const eBtn = document.getElementById("entry-drive-connect-btn");
+      const eLimit = document.getElementById("attachment-limit-label");
+      const eSub = document.getElementById("attachment-dropzone-sub");
+      const catEl = document.getElementById("entry-category");
+      const folderName = getDriveCategoryMeta(catEl?.value || "Dokumente").name;
+
+      if (eDot && eLabel && eBtn) {
+        if (connected) {
+          eDot.className = "w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0";
+          eLabel.textContent = `Drive aktiv · ${GOOGLE_DRIVE_ROOT_FOLDER} / ${folderName}`;
+          eBtn.classList.add("hidden");
+          if (eLimit) eLimit.textContent = "AES-256 · Drive max. 50 MB";
+          if (eSub) eSub.textContent = `Klicken oder ziehen · verschlüsselt in ${GOOGLE_DRIVE_ROOT_FOLDER}/${folderName}`;
+        } else {
+          eDot.className = "w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0";
+          eLabel.textContent = "Google Drive nicht verbunden";
+          eBtn.classList.remove("hidden");
+          if (eLimit) eLimit.textContent = "Drive: 50 MB · Fallback: 10 MB";
+          if (eSub) eSub.textContent = "Für den 5-TB-Drive-Speicher oben auf „Verbinden“ tippen";
+        }
+      }
+    }
+
+    // =========================================================================
+    // FIRESTORE HELPERS & CHUNK STORAGE (Fallback für Dateien ohne Google Drive)
+    // =========================================================================
+    let writeQueue = Promise.resolve();
+
+    function withTimeout(promise, ms, message = "Zeitüberschreitung") {
+      let timer = null;
+      return Promise.race([
+        promise,
+        new Promise((_, reject) => {
+          timer = setTimeout(() => {
+            const err = new Error(message);
+            err.isTimeout = true;
+            reject(err);
+          }, ms);
+        })
+      ]).finally(() => clearTimeout(timer));
+    }
+
+    function getVaultDocRef(uid) {
+      return doc(db, "vaults", uid, "data", "main");
+    }
+
+    function getChunkDocRef(uid, fileId, chunkIndex) {
+      return doc(db, "vaults", uid, "chunks", `${fileId}_${chunkIndex}`);
+    }
+
+    async function deleteEncryptedFileChunks(uid, fileId, chunkCount = 1) {
+      const total = Math.max(1, Number(chunkCount) || 1);
+      const tasks = [];
+      for (let i = 0; i < total; i++) {
+        tasks.push(deleteDoc(getChunkDocRef(uid, fileId, i)).catch(() => {}));
+      }
+      await Promise.allSettled(tasks);
+    }
+
+    async function uploadEncryptedFile(uid, file, fileId, onProgress) {
+      if (!state.masterKey || !state.saltBase64) throw new Error("Tresor ist gesperrt.");
+      const totalChunks = Math.max(1, Math.ceil(file.size / CHUNK_SIZE));
+      let uploaded = 0;
+
+      try {
+        for (let i = 0; i < totalChunks; i++) {
+          const start = i * CHUNK_SIZE;
+          const end = Math.min(file.size, start + CHUNK_SIZE);
+          const sliceBuf = await file.slice(start, end).arrayBuffer();
+          const encryptedChunk = await encryptBinaryChunk(sliceBuf, state.masterKey, state.saltBase64);
+
+          await withTimeout(
+            setDoc(getChunkDocRef(uid, fileId, i), encryptedChunk),
+            15000,
+            "Zeitüberschreitung beim Hochladen der Datei"
+          );
+          uploaded++;
+          if (typeof onProgress === "function") onProgress(uploaded, totalChunks);
+        }
+        return totalChunks;
+      } catch (err) {
+        if (uploaded > 0) {
+          await deleteEncryptedFileChunks(uid, fileId, uploaded);
+        }
+        throw err;
+      }
+    }
+
+    async function downloadAndDecryptFile(uid, att, onProgress) {
+      if (!state.masterKey) throw new Error("Tresor ist gesperrt.");
+      const totalChunks = Math.max(1, Number(att.chunkCount) || 1);
+      const parts = new Array(totalChunks);
+      let completed = 0;
+
+      // Chunks in 3er-Paketen parallel laden & lokal entschlüsseln
+      const batchSize = 3;
+      for (let start = 0; start < totalChunks; start += batchSize) {
+        const batch = [];
+        for (let i = start; i < Math.min(totalChunks, start + batchSize); i++) {
+          batch.push((async (idx) => {
+            const snap = await withTimeout(
+              getDoc(getChunkDocRef(uid, att.id, idx)),
+              15000,
+              "Zeitüberschreitung beim Laden der Datei"
+            );
+            if (!snap.exists()) {
+              throw new Error("Datei-Fragment wurde in der Cloud nicht gefunden.");
+            }
+            const chunkData = snap.data();
+            const plainBuf = await decryptBinaryChunk(chunkData, state.masterKey);
+            parts[idx] = new Uint8Array(plainBuf);
+            completed++;
+            if (onProgress) onProgress(completed, totalChunks);
+          })(i));
+        }
+        await Promise.all(batch);
+      }
+
+      return new Blob(parts, { type: att.type || "application/octet-stream" });
+    }
+
+    function getCacheKey(uid) {
+      return CACHE_PREFIX + uid;
+    }
+
+    function getPendingKey(uid) {
+      return PENDING_PREFIX + uid;
+    }
+
+    function isPendingSync(uid) {
+      try {
+        return localStorage.getItem(getPendingKey(uid)) === "1";
+      } catch {
+        return false;
+      }
+    }
+
+    function setPendingSync(uid, pending) {
+      try {
+        if (pending) localStorage.setItem(getPendingKey(uid), "1");
+        else localStorage.removeItem(getPendingKey(uid));
+      } catch {}
+    }
+
+    function saveLocalCache(uid, blobObj) {
+      try {
+        localStorage.setItem(getCacheKey(uid), JSON.stringify(blobObj));
+        return true;
+      } catch (err) {
+        console.warn("Lokaler Cache konnte nicht gespeichert werden:", err);
+        return false;
+      }
+    }
+
+    function loadLocalCache(uid) {
+      try {
+        const raw = localStorage.getItem(getCacheKey(uid));
         return raw ? JSON.parse(raw) : null;
       } catch {
         return null;
       }
     }
 
-    function saveEncryptedBlobLocalOnly(blobObj) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(blobObj));
+    function isValidVaultBlob(blob) {
+      return Boolean(
+        blob &&
+        typeof blob === "object" &&
+        !Array.isArray(blob) &&
+        isValidBase64(blob.salt, 8) &&
+        isValidBase64(blob.iv, 12, 12) &&
+        isValidBase64(blob.ciphertext, 16)
+      );
     }
 
-    async function persistVault() {
-      if (!state.masterKey || !state.saltBase64) return;
-      const blob = await encryptPayload({ entries: state.entries }, state.masterKey, state.saltBase64);
-      saveEncryptedBlobLocalOnly(blob);
-      if (firebaseReady && firebaseUser) {
-        await pushEncryptedBlobToFirebase(blob);
+    async function fetchVaultBlob(uid) {
+      const cached = loadLocalCache(uid);
+      const pending = isPendingSync(uid);
+
+      if (!navigator.onLine) {
+        updateSyncStatus(pending ? "pending" : "offline");
+        return {
+          blob: isValidVaultBlob(cached) ? cached : null,
+          source: isValidVaultBlob(cached) ? "cache" : "offline",
+          error: isValidVaultBlob(cached) ? null : "Du bist offline und es wurde noch kein lokaler Cache gespeichert."
+        };
+      }
+
+      try {
+        const snap = await withTimeout(getDoc(getVaultDocRef(uid)), 8000, "Verbindungs-Timeout");
+        if (snap.exists()) {
+          const data = snap.data();
+          if (pending && isValidVaultBlob(cached) && cached.salt === data.salt && (cached.updatedAt || 0) >= (data.updatedAt || 0)) {
+            updateSyncStatus("pending");
+            return { blob: cached, source: "cloud-pending", error: null };
+          }
+          if (!isValidVaultBlob(data)) {
+            updateSyncStatus("error");
+            return {
+              blob: isValidVaultBlob(cached) ? cached : null,
+              source: "error",
+              error: "Das gespeicherte Tresor-Dokument in Firestore hat ein ungültiges Format."
+            };
+          }
+          saveLocalCache(uid, data);
+          setPendingSync(uid, false);
+          updateSyncStatus("synced");
+          return { blob: data, source: "cloud", error: null };
+        }
+
+        if (pending && isValidVaultBlob(cached)) {
+          updateSyncStatus("pending");
+          return { blob: cached, source: "cloud-pending", error: null };
+        }
+
+        updateSyncStatus("synced");
+        return { blob: null, source: "cloud", error: null };
+      } catch (err) {
+        console.warn("Firestore Abruf fehlgeschlagen:", err);
+        const isPermission = err?.code === "permission-denied";
+        updateSyncStatus(isPermission ? "error" : (pending ? "pending" : "offline"));
+        const hasValidCache = isValidVaultBlob(cached);
+        return {
+          blob: hasValidCache ? cached : null,
+          source: hasValidCache ? "cache" : (isPermission ? "error" : "offline"),
+          error: isPermission
+            ? "Keine Berechtigung für Firestore. Bitte prüfe deine Sicherheitsregeln (Rules) und deine User-UID."
+            : "Keine Verbindung zur Cloud möglich und kein lokaler Cache vorhanden."
+        };
       }
     }
 
+    function queueCloudUpload(uid, blob) {
+      if (!navigator.onLine) {
+        updateSyncStatus("pending");
+        return Promise.resolve(false);
+      }
+
+      updateSyncStatus("syncing");
+
+      const op = writeQueue
+        .catch(() => {})
+        .then(async () => {
+          // Wenn inzwischen eine neuere lokale Version gespeichert wurde, älteren Upload überspringen
+          const latest = loadLocalCache(uid);
+          if (latest && (latest.updatedAt || 0) > (blob.updatedAt || 0)) {
+            return true;
+          }
+
+          const writePromise = setDoc(getVaultDocRef(uid), blob);
+
+          // Falls ein Timed-Out-Request im Hintergrund später noch durchkommt, Pending-Flag sauber löschen
+          writePromise
+            .then(() => {
+              const cur = loadLocalCache(uid);
+              if (!cur || (cur.updatedAt || 0) <= (blob.updatedAt || 0)) {
+                setPendingSync(uid, false);
+                if (state.user?.uid === uid && state.masterKey) {
+                  updateSyncStatus("synced");
+                }
+              }
+            })
+            .catch(() => {});
+
+          try {
+            await withTimeout(writePromise, 8000, "Zeitüberschreitung beim Synchronisieren");
+            return true;
+          } catch (err) {
+            console.warn("Cloud-Upload verschoben/fehlgeschlagen:", err);
+            if (state.user?.uid === uid) {
+              updateSyncStatus(err?.code === "permission-denied" ? "error" : "pending");
+            }
+            return false;
+          }
+        });
+
+      writeQueue = op;
+      return op;
+    }
+
+    async function persistVault() {
+      if (!state.user || !state.masterKey || !state.saltBase64) return false;
+      const uid = state.user.uid;
+      const blob = await encryptPayload(
+        { entries: state.entries },
+        state.masterKey,
+        state.saltBase64,
+        state.iterations
+      );
+
+      const serializedSize = enc.encode(JSON.stringify(blob)).byteLength;
+      if (serializedSize > MAX_FIRESTORE_BYTES) {
+        showToast("Warnung: Tresor ist nahe dem 1-MB-Limit!", true);
+      }
+
+      state.remoteBlob = blob;
+      saveLocalCache(uid, blob);
+      setPendingSync(uid, true);
+
+      const synced = await queueCloudUpload(uid, blob);
+      if (!synced) {
+        showToast("Offline gespeichert (Sync folgt)", true);
+      }
+      return synced;
+    }
+
+    function attachRealtimeSync() {
+      detachRealtimeSync();
+      if (!state.user) return;
+      const uid = state.user.uid;
+
+      state.unsubscribeSnapshot = onSnapshot(
+        getVaultDocRef(uid),
+        async (snap) => {
+          if (state.user?.uid !== uid || !snap.exists()) return;
+          const incoming = snap.data();
+          if (!isValidVaultBlob(incoming)) return;
+
+          // Identischer Zustand (z. B. initialer Snapshot direkt nach dem Entsperren) -> kein Toast
+          if (
+            state.remoteBlob &&
+            incoming.ciphertext === state.remoteBlob.ciphertext &&
+            incoming.iv === state.remoteBlob.iv
+          ) {
+            if (!isPendingSync(uid)) updateSyncStatus("synced");
+            return;
+          }
+
+          // Wenn der Tresor extern ersetzt wurde (anderes Salt / Master-Passwort), sofort sperren
+          if (state.masterKey && incoming.salt !== state.saltBase64) {
+            saveLocalCache(uid, incoming);
+            setPendingSync(uid, false);
+            state.remoteBlob = incoming;
+            lockVault("Tresor extern geändert – bitte neu entsperren");
+            return;
+          }
+
+          // Lokale, noch nicht hochgeladene Änderungen nicht mit einer älteren Cloud-Version überschreiben
+          if (isPendingSync(uid) && (incoming.updatedAt || 0) <= (state.remoteBlob?.updatedAt || 0)) {
+            updateSyncStatus("pending");
+            return;
+          }
+
+          state.remoteBlob = incoming;
+          saveLocalCache(uid, incoming);
+          setPendingSync(uid, false);
+          updateSyncStatus("synced");
+
+          if (state.masterKey && incoming.salt === state.saltBase64) {
+            try {
+              const data = await decryptWithKey(incoming, state.masterKey);
+              state.entries = Array.isArray(data.entries) ? data.entries : [];
+              renderEntries(false);
+              showToast("Aus der Cloud aktualisiert");
+            } catch (err) {
+              console.warn("Live-Entschlüsselung fehlgeschlagen:", err);
+            }
+          }
+        },
+        (err) => {
+          console.warn("onSnapshot Fehler:", err);
+          if (state.user?.uid === uid) {
+            updateSyncStatus(err?.code === "permission-denied" ? "error" : (isPendingSync(uid) ? "pending" : "offline"));
+          }
+        }
+      );
+    }
+
+    function detachRealtimeSync() {
+      if (state.unsubscribeSnapshot) {
+        state.unsubscribeSnapshot();
+        state.unsubscribeSnapshot = null;
+      }
+    }
+
+    // Automatischer Sync-Retry sobald das Gerät wieder online ist
+    window.addEventListener("online", () => {
+      if (state.user && isPendingSync(state.user.uid)) {
+        const cached = loadLocalCache(state.user.uid);
+        if (isValidVaultBlob(cached)) {
+          queueCloudUpload(state.user.uid, cached).then((ok) => {
+            if (ok && state.user) showToast("Offline-Änderungen synchronisiert");
+          });
+        }
+      } else if (state.user) {
+        updateSyncStatus("synced");
+      }
+    });
+
+    window.addEventListener("offline", () => {
+      if (state.user) {
+        updateSyncStatus(isPendingSync(state.user.uid) ? "pending" : "offline");
+      }
+    });
+
+    // =========================================================================
+    // SETTINGS & SYNC STATUS UI
+    // =========================================================================
     function loadSettings() {
       try {
         const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
-        if ([2, 5, 15].includes(s.autoLockMinutes)) {
+        if ([0, 1, 2, 5, 10].includes(s.autoLockMinutes)) {
           state.autoLockMinutes = s.autoLockMinutes;
         }
       } catch {}
     }
 
     function saveSettings() {
-      localStorage.setItem(SETTINGS_KEY, JSON.stringify({
-        autoLockMinutes: state.autoLockMinutes
-      }));
+      try {
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+          autoLockMinutes: state.autoLockMinutes
+        }));
+      } catch (err) {
+        console.warn("Einstellungen konnten nicht gespeichert werden:", err);
+      }
+    }
+
+    function updateSyncStatus(mode) {
+      const dot = document.getElementById("sync-dot");
+      const label = document.getElementById("sync-status-label");
+      const sDot = document.getElementById("settings-sync-dot");
+      const sState = document.getElementById("settings-sync-state");
+      const sTime = document.getElementById("settings-sync-time");
+
+      if (mode === "synced") {
+        state.lastSyncedAt = new Date();
+        const t = state.lastSyncedAt.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+        dot.className = "w-1.5 h-1.5 rounded-full bg-emerald-400";
+        sDot.className = "w-2 h-2 rounded-full bg-emerald-400 shrink-0";
+        label.textContent = `Synchronisiert · ${t}`;
+        sState.textContent = "Online · Synchronisiert";
+        sTime.textContent = `Zuletzt um ${t} Uhr`;
+      } else if (mode === "syncing") {
+        dot.className = "w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse";
+        sDot.className = "w-2 h-2 rounded-full bg-sky-400 animate-pulse shrink-0";
+        label.textContent = "Synchronisiere...";
+        sState.textContent = "Synchronisiere...";
+      } else if (mode === "pending") {
+        dot.className = "w-1.5 h-1.5 rounded-full bg-amber-400";
+        sDot.className = "w-2 h-2 rounded-full bg-amber-400 shrink-0";
+        label.textContent = "Sync ausstehend";
+        sState.textContent = "Offline · Änderungen offen";
+        sTime.textContent = "Wird bei Verbindung hochgeladen";
+      } else if (mode === "error") {
+        dot.className = "w-1.5 h-1.5 rounded-full bg-rose-400";
+        sDot.className = "w-2 h-2 rounded-full bg-rose-400 shrink-0";
+        label.textContent = "Sync-Fehler";
+        sState.textContent = "Fehler beim Synchronisieren";
+        sTime.textContent = "Bitte Regeln & Verbindung prüfen";
+      } else {
+        dot.className = "w-1.5 h-1.5 rounded-full bg-amber-400";
+        sDot.className = "w-2 h-2 rounded-full bg-amber-400 shrink-0";
+        label.textContent = "Offline (Cache)";
+        sState.textContent = "Offline-Modus";
+        sTime.textContent = "Nutze lokalen Cache";
+      }
     }
 
     // =========================================================================
@@ -929,76 +2311,28 @@
       "Alle": `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>`,
       "Identität": `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>`,
       "Finanzen": `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>`,
-      "Auto & Technik": `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"></rect><rect x="9" y="9" width="6" height="6"></rect><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"></path></svg>`,
+      "Dokumente": `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path><polyline points="13 2 13 9 20 9"></polyline></svg>`,
+      "Auto/Technik": `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"></rect><rect x="9" y="9" width="6" height="6"></rect><line x1="9" y1="1" x2="9" y2="4"></line><line x1="15" y1="1" x2="15" y2="4"></line><line x1="9" y1="20" x2="9" y2="23"></line><line x1="15" y1="20" x2="15" y2="23"></line><line x1="20" y1="9" x2="23" y2="9"></line><line x1="20" y1="14" x2="23" y2="14"></line><line x1="1" y1="9" x2="4" y2="9"></line><line x1="1" y1="14" x2="4" y2="14"></line></svg>`,
       "Verträge": `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>`,
       "Sonstiges": `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>`,
       eye: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>`,
       eyeOff: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"></path><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"></path><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"></path><line x1="2" y1="2" x2="22" y2="22"></line></svg>`,
-      copy: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>`,
-      edit: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>`,
-      trash: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>`
+      copy: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>`,
+      edit: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>`,
+      trash: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>`,
+      fileImage: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>`,
+      filePdf: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>`,
+      fileGeneric: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg>`,
+      drive: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path></svg>`
     };
 
     // =========================================================================
-    // UI UTILITIES (Toast, Confirm Modal, Clipboard, Auto-Lock)
+    // HELPERS (XSS Escaping, ID Generator, Formatting, Toast, Clipboard, Confirm)
     // =========================================================================
-    let toastTimer = null;
-    function showToast(message, isError = false) {
-      const toast = document.getElementById("toast");
-      const text = document.getElementById("toast-text");
-      const icon = document.getElementById("toast-icon");
-      text.textContent = message;
-      icon.className = isError ? "w-4 h-4 text-rose-400 shrink-0" : "w-4 h-4 text-emerald-400 shrink-0";
-      icon.innerHTML = isError
-        ? `<circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line>`
-        : `<polyline points="20 6 9 17 4 12"></polyline>`;
-      toast.classList.remove("opacity-0", "-translate-y-2");
-      toast.classList.add("opacity-100", "translate-y-0");
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        toast.classList.remove("opacity-100", "translate-y-0");
-        toast.classList.add("opacity-0", "-translate-y-2");
-      }, 2200);
-    }
-
-    function copyText(text) {
-      try {
-        const ta = document.createElement("textarea");
-        ta.value = text;
-        ta.style.position = "fixed";
-        ta.style.left = "-9999px";
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand("copy");
-        document.body.removeChild(ta);
-        showToast("Kopiert");
-      } catch {
-        showToast("Kopieren fehlgeschlagen", true);
-      }
-    }
-
-    let confirmResolve = null;
-    function openConfirm(title, message, okLabel = "Bestätigen") {
-      document.getElementById("confirm-title").textContent = title;
-      document.getElementById("confirm-message").textContent = message;
-      document.getElementById("confirm-ok-btn").textContent = okLabel;
-      document.getElementById("confirm-modal").classList.remove("hidden");
-      return new Promise((resolve) => {
-        confirmResolve = resolve;
-      });
-    }
-
-    document.getElementById("confirm-cancel-btn").addEventListener("click", () => {
-      document.getElementById("confirm-modal").classList.add("hidden");
-      if (confirmResolve) confirmResolve(false);
-    });
-    document.getElementById("confirm-ok-btn").addEventListener("click", () => {
-      document.getElementById("confirm-modal").classList.add("hidden");
-      if (confirmResolve) confirmResolve(true);
-    });
-
+    // HELPERS (XSS Escaping, ID Generator, Toast, Clipboard, Confirm)
+    // =========================================================================
     function escapeHtml(str) {
-      return String(str)
+      return String(str ?? "")
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
@@ -1007,18 +2341,168 @@
     }
 
     function generateId() {
-      return "id_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+      if (window.crypto && typeof crypto.randomUUID === "function") {
+        return crypto.randomUUID();
+      }
+      return `id_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+    }
+
+    function formatBytes(bytes) {
+      const b = Number(bytes) || 0;
+      if (b < 1024) return `${b} B`;
+      if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+      if (b < 1024 * 1024 * 1024) return `${(b / (1024 * 1024)).toFixed(2)} MB`;
+      if (b < 1024 * 1024 * 1024 * 1024) return `${(b / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+      return `${(b / (1024 * 1024 * 1024 * 1024)).toFixed(2)} TB`;
+    }
+
+    function inferMimeType(file) {
+      if (file.type) return file.type;
+      const ext = (file.name || "").split(".").pop()?.toLowerCase();
+      const map = {
+        pdf: "application/pdf",
+        jpg: "image/jpeg",
+        jpeg: "image/jpeg",
+        png: "image/png",
+        webp: "image/webp",
+        gif: "image/gif",
+        heic: "image/heic",
+        txt: "text/plain",
+        json: "application/json",
+        csv: "text/csv"
+      };
+      return map[ext] || "application/octet-stream";
+    }
+
+    function getAttachmentIcon(mime = "", name = "") {
+      const m = (mime || "").toLowerCase();
+      const n = (name || "").toLowerCase();
+      if (m.startsWith("image/") || /\.(png|jpe?g|webp|gif|bmp|heic|svg)$/.test(n)) {
+        return ICONS.fileImage;
+      }
+      if (m === "application/pdf" || n.endsWith(".pdf")) {
+        return ICONS.filePdf;
+      }
+      return ICONS.fileGeneric;
+    }
+
+    let toastTimer = null;
+    function showToast(message, isError = false) {
+      const toast = document.getElementById("toast");
+      const icon = document.getElementById("toast-icon");
+      const text = document.getElementById("toast-text");
+      if (!toast || !icon || !text) return;
+
+      text.textContent = message;
+      icon.setAttribute(
+        "class",
+        `w-4 h-4 shrink-0 ${isError ? "text-rose-400" : "text-emerald-400"}`
+      );
+      icon.innerHTML = isError
+        ? `<circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line>`
+        : `<polyline points="20 6 9 17 4 12"></polyline>`;
+
+      toast.classList.remove("opacity-0", "-translate-y-2");
+      toast.classList.add("opacity-100", "translate-y-0");
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove("opacity-100", "translate-y-0");
+        toast.classList.add("opacity-0", "-translate-y-2");
+      }, 2600);
+    }
+
+    async function copyText(text) {
+      if (text === "" || text == null) {
+        showToast("Feld ist leer", true);
+        return;
+      }
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(String(text));
+          showToast("Kopiert");
+          return;
+        } catch {}
+      }
+      let ta = null;
+      try {
+        ta = document.createElement("textarea");
+        ta.value = String(text);
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.top = "0";
+        ta.style.left = "-9999px";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        ta.setSelectionRange(0, ta.value.length);
+        const ok = document.execCommand("copy");
+        showToast(ok ? "Kopiert" : "Kopieren fehlgeschlagen", !ok);
+      } catch {
+        showToast("Kopieren fehlgeschlagen", true);
+      } finally {
+        if (ta && ta.parentNode) ta.parentNode.removeChild(ta);
+      }
+    }
+
+    let confirmResolve = null;
+    function resolveConfirm(result) {
+      document.getElementById("confirm-modal").classList.add("hidden");
+      if (confirmResolve) {
+        const fn = confirmResolve;
+        confirmResolve = null;
+        fn(result);
+      }
+    }
+
+    function openConfirm(title, message, okLabel = "Bestätigen") {
+      if (confirmResolve) {
+        const prev = confirmResolve;
+        confirmResolve = null;
+        prev(false);
+      }
+      document.getElementById("confirm-title").textContent = title;
+      document.getElementById("confirm-message").textContent = message;
+      document.getElementById("confirm-ok-btn").textContent = okLabel;
+      document.getElementById("confirm-modal").classList.remove("hidden");
+      return new Promise((resolve) => { confirmResolve = resolve; });
+    }
+
+    document.getElementById("confirm-cancel-btn").addEventListener("click", () => resolveConfirm(false));
+    document.getElementById("confirm-ok-btn").addEventListener("click", () => resolveConfirm(true));
+    document.getElementById("confirm-modal").addEventListener("click", (e) => {
+      if (e.target.id === "confirm-modal") resolveConfirm(false);
+    });
+    function getAutoLockSecondsLeft() {
+      if (state.autoLockMinutes === 0) return Infinity;
+      const elapsedMs = Date.now() - state.lastActivityAt;
+      return Math.ceil((state.autoLockMinutes * 60 * 1000 - elapsedMs) / 1000);
+    }
+
+    function checkAutoLockExpired() {
+      if (!state.masterKey || state.autoLockMinutes === 0) return false;
+      if (getAutoLockSecondsLeft() <= 0) {
+        lockVault("Wegen Inaktivität gesperrt");
+        return true;
+      }
+      return false;
     }
 
     function resetAutoLockTimer() {
       if (!state.masterKey) return;
-      state.autoLockSecondsLeft = state.autoLockMinutes * 60;
+      state.lastActivityAt = Date.now();
       renderAutoLockDisplay();
     }
 
     function renderAutoLockDisplay() {
-      const m = String(Math.floor(state.autoLockSecondsLeft / 60)).padStart(2, "0");
-      const s = String(state.autoLockSecondsLeft % 60).padStart(2, "0");
+      if (state.autoLockMinutes === 0) {
+        document.getElementById("autolock-timer").textContent = "Aus";
+        return;
+      }
+      const left = Math.max(0, getAutoLockSecondsLeft());
+      const m = String(Math.floor(left / 60)).padStart(2, "0");
+      const s = String(left % 60).padStart(2, "0");
       document.getElementById("autolock-timer").textContent = `${m}:${s}`;
     }
 
@@ -1027,107 +2511,302 @@
       resetAutoLockTimer();
       state.autoLockInterval = setInterval(() => {
         if (!state.masterKey) return;
-        state.autoLockSecondsLeft--;
-        if (state.autoLockSecondsLeft <= 0) {
-          lockVault("Wegen Inaktivität gesperrt");
-        } else {
+        if (state.autoLockMinutes !== 0 && !checkAutoLockExpired()) {
           renderAutoLockDisplay();
+        }
+        // Falls Token abläuft oder Restzeit im Settings-Modal sichtbar ist, Anzeige aktualisieren
+        if (state.driveAccessToken && !isDriveConnected()) {
+          clearDriveSession(false);
+        } else if (!document.getElementById("settings-modal").classList.contains("hidden") && isDriveConnected()) {
+          const sTtl = document.getElementById("settings-drive-ttl");
+          if (sTtl) sTtl.textContent = `noch ${getDriveRemainingMinutes()} Min.`;
         }
       }, 1000);
     }
 
+    // Bei Rückkehr aus Standby/Hintergrund-Tab sofort prüfen (verhindert gedrosselten Timer auf iOS)
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") checkAutoLockExpired();
+    });
+    window.addEventListener("focus", () => checkAutoLockExpired());
+    window.addEventListener("pageshow", () => checkAutoLockExpired());
+
     ["pointerdown", "keydown", "touchstart"].forEach((evt) => {
       window.addEventListener(evt, () => {
-        if (state.masterKey) resetAutoLockTimer();
+        if (!state.masterKey || state.autoLockMinutes === 0) return;
+        if (checkAutoLockExpired()) return;
+        resetAutoLockTimer();
       }, { passive: true });
     });
 
-    function updateSyncUI() {
-      const syncDot = document.getElementById("sync-dot");
-      const syncLabel = document.getElementById("sync-status-label");
-      const settingsDot = document.getElementById("settings-sync-dot");
-      const settingsTitle = document.getElementById("settings-sync-title");
-      const lockBadge = document.getElementById("lock-storage-badge");
-      const fbUserLabel = document.getElementById("firebase-user-label");
-      const fbLoginBtn = document.getElementById("firebase-login-btn");
+    // =========================================================================
+    // VIEW SWITCHING & AUTH FLOW
+    // =========================================================================
+    function showOnlyScreen(screenId) {
+      ["boot-screen", "auth-screen", "lock-screen", "app-shell"].forEach((id) => {
+        document.getElementById(id).classList.toggle("hidden", id !== screenId);
+      });
+    }
 
-      if (firebaseReady && firebaseUser) {
-        syncDot.className = "w-1.5 h-1.5 rounded-full bg-sky-400";
-        settingsDot.className = "w-2 h-2 rounded-full bg-sky-400";
-        syncLabel.textContent = "Firebase Sync aktiv";
-        settingsTitle.textContent = "Firebase Cloud-Sync";
-        lockBadge.textContent = "Cloud-Sync";
-        if (fbUserLabel) fbUserLabel.textContent = firebaseUser.email || "Angemeldet";
-        if (fbLoginBtn) fbLoginBtn.textContent = "Abmelden";
-      } else {
-        syncDot.className = "w-1.5 h-1.5 rounded-full bg-emerald-400";
-        settingsDot.className = "w-2 h-2 rounded-full bg-emerald-400";
-        syncLabel.textContent = "Lokal verschlüsselt";
-        settingsTitle.textContent = "Lokal-Modus (localStorage)";
-        lockBadge.textContent = "Lokal";
-        if (fbUserLabel) fbUserLabel.textContent = "Nicht angemeldet";
-        if (fbLoginBtn) fbLoginBtn.textContent = "Anmelden";
+    function resetPasswordVisibility(inputId, btnId) {
+      const inp = document.getElementById(inputId);
+      const btn = document.getElementById(btnId);
+      if (inp) inp.type = "password";
+      if (btn) {
+        btn.innerHTML = ICONS.eye;
+        btn.setAttribute("aria-label", "Passwort anzeigen");
       }
     }
 
-    // =========================================================================
-    // LOCK / UNLOCK FLOW
-    // =========================================================================
-    function renderLockScreen() {
-      const existingBlob = loadEncryptedBlob();
-      state.isSetupMode = !existingBlob;
+    function togglePasswordVisibility(inputId, btnId) {
+      const inp = document.getElementById(inputId);
+      const btn = document.getElementById(btnId);
+      if (!inp || !btn) return;
+      const show = inp.type === "password";
+      inp.type = show ? "text" : "password";
+      btn.innerHTML = show ? ICONS.eyeOff : ICONS.eye;
+      btn.setAttribute("aria-label", show ? "Passwort verbergen" : "Passwort anzeigen");
+    }
 
+    function translateAuthError(code) {
+      switch (code) {
+        case "auth/invalid-credential":
+        case "auth/wrong-password":
+        case "auth/user-not-found":
+          return "E-Mail oder Passwort ist falsch.";
+        case "auth/invalid-email":
+          return "Bitte gib eine gültige E-Mail-Adresse ein.";
+        case "auth/too-many-requests":
+          return "Zu viele fehlgeschlagene Versuche. Bitte warte kurz.";
+        case "auth/network-request-failed":
+          return "Keine Internetverbindung. Bitte prüfe dein Netzwerk.";
+        default:
+          return "Anmeldung fehlgeschlagen. Bitte prüfe deine Zugangsdaten.";
+      }
+    }
+
+    async function loadUserVault(user) {
+      showOnlyScreen("boot-screen");
+      const { blob, source, error } = await fetchVaultBlob(user.uid);
+      if (state.user?.uid !== user.uid) return; // Race-Condition verhindern
+
+      state.remoteBlob = blob;
+      state.isSetupMode = source === "cloud" && !blob;
+
+      renderLockScreen(source, error);
+      showOnlyScreen("lock-screen");
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      state.user = user;
+      if (!user) {
+        detachRealtimeSync();
+        clearVaultMemory(true);
+        resetPasswordVisibility("auth-password", "toggle-auth-pw");
+        showOnlyScreen("auth-screen");
+        return;
+      }
+
+      document.getElementById("lock-user-email").textContent = user.email || user.uid;
+      document.getElementById("settings-user-email").textContent = user.email || user.uid;
+      await loadUserVault(user);
+    });
+
+    document.getElementById("toggle-auth-pw").addEventListener("click", () => {
+      togglePasswordVisibility("auth-password", "toggle-auth-pw");
+    });
+
+    document.getElementById("lock-retry-btn").addEventListener("click", async () => {
+      if (!state.user) return;
+      await loadUserVault(state.user);
+    });
+
+    document.getElementById("auth-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("auth-email").value.trim();
+      const password = document.getElementById("auth-password").value;
+      const errEl = document.getElementById("auth-error");
+      const btn = document.getElementById("auth-submit-btn");
+      const btnText = document.getElementById("auth-submit-text");
+      const card = document.getElementById("auth-card");
+
+      errEl.classList.add("hidden");
+      btn.disabled = true;
+      btnText.textContent = "Melde an...";
+
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+        document.getElementById("auth-password").value = "";
+      } catch (err) {
+        errEl.textContent = translateAuthError(err.code);
+        errEl.classList.remove("hidden");
+        card.classList.remove("animate-shake");
+        void card.offsetWidth;
+        card.classList.add("animate-shake");
+      } finally {
+        btn.disabled = false;
+        btnText.textContent = "Anmelden";
+      }
+    });
+
+    async function handleLogout() {
+      detachRealtimeSync();
+      clearDriveSession(true);
+      clearVaultMemory(true);
+      resetPasswordVisibility("auth-password", "toggle-auth-pw");
+      resetPasswordVisibility("master-password", "toggle-master-pw");
+      document.getElementById("entry-modal").classList.add("hidden");
+      document.getElementById("settings-modal").classList.add("hidden");
+      try {
+        await signOut(auth);
+        showToast("Abgemeldet");
+      } catch {
+        showToast("Abmelden fehlgeschlagen", true);
+      }
+    }
+
+    document.getElementById("lock-logout-btn").addEventListener("click", handleLogout);
+    document.getElementById("settings-logout-btn").addEventListener("click", handleLogout);
+
+    // =========================================================================
+    // MASTER PASSWORD LOCK / UNLOCK FLOW
+    // =========================================================================
+    let draftFields = [];
+    let draftAttachments = [];       // [{ id, name, type, size, chunkCount?, file? (neu), isNew }]
+    let removedAttachments = [];     // Bestehende Anhänge, deren Chunks beim Speichern gelöscht werden
+    let activeViewerUrl = null;
+    let activeViewerAttachment = null;
+    let viewerRequestToken = 0;
+
+    function revokeViewerObjectUrl() {
+      if (activeViewerUrl) {
+        URL.revokeObjectURL(activeViewerUrl);
+        activeViewerUrl = null;
+      }
+      activeViewerAttachment = null;
+    }
+
+    function closeAttachmentViewer() {
+      viewerRequestToken++;
+      revokeViewerObjectUrl();
+      const content = document.getElementById("viewer-content");
+      if (content) content.innerHTML = "";
+      document.getElementById("viewer-modal").classList.add("hidden");
+    }
+
+    function clearVaultMemory(fullReset = false) {
+      state.masterKey = null;
+      state.saltBase64 = null;
+      state.iterations = DEFAULT_ITERATIONS;
+      state.entries = [];
+      state.revealedFields.clear();
+      state.searchQuery = "";
+      state.activeCategory = "Alle";
+      draftFields = [];
+      draftAttachments = [];
+      removedAttachments = [];
+      closeAttachmentViewer();
+      clearInterval(state.autoLockInterval);
+
+      if (fullReset) {
+        state.remoteBlob = null;
+        state.isSetupMode = false;
+        state.lastSyncedAt = null;
+        clearDriveSession(false);
+      }
+
+      // Klartext-Reste sicher aus dem DOM entfernen
+      resolveConfirm(false);
+      ["entries-grid", "fields-editor", "attachments-editor"].forEach((elId) => {
+        const el = document.getElementById(elId);
+        if (el) el.innerHTML = "";
+      });
+      document.getElementById("entry-id").value = "";
+      document.getElementById("entry-title").value = "";
+      document.getElementById("entry-note").value = "";
+      document.getElementById("search-input").value = "";
+      document.getElementById("entry-count").textContent = "0 Einträge";
+    }
+
+    function renderLockScreen(source = "cloud", fatalError = null) {
+      const form = document.getElementById("unlock-form");
+      const retryWrap = document.getElementById("lock-retry-wrap");
+      const fatalEl = document.getElementById("lock-fatal-error");
       const subtitle = document.getElementById("lock-subtitle");
       const confirmWrap = document.getElementById("confirm-pw-wrapper");
       const confirmInput = document.getElementById("master-password-confirm");
+      const pwInput = document.getElementById("master-password");
       const btnText = document.getElementById("unlock-btn-text");
-      const setupImport = document.getElementById("setup-import-wrap");
+      const sourceLabel = document.getElementById("lock-source-label");
       const errEl = document.getElementById("lock-error");
+
       errEl.classList.add("hidden");
+      resetPasswordVisibility("master-password", "toggle-master-pw");
+      pwInput.value = "";
+      confirmInput.value = "";
+
+      // Kritischer Sicherheits-Guard: ohne Cloud-Antwort & ohne Cache NIE in den Setup-Modus wechseln
+      if ((source === "offline" || source === "error") && !state.remoteBlob) {
+        form.classList.add("hidden");
+        retryWrap.classList.remove("hidden");
+        fatalEl.textContent = fatalError || "Tresor konnte nicht geladen werden.";
+        subtitle.textContent = "Verbindung erforderlich, um deinen verschlüsselten Tresor sicher zu laden.";
+        sourceLabel.textContent = source === "error" ? "Zugriffsfehler" : "Offline";
+        return;
+      }
+
+      form.classList.remove("hidden");
+      retryWrap.classList.add("hidden");
 
       if (state.isSetupMode) {
-        subtitle.textContent = "Richte dein Master-Passwort ein. Es schützt alle deine privaten Daten mit AES-256-GCM.";
+        subtitle.textContent = "Erstelle dein Master-Passwort. Damit wird dein neuer Cloud-Tresor mit AES-256-GCM verschlüsselt.";
         confirmWrap.classList.remove("hidden");
         confirmInput.required = true;
+        pwInput.setAttribute("autocomplete", "new-password");
         btnText.textContent = "Tresor erstellen";
-        setupImport.classList.remove("hidden");
+        sourceLabel.textContent = "Neuer Tresor";
       } else {
-        subtitle.textContent = "Gib dein Master-Passwort ein, um deinen Tresor lokal im Browser zu entschlüsseln.";
+        subtitle.textContent = "Gib dein Master-Passwort ein, um deine Daten lokal im Browser zu entschlüsseln.";
         confirmWrap.classList.add("hidden");
         confirmInput.required = false;
+        pwInput.setAttribute("autocomplete", "current-password");
         btnText.textContent = "Tresor entsperren";
-        setupImport.classList.add("hidden");
+        sourceLabel.textContent = source === "cache"
+          ? "Offline-Cache"
+          : (source === "cloud-pending" ? "Sync offen" : "Cloud geladen");
       }
     }
 
     function lockVault(reasonMessage = null) {
-      state.masterKey = null;
-      state.entries = [];
-      state.revealedFields.clear();
-      clearInterval(state.autoLockInterval);
-
-      document.getElementById("master-password").value = "";
-      document.getElementById("master-password-confirm").value = "";
+      clearVaultMemory(false);
       document.getElementById("entry-modal").classList.add("hidden");
       document.getElementById("settings-modal").classList.add("hidden");
-      document.getElementById("app-shell").classList.add("hidden");
-      document.getElementById("lock-screen").classList.remove("hidden");
-      renderLockScreen();
+      const src = navigator.onLine
+        ? (state.user && isPendingSync(state.user.uid) ? "cloud-pending" : "cloud")
+        : "cache";
+      renderLockScreen(state.remoteBlob ? src : "offline");
+      showOnlyScreen("lock-screen");
       if (reasonMessage) showToast(reasonMessage);
     }
 
     function unlockSuccess() {
-      document.getElementById("lock-screen").classList.add("hidden");
-      document.getElementById("app-shell").classList.remove("hidden");
       document.getElementById("autolock-select").value = String(state.autoLockMinutes);
       renderCategories();
-      renderEntries();
+      renderEntries(true);
+      updateDriveUi();
+      showOnlyScreen("app-shell");
       startAutoLockLoop();
+      if (state.user && isPendingSync(state.user.uid) && state.remoteBlob) {
+        queueCloudUpload(state.user.uid, state.remoteBlob);
+      }
+      if (state.user && isDriveConnected()) {
+        flushPendingDriveDeletes(state.user.uid);
+      }
+      attachRealtimeSync();
     }
 
     document.getElementById("toggle-master-pw").addEventListener("click", () => {
-      const inp = document.getElementById("master-password");
-      inp.type = inp.type === "password" ? "text" : "password";
+      togglePasswordVisibility("master-password", "toggle-master-pw");
     });
 
     document.getElementById("unlock-form").addEventListener("submit", async (e) => {
@@ -1142,9 +2821,10 @@
       errEl.classList.add("hidden");
       btn.disabled = true;
       const oldText = btnText.textContent;
-      btnText.textContent = "Verarbeite...";
+      btnText.textContent = state.isSetupMode ? "Verschlüssele..." : "Entschlüssele...";
 
       try {
+        ensureWebCryptoAvailable();
         if (state.isSetupMode) {
           if (pw.length < 6) {
             throw new Error("Bitte wähle ein Master-Passwort mit mindestens 6 Zeichen.");
@@ -1153,24 +2833,43 @@
             throw new Error("Die beiden Passwörter stimmen nicht überein.");
           }
           const salt = crypto.getRandomValues(new Uint8Array(16));
-          state.saltBase64 = bufferToBase64(salt);
-          state.masterKey = await deriveKeyFromPassword(pw, salt);
+          const saltB64 = bufferToBase64(salt);
+          const derivedKey = await deriveKeyFromPassword(pw, salt, DEFAULT_ITERATIONS);
+          const initialBlob = await encryptPayload({ entries: [] }, derivedKey, saltB64, DEFAULT_ITERATIONS);
+
+          if (!state.user) throw new Error("Sitzung abgelaufen. Bitte melde dich erneut an.");
+          const uid = state.user.uid;
+          saveLocalCache(uid, initialBlob);
+          setPendingSync(uid, true);
+
+          state.saltBase64 = saltB64;
+          state.iterations = DEFAULT_ITERATIONS;
+          state.masterKey = derivedKey;
+          state.remoteBlob = initialBlob;
           state.entries = [];
-          await persistVault();
-          showToast("Tresor erstellt");
+          state.isSetupMode = false;
+
+          const synced = await queueCloudUpload(uid, initialBlob);
+          showToast(synced ? "Tresor erstellt" : "Tresor lokal erstellt (Sync folgt)", !synced);
           unlockSuccess();
         } else {
-          const blob = loadEncryptedBlob();
-          const { key, data } = await decryptPayload(blob, pw);
+          const blob = state.remoteBlob;
+          if (!blob) {
+            const noBlobErr = new Error("Kein verschlüsselter Tresor gefunden.");
+            noBlobErr.isFatalCrypto = true;
+            throw noBlobErr;
+          }
+          const { key, data, iterations } = await decryptWithPassword(blob, pw);
           state.masterKey = key;
           state.saltBase64 = blob.salt;
+          state.iterations = iterations;
           state.entries = Array.isArray(data.entries) ? data.entries : [];
           unlockSuccess();
         }
       } catch (err) {
-        errEl.textContent = state.isSetupMode
+        errEl.textContent = (state.isSetupMode || err?.isFatalCrypto)
           ? err.message
-          : "Falsches Master-Passwort oder beschädigte Daten.";
+          : "Falsches Master-Passwort";
         errEl.classList.remove("hidden");
         card.classList.remove("animate-shake");
         void card.offsetWidth;
@@ -1224,15 +2923,23 @@
         const inNote = (entry.note || "").toLowerCase().includes(q);
         const inCat = (entry.category || "").toLowerCase().includes(q);
         const inFields = (entry.fields || []).some((f) =>
-          (f.label || "").toLowerCase().includes(q)
+          (f.label || "").toLowerCase().includes(q) ||
+          (!f.secret && (f.value || "").toLowerCase().includes(q))
         );
-        return inTitle || inNote || inCat || inFields;
+        const inAttachments = (entry.attachments || []).some((a) =>
+          (a.name || "").toLowerCase().includes(q)
+        );
+        return inTitle || inNote || inCat || inFields || inAttachments;
       });
     }
 
-    function renderEntries() {
+    function renderEntries(animate = true) {
       const grid = document.getElementById("entries-grid");
       const empty = document.getElementById("empty-state");
+      const emptyTitle = document.getElementById("empty-state-title");
+      const emptyDesc = document.getElementById("empty-state-desc");
+      const emptyResetBtn = document.getElementById("empty-reset-btn");
+      const emptyAddLabel = document.getElementById("empty-add-label");
       const countEl = document.getElementById("entry-count");
       const filtered = getFilteredEntries();
 
@@ -1240,6 +2947,13 @@
 
       if (filtered.length === 0) {
         grid.innerHTML = "";
+        const hasAny = state.entries.length > 0;
+        emptyTitle.textContent = hasAny ? "Keine Treffer" : "Noch keine Einträge";
+        emptyDesc.textContent = hasAny
+          ? "In dieser Kategorie oder mit diesem Suchbegriff wurden keine Einträge gefunden."
+          : "Lege deinen ersten Eintrag an – z. B. Ausweisnummer, IBAN, Versicherungsschein oder Seriennummer.";
+        emptyResetBtn.classList.toggle("hidden", !hasAny);
+        emptyAddLabel.textContent = hasAny ? "Neuer Eintrag" : "Ersten Eintrag erstellen";
         empty.classList.remove("hidden");
         return;
       }
@@ -1249,12 +2963,12 @@
         const fieldsHtml = (entry.fields || []).map((f) => {
           const revealKey = `${entry.id}:${f.id}`;
           const isRevealed = !f.secret || state.revealedFields.has(revealKey);
-          const displayVal = isRevealed ? f.value : "••••••••••••";
+          const displayVal = isRevealed ? f.value : "••••••••";
           return `
             <div class="rounded-xl bg-black/35 border border-white/[0.06] px-3 py-2.5 flex items-center justify-between gap-2">
               <div class="min-w-0 flex-1">
                 <div class="text-[11px] text-zinc-500 font-medium truncate">${escapeHtml(f.label || "Feld")}</div>
-                <div class="text-xs font-mono mt-0.5 truncate ${isRevealed ? "text-zinc-100" : "text-zinc-400 secret-masked"}">
+                <div class="text-xs font-mono mt-0.5 truncate ${isRevealed ? "text-zinc-100 select-all" : "text-zinc-400 secret-masked"}">
                   ${escapeHtml(displayVal)}
                 </div>
               </div>
@@ -1272,23 +2986,48 @@
           `;
         }).join("");
 
-        return `
-          <article class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col gap-3.5 animate-fade-up">
-            <div class="flex items-start justify-between gap-3">
+        const attachmentsHtml = (entry.attachments || []).map((att) => `
+          <button
+            type="button"
+            data-action="open-attachment"
+            data-entry="${escapeHtml(entry.id)}"
+            data-attachment="${escapeHtml(att.id)}"
+            class="w-full rounded-xl bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.07] hover:border-white/[0.15] px-3 py-2 flex items-center justify-between gap-2.5 text-left transition-colors group"
+          >
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-7 h-7 rounded-lg bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-zinc-300 shrink-0">
+                ${getAttachmentIcon(att.type, att.name)}
+              </span>
               <div class="min-w-0">
-                <span class="inline-flex items-center gap-1 text-[10px] font-medium uppercase tracking-wider text-zinc-400 px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/[0.07] mb-2">
-                  ${ICONS[entry.category] || ICONS["Sonstiges"]}
-                  <span>${escapeHtml(entry.category)}</span>
-                </span>
-                <h3 class="text-base font-semibold text-white truncate">${escapeHtml(entry.title)}</h3>
+                <div class="text-xs font-medium text-zinc-100 truncate">${escapeHtml(att.name || "Datei")}</div>
+                <div class="text-[10px] text-zinc-500">${att.storage === "gdrive" ? "Drive" : "Cloud"} · ${escapeHtml(formatBytes(att.size))}</div>
               </div>
-              <button type="button" data-action="edit" data-entry="${escapeHtml(entry.id)}" title="Bearbeiten" class="btn-ghost p-2 rounded-xl shrink-0">
+            </div>
+            <span class="text-[11px] text-zinc-400 group-hover:text-white transition-colors shrink-0">Öffnen</span>
+          </button>
+        `).join("");
+
+        return `
+          <article class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col gap-3.5 ${animate ? "animate-fade-up" : ""}">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.05] border border-white/[0.08] text-[10px] font-medium text-zinc-300 mb-2">
+                  ${ICONS[entry.category] || ICONS["Sonstiges"]}
+                  <span>${escapeHtml(entry.category || "Sonstiges")}</span>
+                </div>
+                <h3 class="text-sm font-semibold text-white truncate">${escapeHtml(entry.title || "Unbenannt")}</h3>
+              </div>
+              <button type="button" data-action="edit" data-entry="${escapeHtml(entry.id)}" title="Bearbeiten" aria-label="Bearbeiten" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors shrink-0">
                 ${ICONS.edit}
               </button>
             </div>
-
             ${fieldsHtml ? `<div class="space-y-2">${fieldsHtml}</div>` : ""}
-
+            ${attachmentsHtml ? `
+              <div class="space-y-1.5 ${fieldsHtml ? "pt-2 border-t border-white/[0.06]" : ""}">
+                <div class="text-[10px] uppercase tracking-wider text-zinc-500 font-medium">Anhänge</div>
+                ${attachmentsHtml}
+              </div>
+            ` : ""}
             ${entry.note ? `
               <p class="text-xs text-zinc-400 leading-relaxed whitespace-pre-wrap border-t border-white/[0.06] pt-3">
                 ${escapeHtml(entry.note)}
@@ -1298,7 +3037,6 @@
         `;
       }).join("");
 
-      // Bind card actions
       grid.querySelectorAll("button[data-action]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const action = btn.dataset.action;
@@ -1306,81 +3044,278 @@
             const key = btn.dataset.key;
             if (state.revealedFields.has(key)) state.revealedFields.delete(key);
             else state.revealedFields.add(key);
-            renderEntries();
+            renderEntries(false);
           } else if (action === "copy") {
             const entry = state.entries.find((e) => e.id === btn.dataset.entry);
             const field = entry?.fields?.find((f) => f.id === btn.dataset.field);
             if (field) copyText(field.value);
           } else if (action === "edit") {
             openEntryModal(btn.dataset.entry);
+          } else if (action === "open-attachment") {
+            const entry = state.entries.find((e) => e.id === btn.dataset.entry);
+            const att = entry?.attachments?.find((a) => a.id === btn.dataset.attachment);
+            if (att) openAttachmentViewer(att);
           }
         });
       });
     }
 
     // =========================================================================
-    // ENTRY MODAL (CREATE / EDIT / DELETE)
+    // ZERO-KNOWLEDGE FILE VIEWER MODAL
     // =========================================================================
-    let draftFields = [];
+    async function openAttachmentViewer(att) {
+      if (!state.user || !state.masterKey) return;
+      const token = ++viewerRequestToken;
+      revokeViewerObjectUrl();
+      activeViewerAttachment = att;
+
+      const modal = document.getElementById("viewer-modal");
+      const titleEl = document.getElementById("viewer-title");
+      const metaEl = document.getElementById("viewer-meta");
+      const loadingEl = document.getElementById("viewer-loading");
+      const loadingText = document.getElementById("viewer-loading-text");
+      const progressBar = document.getElementById("viewer-progress-bar");
+      const errorEl = document.getElementById("viewer-error");
+      const errorText = document.getElementById("viewer-error-text");
+      const connectDriveBtn = document.getElementById("viewer-connect-drive-btn");
+      const contentEl = document.getElementById("viewer-content");
+      const footerEl = document.getElementById("viewer-footer");
+      const isGDrive = att.storage === "gdrive";
+
+      titleEl.textContent = att.name || "Datei";
+      metaEl.textContent = `${isGDrive ? "Google Drive" : "Firestore Cloud"} · ${formatBytes(att.size)} · ${att.type || "Dokument"}`;
+      loadingText.textContent = isGDrive ? "Lade aus Google Drive & entschlüssle..." : "Lade & entschlüssle Datei...";
+      progressBar.style.width = "8%";
+      loadingEl.classList.remove("hidden");
+      errorEl.classList.add("hidden");
+      connectDriveBtn.classList.add("hidden");
+      contentEl.classList.add("hidden");
+      contentEl.innerHTML = "";
+      footerEl.classList.add("hidden");
+      modal.classList.remove("hidden");
+
+      try {
+        if (!navigator.onLine) {
+          throw new Error("Zum Laden von Dateianhängen wird eine Internetverbindung benötigt.");
+        }
+
+        let blob;
+        if (isGDrive) {
+          if (!isDriveConnected()) {
+            throw makeDriveAuthError("Verbinde Google Drive, um diese verschlüsselte Datei anzusehen.");
+          }
+          blob = await downloadAndDecryptDriveFile(att, (loaded, total) => {
+            if (token !== viewerRequestToken) return;
+            if (total > 0) {
+              const pct = Math.min(99, Math.round((loaded / total) * 100));
+              progressBar.style.width = `${pct}%`;
+              loadingText.textContent = `Lade aus Google Drive (${pct}%)...`;
+            } else {
+              loadingText.textContent = `Lade aus Google Drive (${formatBytes(loaded)})...`;
+            }
+          });
+          progressBar.style.width = "100%";
+          loadingText.textContent = "Entschlüssle lokal im Browser...";
+        } else {
+          blob = await downloadAndDecryptFile(state.user.uid, att, (done, total) => {
+            if (token !== viewerRequestToken) return;
+            const pct = Math.round((done / total) * 100);
+            progressBar.style.width = `${pct}%`;
+            loadingText.textContent = `Entschlüssle Block ${done} von ${total}...`;
+          });
+        }
+
+        if (token !== viewerRequestToken || !state.masterKey) return;
+
+        const objectUrl = URL.createObjectURL(blob);
+        activeViewerUrl = objectUrl;
+        const mime = (att.type || "").toLowerCase();
+        const nameLower = (att.name || "").toLowerCase();
+
+        if (mime.startsWith("image/") || /\.(png|jpe?g|webp|gif|bmp|svg)$/.test(nameLower)) {
+          const img = document.createElement("img");
+          img.src = objectUrl;
+          img.alt = att.name || "Vorschau";
+          img.className = "max-h-[68dvh] max-w-full rounded-xl object-contain shadow-2xl border border-white/10";
+          contentEl.appendChild(img);
+        } else if (mime === "application/pdf" || nameLower.endsWith(".pdf")) {
+          const iframe = document.createElement("iframe");
+          iframe.src = objectUrl;
+          iframe.title = att.name || "PDF Vorschau";
+          iframe.className = "w-full h-[66dvh] rounded-xl bg-white border border-white/10";
+          contentEl.appendChild(iframe);
+
+          const hint = document.createElement("p");
+          hint.className = "text-[11px] text-zinc-400 mt-2.5 text-center";
+          hint.textContent = "Tipp für iPhone/iPad: Tippe unten auf „Öffnen“ für die native Vollbild-PDF-Ansicht.";
+          contentEl.appendChild(hint);
+        } else if (mime.startsWith("text/") || mime === "application/json") {
+          const text = await blob.text();
+          if (token !== viewerRequestToken) return;
+          const pre = document.createElement("pre");
+          pre.className = "w-full max-h-[64dvh] overflow-auto rounded-xl bg-black/60 border border-white/10 p-4 text-xs font-mono text-zinc-200 whitespace-pre-wrap break-words";
+          pre.textContent = text;
+          contentEl.appendChild(pre);
+        } else {
+          contentEl.innerHTML = `
+            <div class="text-center py-8 space-y-3 max-w-xs">
+              <div class="w-14 h-14 rounded-2xl bg-white/[0.06] border border-white/10 flex items-center justify-center mx-auto text-zinc-200">
+                ${getAttachmentIcon(att.type, att.name)}
+              </div>
+              <div class="text-sm font-medium text-white break-all">${escapeHtml(att.name || "Datei")}</div>
+              <p class="text-xs text-zinc-400 leading-relaxed">
+                Für diesen Dateityp ist keine direkte Browser-Vorschau verfügbar. Du kannst die entschlüsselte Datei unten direkt herunterladen.
+              </p>
+            </div>
+          `;
+        }
+
+        loadingEl.classList.add("hidden");
+        contentEl.classList.remove("hidden");
+        footerEl.classList.remove("hidden");
+      } catch (err) {
+        if (token !== viewerRequestToken) return;
+        console.warn("Datei-Vorschau fehlgeschlagen:", err);
+        loadingEl.classList.add("hidden");
+        errorText.textContent = err?.code === "permission-denied"
+          ? "Keine Berechtigung für Firestore-Dateien."
+          : (err?.message || "Datei konnte nicht entschlüsselt werden.");
+        connectDriveBtn.classList.toggle("hidden", !(isGDrive && err?.isDriveAuth));
+        errorEl.classList.remove("hidden");
+      }
+    }
+
+    document.getElementById("close-viewer-modal").addEventListener("click", closeAttachmentViewer);
+    document.getElementById("viewer-modal").addEventListener("click", (e) => {
+      if (e.target.id === "viewer-modal") closeAttachmentViewer();
+    });
+
+    document.getElementById("viewer-open-tab-btn").addEventListener("click", () => {
+      if (!activeViewerUrl) return;
+      window.open(activeViewerUrl, "_blank", "noopener");
+    });
+
+    document.getElementById("viewer-download-btn").addEventListener("click", () => {
+      if (!activeViewerUrl || !activeViewerAttachment) return;
+      const a = document.createElement("a");
+      a.href = activeViewerUrl;
+      a.download = activeViewerAttachment.name || "valxo-datei";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast("Download gestartet");
+    });
+
+    document.getElementById("viewer-connect-drive-btn").addEventListener("click", () => {
+      const targetAtt = activeViewerAttachment;
+      connectGoogleDrive(() => {
+        if (targetAtt && state.masterKey && !document.getElementById("viewer-modal").classList.contains("hidden")) {
+          openAttachmentViewer(targetAtt);
+        }
+      });
+    });
+
+    // Drag & Drop sowie Dateiauswahl für Anhänge
+    const dropzone = document.getElementById("attachment-dropzone");
+    const attachmentInput = document.getElementById("attachment-file-input");
+
+    dropzone.addEventListener("click", () => attachmentInput.click());
+    dropzone.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        attachmentInput.click();
+      }
+    });
+
+    ["dragenter", "dragover"].forEach((evt) => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.add("border-white/40", "bg-white/[0.06]");
+      });
+    });
+
+    ["dragleave", "drop"].forEach((evt) => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.remove("border-white/40", "bg-white/[0.06]");
+      });
+    });
+
+    dropzone.addEventListener("drop", (e) => {
+      addFilesToDraft(e.dataTransfer?.files);
+    });
+
+    attachmentInput.addEventListener("change", (e) => {
+      addFilesToDraft(e.target.files);
+      e.target.value = "";
+    });
 
     function renderFieldsEditor() {
       const container = document.getElementById("fields-editor");
+      if (!container) return;
+
       container.innerHTML = draftFields.map((f, idx) => `
         <div class="rounded-xl bg-black/30 border border-white/[0.07] p-3 space-y-2.5">
           <div class="flex items-center gap-2">
             <input
               type="text"
               data-idx="${idx}"
-              data-prop="label"
-              value="${escapeHtml(f.label)}"
-              placeholder="Label (z. B. IBAN, PIN)"
+              data-field="label"
+              value="${escapeHtml(f.label || "")}"
+              placeholder="Label (z. B. IBAN, Ausweisnummer)"
+              autocomplete="off"
               class="glass-input flex-1 rounded-lg px-3 py-2 text-xs"
             />
-            <button
-              type="button"
-              data-action="toggle-secret"
-              data-idx="${idx}"
-              title="Als geheim/verdeckt markieren"
-              class="px-2.5 py-2 rounded-lg text-[11px] font-medium border flex items-center gap-1.5 transition-colors shrink-0 ${
-                f.secret
-                  ? "bg-white/15 border-white/25 text-white"
-                  : "bg-white/[0.03] border-white/[0.08] text-zinc-400 hover:text-white"
-              }"
-            >
-              ${f.secret ? ICONS.eyeOff : ICONS.eye}
-              <span>Geheim</span>
-            </button>
             <button
               type="button"
               data-action="remove-field"
               data-idx="${idx}"
               title="Feld entfernen"
+              aria-label="Feld entfernen"
               class="p-2 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors shrink-0"
             >
               ${ICONS.trash}
             </button>
           </div>
-          <input
-            type="text"
-            data-idx="${idx}"
-            data-prop="value"
-            value="${escapeHtml(f.value)}"
-            placeholder="Wert"
-            class="glass-input w-full rounded-lg px-3 py-2 text-xs font-mono"
-          />
+          <div class="flex items-center gap-2">
+            <input
+              type="${f.secret ? "password" : "text"}"
+              data-idx="${idx}"
+              data-field="value"
+              value="${escapeHtml(f.value || "")}"
+              placeholder="Wert eingeben"
+              autocomplete="off"
+              class="glass-input flex-1 rounded-lg px-3 py-2 text-xs font-mono"
+            />
+            <button
+              type="button"
+              data-action="toggle-field-secret"
+              data-idx="${idx}"
+              title="${f.secret ? "Als Klartext markieren" : "Als geheim maskieren"}"
+              class="px-2.5 py-2 rounded-lg text-[11px] font-medium border transition-colors shrink-0 flex items-center gap-1 ${
+                f.secret
+                  ? "bg-white/10 border-white/20 text-white"
+                  : "bg-white/[0.03] border-white/[0.08] text-zinc-400 hover:text-white"
+              }"
+            >
+              ${f.secret ? ICONS.eyeOff : ICONS.eye}
+              <span class="hidden sm:inline">${f.secret ? "Geheim" : "Offen"}</span>
+            </button>
+          </div>
         </div>
       `).join("");
 
-      container.querySelectorAll("input[data-prop]").forEach((inp) => {
+      container.querySelectorAll("input[data-field]").forEach((inp) => {
         inp.addEventListener("input", () => {
           const i = Number(inp.dataset.idx);
-          draftFields[i][inp.dataset.prop] = inp.value;
+          if (draftFields[i]) draftFields[i][inp.dataset.field] = inp.value;
         });
       });
 
-      container.querySelectorAll("button[data-action='toggle-secret']").forEach((btn) => {
+      container.querySelectorAll("button[data-action='toggle-field-secret']").forEach((btn) => {
         btn.addEventListener("click", () => {
           const i = Number(btn.dataset.idx);
+          if (!draftFields[i]) return;
           draftFields[i].secret = !draftFields[i].secret;
           renderFieldsEditor();
         });
@@ -1395,6 +3330,87 @@
       });
     }
 
+    function renderAttachmentsEditor() {
+      const container = document.getElementById("attachments-editor");
+      if (!container) return;
+      if (draftAttachments.length === 0) {
+        container.innerHTML = "";
+        return;
+      }
+
+      container.innerHTML = draftAttachments.map((att, idx) => `
+        <div class="rounded-xl bg-black/30 border border-white/[0.07] px-3 py-2 flex items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-7 h-7 rounded-lg bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-zinc-300 shrink-0">
+              ${getAttachmentIcon(att.type, att.name)}
+            </span>
+            <div class="min-w-0">
+              <div class="text-xs font-medium text-zinc-100 truncate">${escapeHtml(att.name)}</div>
+              <div class="flex items-center gap-1.5 text-[10px] text-zinc-500">
+                <span>${att.storage === "gdrive" ? "Drive" : (att.isNew ? (isDriveConnected() ? "Drive" : "Cloud") : "Cloud")} · ${escapeHtml(formatBytes(att.size))}</span>
+                ${att.isNew ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/20">Neu</span>` : ""}
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            data-action="remove-attachment"
+            data-idx="${idx}"
+            title="Entfernen"
+            class="p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors shrink-0"
+          >
+            ${ICONS.trash}
+          </button>
+        </div>
+      `).join("");
+
+      container.querySelectorAll("button[data-action='remove-attachment']").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const i = Number(btn.dataset.idx);
+          const [removed] = draftAttachments.splice(i, 1);
+          if (removed && !removed.isNew) {
+            removedAttachments.push(removed);
+          }
+          renderAttachmentsEditor();
+        });
+      });
+    }
+
+    function addFilesToDraft(fileList) {
+      const files = Array.from(fileList || []);
+      if (files.length === 0) return;
+
+      for (const file of files) {
+        if (draftAttachments.length >= MAX_ATTACHMENTS_PER_ENTRY) {
+          showToast(`Maximal ${MAX_ATTACHMENTS_PER_ENTRY} Anhänge pro Eintrag`, true);
+          break;
+        }
+        if (file.size > MAX_DRIVE_FILE_SIZE) {
+          showToast(`„${file.name}“ ist größer als 50 MB`, true);
+          continue;
+        }
+        if (file.size === 0) {
+          showToast(`„${file.name}“ ist leer`, true);
+          continue;
+        }
+        draftAttachments.push({
+          id: generateId(),
+          name: file.name,
+          type: inferMimeType(file),
+          size: file.size,
+          file,
+          isNew: true
+        });
+
+        // Praktisch: Falls noch kein Titel eingegeben wurde, Dateinamen vorschlagen
+        const titleInput = document.getElementById("entry-title");
+        if (!titleInput.value.trim()) {
+          titleInput.value = file.name.replace(/\.[^/.]+$/, "");
+        }
+      }
+      renderAttachmentsEditor();
+    }
+
     function openEntryModal(entryId = null) {
       const modal = document.getElementById("entry-modal");
       const titleEl = document.getElementById("entry-modal-title");
@@ -1403,6 +3419,10 @@
       const catSelect = document.getElementById("entry-category");
       const noteInput = document.getElementById("entry-note");
       const delBtn = document.getElementById("delete-entry-btn");
+      const progressWrap = document.getElementById("entry-upload-progress");
+
+      progressWrap.classList.add("hidden");
+      removedAttachments = [];
 
       if (entryId) {
         const entry = state.entries.find((e) => e.id === entryId);
@@ -1413,24 +3433,29 @@
         catSelect.value = entry.category || "Sonstiges";
         noteInput.value = entry.note || "";
         draftFields = (entry.fields || []).map((f) => ({ ...f }));
+        draftAttachments = (entry.attachments || []).map((a) => ({ ...a, isNew: false }));
         delBtn.classList.remove("hidden");
       } else {
         titleEl.textContent = "Neuer Eintrag";
         idInput.value = "";
         nameInput.value = "";
-        catSelect.value = state.activeCategory !== "Alle" ? state.activeCategory : "Identität";
+        catSelect.value = state.activeCategory !== "Alle" ? state.activeCategory : "Dokumente";
         noteInput.value = "";
-        draftFields = [
-          { id: generateId(), label: "", value: "", secret: true }
-        ];
+        draftFields = [{ id: generateId(), label: "", value: "", secret: true }];
+        draftAttachments = [];
         delBtn.classList.add("hidden");
       }
 
       renderFieldsEditor();
+      renderAttachmentsEditor();
+      updateDriveUi();
       modal.classList.remove("hidden");
     }
 
     function closeEntryModal() {
+      draftAttachments = [];
+      removedAttachments = [];
+      document.getElementById("entry-upload-progress").classList.add("hidden");
       document.getElementById("entry-modal").classList.add("hidden");
     }
 
@@ -1442,46 +3467,267 @@
     document.getElementById("entry-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const id = document.getElementById("entry-id").value;
-      const entryData = {
-        id: id || generateId(),
-        title: document.getElementById("entry-title").value.trim(),
-        category: document.getElementById("entry-category").value,
-        note: document.getElementById("entry-note").value.trim(),
-        fields: draftFields
-          .filter((f) => f.label.trim() !== "" || f.value.trim() !== "")
-          .map((f) => ({ ...f, id: f.id || generateId() })),
-        updatedAt: Date.now()
-      };
-
-      if (id) {
-        const idx = state.entries.findIndex((x) => x.id === id);
-        if (idx !== -1) state.entries[idx] = entryData;
-      } else {
-        state.entries.unshift(entryData);
+      const trimmedTitle = document.getElementById("entry-title").value.trim();
+      if (!trimmedTitle) {
+        showToast("Bitte gib einen gültigen Titel ein", true);
+        return;
       }
 
-      await persistVault();
-      closeEntryModal();
-      renderEntries();
-      showToast(id ? "Eintrag aktualisiert" : "Eintrag gespeichert");
+      const newFiles = draftAttachments.filter((a) => a.isNew && a.file);
+      if (newFiles.length > 0 && !navigator.onLine) {
+        showToast("Für das Hochladen von Dateien wird Internet benötigt", true);
+        return;
+      }
+
+      // Speicherziel bestimmen: Google Drive (Standard) oder bewusster Firestore-Fallback
+      let useDriveForNew = isDriveConnected();
+      if (newFiles.length > 0 && !useDriveForNew) {
+        const hasOversizedForFirestore = newFiles.some((a) => a.size > MAX_FILE_SIZE);
+        if (hasOversizedForFirestore) {
+          showToast("Für Dateien über 10 MB bitte zuerst Google Drive verbinden", true);
+          return;
+        }
+        const useFallback = await openConfirm(
+          "Google Drive nicht verbunden",
+          "Möchtest du die Datei(en) stattdessen verschlüsselt in Firebase (Spark Plan, max. 10 MB) speichern? Für deinen 5-TB-Drive-Speicher tippe auf Abbrechen und oben auf „Verbinden“.",
+          "In Firebase speichern"
+        );
+        if (!useFallback) return;
+      }
+
+      const selectedCategory = document.getElementById("entry-category").value;
+      const targetFolderName = getDriveCategoryMeta(selectedCategory).name;
+      const saveBtn = document.getElementById("save-entry-btn");
+      const progressWrap = document.getElementById("entry-upload-progress");
+      const progressLabel = document.getElementById("entry-upload-label");
+      const progressPct = document.getElementById("entry-upload-pct");
+      const progressBar = document.getElementById("entry-upload-bar");
+
+      saveBtn.disabled = true;
+      const oldBtnText = saveBtn.textContent;
+      const newlyUploadedMeta = [];
+
+      try {
+        const finalAttachments = [];
+        const totalBytesToUpload = newFiles.reduce((sum, a) => sum + a.size, 0);
+        let uploadedBytesBefore = 0;
+
+        if (newFiles.length > 0) {
+          saveBtn.textContent = "Lade hoch...";
+          progressWrap.classList.remove("hidden");
+          progressBar.style.width = "4%";
+          progressPct.textContent = "0%";
+        }
+
+        for (let idx = 0; idx < draftAttachments.length; idx++) {
+          const att = draftAttachments[idx];
+          if (att.isNew && att.file) {
+            let meta;
+            if (useDriveForNew) {
+              progressLabel.textContent = `Lade in ${GOOGLE_DRIVE_ROOT_FOLDER}/${targetFolderName}: ${att.name}`;
+              const driveInfo = await uploadEncryptedFileToDrive(att.file, att.id, selectedCategory, (loaded, total) => {
+                const fileRatio = total > 0 ? Math.min(1, loaded / total) : 0;
+                const pct = totalBytesToUpload > 0
+                  ? Math.min(100, Math.round(((uploadedBytesBefore + fileRatio * att.size) / totalBytesToUpload) * 100))
+                  : 100;
+                progressBar.style.width = `${pct}%`;
+                progressPct.textContent = `${pct}%`;
+              });
+              meta = {
+                id: att.id,
+                name: att.name,
+                type: att.type,
+                size: att.size,
+                storage: "gdrive",
+                driveFileId: driveInfo.driveFileId,
+                driveFolderId: driveInfo.driveFolderId,
+                driveCategoryKey: driveInfo.driveCategoryKey,
+                createdAt: Date.now()
+              };
+            } else {
+              progressLabel.textContent = `Verschlüssele & lade hoch: ${att.name}`;
+              const chunkCount = await uploadEncryptedFile(state.user.uid, att.file, att.id, (done, total) => {
+                const currentFileProgress = (done / total) * att.size;
+                const pct = totalBytesToUpload > 0
+                  ? Math.min(100, Math.round(((uploadedBytesBefore + currentFileProgress) / totalBytesToUpload) * 100))
+                  : 100;
+                progressBar.style.width = `${pct}%`;
+                progressPct.textContent = `${pct}%`;
+              });
+              meta = {
+                id: att.id,
+                name: att.name,
+                type: att.type,
+                size: att.size,
+                storage: "firestore",
+                chunkCount,
+                createdAt: Date.now()
+              };
+            }
+            uploadedBytesBefore += att.size;
+            newlyUploadedMeta.push(meta);
+            finalAttachments.push(meta);
+          } else if (att.storage === "gdrive") {
+            let updatedFolder = null;
+            if (isDriveConnected()) {
+              updatedFolder = await moveDriveFileToCategory(att, selectedCategory);
+            }
+            finalAttachments.push({
+              id: att.id,
+              name: att.name,
+              type: att.type,
+              size: att.size,
+              storage: "gdrive",
+              driveFileId: att.driveFileId,
+              driveFolderId: updatedFolder?.driveFolderId || att.driveFolderId || null,
+              driveCategoryKey: updatedFolder?.driveCategoryKey || att.driveCategoryKey || null,
+              createdAt: att.createdAt || Date.now()
+            });
+          } else {
+            finalAttachments.push({
+              id: att.id,
+              name: att.name,
+              type: att.type,
+              size: att.size,
+              storage: "firestore",
+              chunkCount: att.chunkCount || 1,
+              createdAt: att.createdAt || Date.now()
+            });
+          }
+        }
+
+        const cleanFields = draftFields
+          .filter((f) => f.label.trim() !== "" || f.value.trim() !== "")
+          .map((f) => ({ ...f, id: f.id || generateId() }));
+
+        const entryData = {
+          id: id || generateId(),
+          title: trimmedTitle,
+          category: selectedCategory,
+          note: document.getElementById("entry-note").value.trim(),
+          fields: cleanFields,
+          attachments: finalAttachments,
+          updatedAt: Date.now()
+        };
+
+        if (id) {
+          const idx = state.entries.findIndex((x) => x.id === id);
+          if (idx !== -1) state.entries[idx] = entryData;
+          // Gelöschte Felder aus revealedFields bereinigen
+          const validKeys = new Set(cleanFields.map((f) => `${id}:${f.id}`));
+          for (const k of state.revealedFields) {
+            if (k.startsWith(`${id}:`) && !validKeys.has(k)) state.revealedFields.delete(k);
+          }
+        } else {
+          state.entries.unshift(entryData);
+        }
+
+        const attachmentsToDelete = [...removedAttachments];
+        closeEntryModal();
+        renderEntries(true);
+        const synced = await persistVault();
+
+        // Entfernte Dateianhänge im Hintergrund in Google Drive bzw. Firestore bereinigen
+        if (state.user && attachmentsToDelete.length > 0) {
+          const uid = state.user.uid;
+          attachmentsToDelete.forEach((att) => {
+            if (att.storage === "gdrive" && att.driveFileId) {
+              if (isDriveConnected()) {
+                deleteDriveFile(att.driveFileId).then((ok) => {
+                  if (!ok) queuePendingDriveDelete(uid, att.driveFileId);
+                });
+              } else {
+                queuePendingDriveDelete(uid, att.driveFileId);
+              }
+            } else {
+              deleteEncryptedFileChunks(uid, att.id, att.chunkCount || 1);
+            }
+          });
+        }
+
+        if (useDriveForNew && newFiles.length > 0) refreshDriveQuota();
+        if (synced) showToast(id ? "Eintrag aktualisiert" : "Eintrag gespeichert");
+      } catch (err) {
+        console.error("Fehler beim Datei-Upload:", err);
+        // Bereits hochgeladene Dateien dieses fehlgeschlagenen Speichervorgangs aufräumen
+        if (state.user && newlyUploadedMeta.length > 0) {
+          const uid = state.user.uid;
+          newlyUploadedMeta.forEach((att) => {
+            if (att.storage === "gdrive" && att.driveFileId) {
+              deleteDriveFile(att.driveFileId).then((ok) => {
+                if (!ok) queuePendingDriveDelete(uid, att.driveFileId);
+              });
+            } else {
+              deleteEncryptedFileChunks(uid, att.id, att.chunkCount);
+            }
+          });
+        }
+        showToast(
+          err?.code === "permission-denied"
+            ? "Keine Berechtigung für Firestore"
+            : (err?.message || "Datei-Upload fehlgeschlagen"),
+          true
+        );
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = oldBtnText;
+        progressWrap.classList.add("hidden");
+      }
     });
 
     document.getElementById("delete-entry-btn").addEventListener("click", async () => {
       const id = document.getElementById("entry-id").value;
       if (!id) return;
-      const ok = await openConfirm("Eintrag löschen?", "Dieser Eintrag wird unwiderruflich aus deinem Tresor entfernt.", "Löschen");
+      const entry = state.entries.find((e) => e.id === id);
+      const hasFiles = (entry?.attachments?.length || 0) > 0;
+      const ok = await openConfirm(
+        "Eintrag löschen?",
+        hasFiles
+          ? "Dieser Eintrag und alle zugehörigen verschlüsselten Dateianhänge werden unwiderruflich entfernt."
+          : "Dieser Eintrag wird unwiderruflich aus deinem Tresor entfernt.",
+        "Löschen"
+      );
       if (!ok) return;
+
+      const uniqueAttachmentsMap = new Map();
+      [...(entry?.attachments || []), ...removedAttachments].forEach((att) => {
+        if (att && att.id) uniqueAttachmentsMap.set(att.id, att);
+      });
+      const attachmentsToClean = Array.from(uniqueAttachmentsMap.values());
       state.entries = state.entries.filter((e) => e.id !== id);
-      await persistVault();
+      for (const k of state.revealedFields) {
+        if (k.startsWith(`${id}:`)) state.revealedFields.delete(k);
+      }
       closeEntryModal();
-      renderEntries();
-      showToast("Eintrag gelöscht");
+      renderEntries(true);
+      const synced = await persistVault();
+
+      if (state.user && attachmentsToClean.length > 0) {
+        const uid = state.user.uid;
+        attachmentsToClean.forEach((att) => {
+          if (att.storage === "gdrive" && att.driveFileId) {
+            if (isDriveConnected()) {
+              deleteDriveFile(att.driveFileId).then((okDel) => {
+                if (!okDel) queuePendingDriveDelete(uid, att.driveFileId);
+              });
+            } else {
+              queuePendingDriveDelete(uid, att.driveFileId);
+            }
+          } else {
+            deleteEncryptedFileChunks(uid, att.id, att.chunkCount || 1);
+          }
+        });
+      }
+
+      if (synced) showToast("Eintrag gelöscht");
     });
 
     // =========================================================================
-    // SETTINGS, BACKUP & RESET
+    // SETTINGS, MANUAL SYNC & BACKUP
     // =========================================================================
     function openSettingsModal() {
+      updateDriveUi();
+      if (isDriveConnected()) refreshDriveQuota();
       document.getElementById("settings-modal").classList.remove("hidden");
     }
 
@@ -1493,79 +3739,157 @@
       state.autoLockMinutes = Number(e.target.value);
       saveSettings();
       resetAutoLockTimer();
-      showToast(`Auto-Lock: ${state.autoLockMinutes} Min.`);
+      showToast(state.autoLockMinutes === 0 ? "Auto-Lock deaktiviert" : `Auto-Lock: ${state.autoLockMinutes} Min.`);
+    });
+
+    document.getElementById("manual-sync-btn").addEventListener("click", async () => {
+      if (!state.user || !state.masterKey) return;
+      const uid = state.user.uid;
+      const btn = document.getElementById("manual-sync-btn");
+      const icon = document.getElementById("manual-sync-icon");
+      btn.disabled = true;
+      icon.classList.add("animate-spin-slow");
+      updateSyncStatus("syncing");
+
+      try {
+        const { blob, source, error } = await fetchVaultBlob(uid);
+        if (state.user?.uid !== uid || !state.masterKey) return;
+
+        if (source === "offline" || source === "error") {
+          showToast(error || "Keine Verbindung zur Cloud", true);
+          return;
+        }
+
+        if (blob && blob.salt !== state.saltBase64) {
+          lockVault("Tresor in der Cloud geändert – bitte neu entsperren");
+          return;
+        }
+
+        const pending = isPendingSync(uid);
+        if (pending && (!blob || (state.remoteBlob?.updatedAt || 0) >= (blob.updatedAt || 0))) {
+          const ok = await queueCloudUpload(uid, state.remoteBlob);
+          showToast(ok ? "Hochgeladen & synchronisiert" : "Upload fehlgeschlagen", !ok);
+          return;
+        }
+
+        if (pending && blob && (blob.updatedAt || 0) > (state.remoteBlob?.updatedAt || 0)) {
+          const useCloud = await openConfirm(
+            "Sync-Konflikt erkannt",
+            "In der Cloud liegt eine neuere Version als deine lokalen Offline-Änderungen. Möchtest du die Cloud-Version laden?",
+            "Cloud laden"
+          );
+          if (useCloud) {
+            const data = await decryptWithKey(blob, state.masterKey);
+            state.entries = Array.isArray(data.entries) ? data.entries : [];
+            state.remoteBlob = blob;
+            saveLocalCache(uid, blob);
+            setPendingSync(uid, false);
+            renderEntries(false);
+            updateSyncStatus("synced");
+            showToast("Cloud-Version geladen");
+          } else {
+            const ok = await persistVault();
+            showToast(ok ? "Lokale Version hochgeladen" : "Upload fehlgeschlagen", !ok);
+          }
+          return;
+        }
+
+        if (blob && blob.salt === state.saltBase64) {
+          const data = await decryptWithKey(blob, state.masterKey);
+          state.entries = Array.isArray(data.entries) ? data.entries : [];
+          state.remoteBlob = blob;
+          renderEntries(false);
+          updateSyncStatus("synced");
+          showToast("Synchronisiert");
+        } else if (source === "cloud" && !blob) {
+          const ok = await persistVault();
+          showToast(ok ? "Hochgeladen & synchronisiert" : "Upload fehlgeschlagen", !ok);
+        }
+      } catch {
+        updateSyncStatus("error");
+        showToast("Sync fehlgeschlagen", true);
+      } finally {
+        btn.disabled = false;
+        icon.classList.remove("animate-spin-slow");
+      }
     });
 
     document.getElementById("export-backup-btn").addEventListener("click", () => {
-      const blob = loadEncryptedBlob();
+      const blob = state.remoteBlob || (state.user ? loadLocalCache(state.user.uid) : null);
       if (!blob) {
         showToast("Keine Daten zum Exportieren", true);
         return;
       }
-      const dataStr = JSON.stringify(blob, null, 2);
-      const url = URL.createObjectURL(new Blob([dataStr], { type: "application/json" }));
+      const url = URL.createObjectURL(new Blob([JSON.stringify(blob, null, 2)], { type: "application/json" }));
       const a = document.createElement("a");
-      const dateStr = new Date().toISOString().slice(0, 10);
       a.href = url;
-      a.download = `aegis-vault-backup-${dateStr}.json`;
+      a.download = `valxo-backup-${new Date().toISOString().slice(0, 10)}.json`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      // Verzögertes Freigeben für iOS Safari Downloads
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
       showToast("Backup exportiert");
     });
 
-    function triggerBackupImport() {
+    document.getElementById("import-backup-btn").addEventListener("click", () => {
       document.getElementById("backup-file-input").click();
-    }
-
-    document.getElementById("import-backup-btn").addEventListener("click", triggerBackupImport);
-    document.getElementById("setup-import-btn").addEventListener("click", triggerBackupImport);
+    });
 
     document.getElementById("backup-file-input").addEventListener("change", async (e) => {
       const file = e.target.files?.[0];
       e.target.value = "";
-      if (!file) return;
+      if (!file || !state.user) return;
+      const uid = state.user.uid;
+
+      let sanitized;
       try {
-        const text = await file.text();
-        const parsed = JSON.parse(text);
-        if (!parsed.salt || !parsed.iv || !parsed.ciphertext) {
-          throw new Error("Ungültiges Backup-Format.");
+        const parsed = JSON.parse(await file.text());
+        if (!isValidVaultBlob(parsed)) {
+          throw new Error("Ungültiges Backup-Format");
         }
-        saveEncryptedBlobLocalOnly(parsed);
-        showToast("Backup importiert – bitte entsperren");
-        lockVault();
-      } catch {
-        showToast("Backup-Datei ungültig", true);
+        sanitized = {
+          version: 1,
+          kdf: "PBKDF2-SHA256",
+          iterations: sanitizeIterations(parsed.iterations),
+          cipher: "AES-256-GCM",
+          salt: parsed.salt,
+          iv: parsed.iv,
+          ciphertext: parsed.ciphertext,
+          updatedAt: nextTimestamp()
+        };
+        if (enc.encode(JSON.stringify(sanitized)).byteLength > MAX_FIRESTORE_BYTES) {
+          throw new Error("Backup überschreitet das 1-MB-Firestore-Limit");
+        }
+      } catch (parseErr) {
+        showToast(parseErr.message || "Backup-Datei ungültig", true);
+        return;
       }
-    });
 
-    document.getElementById("reset-vault-btn").addEventListener("click", async () => {
-      const ok = await openConfirm(
-        "Tresor wirklich zurücksetzen?",
-        "Alle lokal gespeicherten verschlüsselten Daten werden dauerhaft gelöscht. Bitte erstelle vorher ein Backup.",
-        "Alles löschen"
+      const confirmed = await openConfirm(
+        "Backup importieren?",
+        "Dadurch wird dein aktueller Cloud-Tresor vollständig durch die Backup-Datei ersetzt. Möchtest du fortfahren?",
+        "Importieren"
       );
-      if (!ok) return;
-      localStorage.removeItem(STORAGE_KEY);
-      showToast("Tresor zurückgesetzt");
-      lockVault();
-    });
+      if (!confirmed) return;
 
-    document.getElementById("firebase-login-btn").addEventListener("click", async () => {
-      if (!firebaseReady) return;
       try {
-        if (firebaseUser) {
-          await firebaseMod.authMod.signOut(firebaseAuth);
-          showToast("Abgemeldet");
-        } else {
-          const provider = new firebaseMod.authMod.GoogleAuthProvider();
-          await firebaseMod.authMod.signInWithPopup(firebaseAuth, provider);
-          showToast("Mit Google verbunden");
+        if (!navigator.onLine) {
+          throw new Error("Für den Backup-Import wird eine Internetverbindung benötigt.");
         }
-      } catch (err) {
-        console.error(err);
-        showToast("Anmeldung abgebrochen", true);
+        await withTimeout(setDoc(getVaultDocRef(uid), sanitized), 10000, "Zeitüberschreitung beim Hochladen");
+        state.remoteBlob = sanitized;
+        saveLocalCache(uid, sanitized);
+        setPendingSync(uid, false);
+        lockVault("Backup importiert – bitte entsperren");
+      } catch (uploadErr) {
+        console.error("Backup-Upload fehlgeschlagen:", uploadErr);
+        showToast(
+          uploadErr?.code === "permission-denied"
+            ? "Keine Berechtigung für Firestore"
+            : (uploadErr?.message || "Backup-Upload fehlgeschlagen"),
+          true
+        );
       }
     });
 
@@ -1574,30 +3898,63 @@
     // =========================================================================
     document.getElementById("search-input").addEventListener("input", (e) => {
       state.searchQuery = e.target.value;
-      renderEntries();
+      renderEntries(true);
     });
 
     document.getElementById("lock-now-btn").addEventListener("click", () => lockVault("Tresor gesperrt"));
     document.getElementById("open-settings-btn").addEventListener("click", openSettingsModal);
     document.getElementById("mob-nav-settings").addEventListener("click", openSettingsModal);
+    document.getElementById("mob-nav-vault").addEventListener("click", () => {
+      closeSettingsModal();
+      closeEntryModal();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
     document.getElementById("close-settings-modal").addEventListener("click", closeSettingsModal);
     document.getElementById("close-entry-modal").addEventListener("click", closeEntryModal);
     document.getElementById("cancel-entry-btn").addEventListener("click", closeEntryModal);
     document.getElementById("new-entry-btn-desktop").addEventListener("click", () => openEntryModal(null));
     document.getElementById("new-entry-btn-mobile").addEventListener("click", () => openEntryModal(null));
     document.getElementById("empty-add-btn").addEventListener("click", () => openEntryModal(null));
+    document.getElementById("empty-reset-btn").addEventListener("click", () => {
+      state.activeCategory = "Alle";
+      state.searchQuery = "";
+      document.getElementById("search-input").value = "";
+      renderCategories();
+      renderEntries(true);
+    });
 
-    // Close modals when clicking backdrop
+    document.getElementById("settings-drive-connect-btn").addEventListener("click", () => {
+      connectGoogleDrive(null, isDriveConnected());
+    });
+    document.getElementById("settings-drive-disconnect-btn").addEventListener("click", disconnectGoogleDrive);
+    document.getElementById("entry-drive-connect-btn").addEventListener("click", () => {
+      connectGoogleDrive(() => renderAttachmentsEditor());
+    });
+    document.getElementById("entry-category").addEventListener("change", updateDriveUi);
+
     ["entry-modal", "settings-modal"].forEach((id) => {
       document.getElementById(id).addEventListener("click", (e) => {
         if (e.target.id === id) document.getElementById(id).classList.add("hidden");
       });
     });
 
-    // Start App
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      if (!document.getElementById("confirm-modal").classList.contains("hidden")) {
+        resolveConfirm(false);
+      } else if (!document.getElementById("viewer-modal").classList.contains("hidden")) {
+        closeAttachmentViewer();
+      } else if (!document.getElementById("settings-modal").classList.contains("hidden")) {
+        closeSettingsModal();
+      } else if (!document.getElementById("entry-modal").classList.contains("hidden")) {
+        closeEntryModal();
+      }
+    });
+
     loadSettings();
-    renderLockScreen();
-    initFirebaseIfEnabled();
+    window.addEventListener("load", () => {
+      initDriveTokenClient();
+    });
   </script>
 </body>
 </html>
