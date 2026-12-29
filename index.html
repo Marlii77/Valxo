@@ -1,0 +1,1603 @@
+<!DOCTYPE html>
+<html lang="de" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#050507" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Aegis Vault" />
+  <title>Aegis Vault — Zero-Knowledge Tresor</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            obsidian: '#050507',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* =========================================
+       Liquid Glass & Dark Atmospheric Styling
+       ========================================= */
+    :root {
+      color-scheme: dark;
+      --bg-deep: #050507;
+      --glass-bg: rgba(16, 17, 22, 0.58);
+      --glass-bg-hover: rgba(24, 26, 34, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.08);
+      --glass-border-strong: rgba(255, 255, 255, 0.14);
+      --glass-highlight: rgba(255, 255, 255, 0.03);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-deep);
+      color: #f4f4f5;
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Subtiles animiertes Hintergrund-Grid + Ambient Glow */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      background: #050507;
+    }
+
+    .ambient-grid {
+      position: absolute;
+      inset: -40px;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+      background-size: 56px 56px;
+      mask-image: radial-gradient(ellipse 80% 65% at 50% 25%, #000 35%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 80% 65% at 50% 25%, #000 35%, transparent 100%);
+      animation: gridDrift 28s linear infinite;
+    }
+
+    @keyframes gridDrift {
+      0% { transform: translate3d(0, 0, 0); }
+      100% { transform: translate3d(56px, 56px, 0); }
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 9999px;
+      filter: blur(110px);
+      opacity: 0.22;
+      animation: orbFloat 18s ease-in-out infinite alternate;
+    }
+
+    .orb-1 {
+      width: 48vw;
+      height: 48vw;
+      max-width: 560px;
+      max-height: 560px;
+      background: radial-gradient(circle, rgba(99, 102, 241, 0.7), rgba(56, 189, 248, 0.15) 70%, transparent);
+      top: -14%;
+      left: -8%;
+    }
+
+    .orb-2 {
+      width: 44vw;
+      height: 44vw;
+      max-width: 500px;
+      max-height: 500px;
+      background: radial-gradient(circle, rgba(16, 185, 129, 0.45), rgba(15, 23, 42, 0.1) 70%, transparent);
+      bottom: -10%;
+      right: -10%;
+      animation-delay: -9s;
+    }
+
+    @keyframes orbFloat {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(4%, 6%, 0) scale(1.08); }
+    }
+
+    /* Liquid Glass Komponenten */
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      border: 1px solid var(--glass-border);
+      box-shadow:
+        0 8px 32px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 var(--glass-highlight);
+    }
+
+    .glass-card {
+      background: rgba(17, 18, 24, 0.54);
+      backdrop-filter: blur(18px) saturate(135%);
+      -webkit-backdrop-filter: blur(18px) saturate(135%);
+      border: 1px solid var(--glass-border);
+      box-shadow:
+        0 6px 24px rgba(0, 0, 0, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .glass-card:hover {
+      background: rgba(24, 26, 35, 0.68);
+      border-color: var(--glass-border-strong);
+    }
+
+    .glass-input {
+      background: rgba(8, 9, 13, 0.65);
+      border: 1px solid var(--glass-border);
+      color: #f4f4f5;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+
+    .glass-input:focus {
+      outline: none;
+      background: rgba(10, 12, 18, 0.85);
+      border-color: rgba(255, 255, 255, 0.28);
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.06);
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(228, 228, 231, 0.92) 100%);
+      color: #09090b;
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      box-shadow: 0 4px 18px rgba(255, 255, 255, 0.12);
+      transition: transform 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.94;
+      box-shadow: 0 6px 22px rgba(255, 255, 255, 0.18);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--glass-border);
+      color: #e4e4e7;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: var(--glass-border-strong);
+    }
+
+    .btn-ghost:active {
+      transform: scale(0.97);
+    }
+
+    /* Hide scrollbar for category pills */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Masked secret dot spacing */
+    .secret-masked {
+      letter-spacing: 0.18em;
+      user-select: none;
+    }
+
+    /* Safe area spacing for iPhone PWA */
+    .pb-safe {
+      padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    }
+    .pt-safe {
+      padding-top: max(0.75rem, env(safe-area-inset-top));
+    }
+
+    /* Fade/Scale Animations */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up {
+      animation: fadeUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .animate-shake {
+      animation: shake 0.35s ease;
+    }
+  </style>
+</head>
+<body class="selection:bg-white/20 selection:text-white">
+
+  <!-- Ambient Background -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-grid"></div>
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+  </div>
+
+  <!-- =========================================
+       TOAST NOTIFICATION
+       ========================================= -->
+  <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-[100] pointer-events-none opacity-0 -translate-y-2 transition-all duration-200">
+    <div class="glass px-4 py-2.5 rounded-full flex items-center gap-2 text-xs font-medium text-white shadow-2xl border border-white/15">
+      <svg id="toast-icon" class="w-4 h-4 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="20 6 9 17 4 12"></polyline>
+      </svg>
+      <span id="toast-text">Kopiert</span>
+    </div>
+  </div>
+
+  <!-- =========================================
+       LOCK SCREEN / SETUP SCREEN
+       ========================================= -->
+  <section id="lock-screen" class="relative z-20 min-h-screen flex flex-col items-center justify-center px-4 py-10">
+    <div id="lock-card" class="glass w-full max-w-md rounded-3xl p-7 sm:p-9 animate-fade-up">
+      <!-- Brand Header -->
+      <div class="flex flex-col items-center text-center mb-7">
+        <div class="w-14 h-14 rounded-2xl bg-white/[0.06] border border-white/12 flex items-center justify-center mb-4 shadow-inner">
+          <svg class="w-7 h-7 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            <rect x="9" y="11" width="6" height="5" rx="1"></rect>
+            <path d="M10 11V9a2 2 0 1 1 4 0v2"></path>
+          </svg>
+        </div>
+        <h1 class="text-2xl font-semibold tracking-tight text-white">Aegis Vault</h1>
+        <p id="lock-subtitle" class="text-sm text-zinc-400 mt-1.5 leading-relaxed">
+          Zero-Knowledge-Tresor. Alle Daten werden ausschließlich lokal in deinem Browser mit AES-GCM verschlüsselt.
+        </p>
+      </div>
+
+      <!-- Unlock Form -->
+      <form id="unlock-form" class="space-y-4">
+        <div>
+          <label for="master-password" class="block text-xs font-medium text-zinc-400 mb-1.5">Master-Passwort</label>
+          <div class="relative">
+            <input
+              id="master-password"
+              type="password"
+              autocomplete="current-password"
+              required
+              placeholder="Master-Passwort eingeben"
+              class="glass-input w-full rounded-xl pl-4 pr-11 py-3 text-sm"
+            />
+            <button type="button" id="toggle-master-pw" aria-label="Passwort anzeigen" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-zinc-400 hover:text-white transition-colors">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Confirm Field (nur beim ersten Setup sichtbar) -->
+        <div id="confirm-pw-wrapper" class="hidden">
+          <label for="master-password-confirm" class="block text-xs font-medium text-zinc-400 mb-1.5">Master-Passwort bestätigen</label>
+          <input
+            id="master-password-confirm"
+            type="password"
+            autocomplete="new-password"
+            placeholder="Passwort wiederholen"
+            class="glass-input w-full rounded-xl px-4 py-3 text-sm"
+          />
+          <p class="text-[11px] text-zinc-500 mt-2 leading-relaxed">
+            Wichtig: Es gibt kein Passwort-Reset. Wenn du das Master-Passwort vergisst, sind die verschlüsselten Daten unwiderruflich unlesbar.
+          </p>
+        </div>
+
+        <p id="lock-error" class="hidden text-xs text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-xl px-3.5 py-2.5"></p>
+
+        <button id="unlock-btn" type="submit" class="btn-primary w-full rounded-xl py-3 text-sm font-semibold flex items-center justify-center gap-2 mt-2">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 9.9-1"></path>
+          </svg>
+          <span id="unlock-btn-text">Tresor entsperren</span>
+        </button>
+      </form>
+
+      <!-- Footer Info -->
+      <div class="mt-6 pt-5 border-t border-white/[0.06] flex items-center justify-between text-[11px] text-zinc-500">
+        <span class="flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400/80"></span>
+          AES-256-GCM · PBKDF2
+        </span>
+        <span id="lock-storage-badge">Lokal</span>
+      </div>
+
+      <!-- Optional Import on Fresh Setup -->
+      <div id="setup-import-wrap" class="hidden mt-4 text-center">
+        <button type="button" id="setup-import-btn" class="text-xs text-zinc-400 hover:text-white underline underline-offset-4 transition-colors">
+          Bestehendes Backup (.json) importieren
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================
+       MAIN APP SHELL
+       ========================================= -->
+  <div id="app-shell" class="hidden relative z-10 min-h-screen flex flex-col">
+
+    <!-- Sticky Glass Header -->
+    <header class="sticky top-0 z-30 glass border-x-0 border-t-0 pt-safe">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <!-- Logo -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-white/[0.06] border border-white/10 flex items-center justify-center shrink-0">
+            <svg class="w-4.5 h-4.5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+              <rect x="9" y="11" width="6" height="5" rx="1"></rect>
+              <path d="M10 11V9a2 2 0 1 1 4 0v2"></path>
+            </svg>
+          </div>
+          <div class="truncate">
+            <div class="text-sm font-semibold tracking-tight text-white leading-none">Aegis Vault</div>
+            <div class="flex items-center gap-1.5 mt-1">
+              <span id="sync-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              <span id="sync-status-label" class="text-[11px] text-zinc-400 truncate">Lokal verschlüsselt</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Header Actions -->
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- Auto-Lock Countdown -->
+          <div class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.04] border border-white/[0.07] text-[11px] text-zinc-400 font-mono" title="Auto-Lock Countdown">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+            <span id="autolock-timer">05:00</span>
+          </div>
+
+          <button id="open-settings-btn" type="button" class="btn-ghost p-2.5 rounded-xl" title="Einstellungen & Sync" aria-label="Einstellungen">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+
+          <button id="lock-now-btn" type="button" class="btn-ghost px-3 py-2 rounded-xl flex items-center gap-1.5 text-xs font-medium" title="Sofort sperren">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            <span class="hidden sm:inline">Sperren</span>
+          </button>
+
+          <button id="new-entry-btn-desktop" type="button" class="hidden sm:flex btn-primary px-3.5 py-2 rounded-xl items-center gap-1.5 text-xs font-semibold">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>Neuer Eintrag</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-5 pb-28 sm:pb-12">
+
+      <!-- Search Bar + Count -->
+      <div class="flex flex-col sm:flex-row sm:items-center gap-3 mb-4">
+        <div class="relative flex-1">
+          <svg class="w-4 h-4 text-zinc-500 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input
+            id="search-input"
+            type="search"
+            placeholder="Suche nach Titel, Label, Notiz..."
+            class="glass-input w-full rounded-2xl pl-11 pr-4 py-3 text-sm"
+          />
+        </div>
+        <div class="hidden sm:flex items-center text-xs text-zinc-400 px-2 shrink-0">
+          <span id="entry-count">0 Einträge</span>
+        </div>
+      </div>
+
+      <!-- Category Filter Pills -->
+      <div id="category-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 mb-5">
+        <!-- Rendered by JS -->
+      </div>
+
+      <!-- Entries Grid -->
+      <div id="entries-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Rendered by JS -->
+      </div>
+
+      <!-- Empty State -->
+      <div id="empty-state" class="hidden glass rounded-3xl p-10 text-center max-w-md mx-auto mt-8">
+        <div class="w-12 h-12 rounded-2xl bg-white/[0.05] border border-white/10 flex items-center justify-center mx-auto mb-4 text-zinc-400">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+            <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+            <line x1="12" y1="22.08" x2="12" y2="12"></line>
+          </svg>
+        </div>
+        <h3 class="text-base font-medium text-white">Noch keine Einträge</h3>
+        <p class="text-xs text-zinc-400 mt-1.5 leading-relaxed">
+          Lege deinen ersten Eintrag an – z. B. Ausweisnummer, IBAN, Versicherungsschein oder Seriennummer.
+        </p>
+        <button id="empty-add-btn" type="button" class="btn-primary mt-5 px-4 py-2.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span>Ersten Eintrag erstellen</span>
+        </button>
+      </div>
+    </main>
+
+    <!-- Mobile Bottom Navigation (iPhone PWA Feeling) -->
+    <nav class="sm:hidden fixed bottom-0 left-0 right-0 z-30 glass border-x-0 border-b-0 pb-safe">
+      <div class="grid grid-cols-3 items-center h-16 px-4">
+        <button id="mob-nav-vault" type="button" class="flex flex-col items-center justify-center gap-1 text-white">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          </svg>
+          <span class="text-[10px] font-medium">Tresor</span>
+        </button>
+
+        <div class="flex justify-center">
+          <button id="new-entry-btn-mobile" type="button" aria-label="Neuer Eintrag" class="btn-primary w-12 h-12 rounded-2xl flex items-center justify-center -mt-4 shadow-xl">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+          </button>
+        </div>
+
+        <button id="mob-nav-settings" type="button" class="flex flex-col items-center justify-center gap-1 text-zinc-400 hover:text-white">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span class="text-[10px] font-medium">Optionen</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- =========================================
+       MODAL: ENTRY CREATE / EDIT
+       ========================================= -->
+  <div id="entry-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-0 sm:p-4">
+    <div class="glass w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col overflow-hidden animate-fade-up border-b-0 sm:border-b">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-white/[0.08]">
+        <h2 id="entry-modal-title" class="text-base font-semibold text-white">Neuer Eintrag</h2>
+        <button id="close-entry-modal" type="button" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <form id="entry-form" class="p-6 overflow-y-auto space-y-5">
+        <input type="hidden" id="entry-id" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="entry-title" class="block text-xs font-medium text-zinc-400 mb-1.5">Titel</label>
+            <input id="entry-title" type="text" required placeholder="z. B. Personalausweis" class="glass-input w-full rounded-xl px-3.5 py-2.5 text-sm" />
+          </div>
+          <div>
+            <label for="entry-category" class="block text-xs font-medium text-zinc-400 mb-1.5">Kategorie</label>
+            <select id="entry-category" class="glass-input w-full rounded-xl px-3.5 py-2.5 text-sm">
+              <option value="Identität">Identität</option>
+              <option value="Finanzen">Finanzen</option>
+              <option value="Auto & Technik">Auto & Technik</option>
+              <option value="Verträge">Verträge</option>
+              <option value="Sonstiges">Sonstiges</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Dynamic Custom Fields -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-xs font-medium text-zinc-400">Benutzerdefinierte Felder</label>
+            <button id="add-field-btn" type="button" class="text-xs text-zinc-200 hover:text-white flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] transition-colors">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+              <span>Feld hinzufügen</span>
+            </button>
+          </div>
+          <div id="fields-editor" class="space-y-2.5">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <div>
+          <label for="entry-note" class="block text-xs font-medium text-zinc-400 mb-1.5">Optionale Notiz</label>
+          <textarea id="entry-note" rows="3" placeholder="Zusätzliche Hinweise, Ablaufdaten, Ansprechpartner..." class="glass-input w-full rounded-xl px-3.5 py-2.5 text-sm resize-none"></textarea>
+        </div>
+
+        <div class="flex items-center justify-between gap-3 pt-2">
+          <button id="delete-entry-btn" type="button" class="hidden px-3.5 py-2.5 rounded-xl text-xs font-medium text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition-colors">
+            Löschen
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button id="cancel-entry-btn" type="button" class="btn-ghost px-4 py-2.5 rounded-xl text-xs font-medium">Abbrechen</button>
+            <button type="submit" class="btn-primary px-5 py-2.5 rounded-xl text-xs font-semibold">Speichern</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================
+       MODAL: SETTINGS, BACKUP & FIREBASE
+       ========================================= -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-0 sm:p-4">
+    <div class="glass w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col overflow-hidden animate-fade-up border-b-0 sm:border-b">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-white/[0.08]">
+        <h2 class="text-base font-semibold text-white">Einstellungen & Sync</h2>
+        <button id="close-settings-modal" type="button" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-6 pb-safe">
+        <!-- Auto-Lock Timer -->
+        <div>
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-3">Sicherheit</h3>
+          <div class="glass-card rounded-2xl p-4 flex items-center justify-between gap-4">
+            <div>
+              <div class="text-sm font-medium text-white">Auto-Lock bei Inaktivität</div>
+              <div class="text-xs text-zinc-400 mt-0.5">Tresor sperrt sich automatisch</div>
+            </div>
+            <select id="autolock-select" class="glass-input rounded-xl px-3 py-2 text-xs font-medium">
+              <option value="2">2 Min.</option>
+              <option value="5">5 Min.</option>
+              <option value="15">15 Min.</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Backup Export / Import -->
+        <div>
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-3">Verschlüsseltes Backup</h3>
+          <div class="glass-card rounded-2xl p-4 space-y-3">
+            <p class="text-xs text-zinc-400 leading-relaxed">
+              Exportiert den reinen AES-GCM-verschlüsselten Blob (inkl. Salt & IV) als JSON-Datei. Ohne dein Master-Passwort wertlos.
+            </p>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button id="export-backup-btn" type="button" class="btn-ghost py-2.5 px-3 rounded-xl text-xs font-medium flex items-center justify-center gap-2">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span>Exportieren</span>
+              </button>
+              <button id="import-backup-btn" type="button" class="btn-ghost py-2.5 px-3 rounded-xl text-xs font-medium flex items-center justify-center gap-2">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="17 8 12 3 7 8"></polyline>
+                  <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+                <span>Importieren</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sync Status & Firebase Guide -->
+        <div>
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-3">Speicher-Modus & Cloud-Sync</h3>
+          <div class="glass-card rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <span id="settings-sync-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                <span id="settings-sync-title" class="text-sm font-medium text-white">Lokal-Modus (localStorage)</span>
+              </div>
+              <span class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-white/[0.06] text-zinc-300 border border-white/[0.08]">Zero-Knowledge</span>
+            </div>
+            <p class="text-xs text-zinc-400 leading-relaxed">
+              Um zwischen PC und Handy in Echtzeit zu synchronisieren, öffne diese HTML-Datei im Editor, trage im Abschnitt <code class="font-mono text-zinc-200">FIREBASE SYNC CONFIG</code> deine Firebase-Daten ein und setze <code class="font-mono text-zinc-200">ENABLED: true</code>.
+            </p>
+            <div id="firebase-auth-actions" class="hidden pt-2 border-t border-white/[0.06] flex items-center justify-between gap-2">
+              <span id="firebase-user-label" class="text-xs text-zinc-400 truncate">Nicht angemeldet</span>
+              <button id="firebase-login-btn" type="button" class="btn-ghost px-3 py-1.5 rounded-lg text-xs font-medium">Anmelden</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Danger Zone: Reset Vault -->
+        <div>
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-rose-400/80 mb-3">Gefahrenbereich</h3>
+          <div class="rounded-2xl p-4 bg-rose-500/[0.06] border border-rose-500/20 flex items-center justify-between gap-4">
+            <div>
+              <div class="text-sm font-medium text-rose-200">Tresor zurücksetzen</div>
+              <div class="text-xs text-rose-300/70 mt-0.5">Löscht alle lokalen Daten unwiderruflich</div>
+            </div>
+            <button id="reset-vault-btn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-medium text-rose-300 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/25 transition-colors shrink-0">
+              Zurücksetzen
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================
+       CONFIRM MODAL (No native confirm/alert!)
+       ========================================= -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-[70] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="glass w-full max-w-sm rounded-3xl p-6 animate-fade-up">
+      <h3 id="confirm-title" class="text-base font-semibold text-white">Bestätigen</h3>
+      <p id="confirm-message" class="text-xs text-zinc-400 mt-2 leading-relaxed">Bist du sicher?</p>
+      <div class="flex items-center justify-end gap-2 mt-6">
+        <button id="confirm-cancel-btn" type="button" class="btn-ghost px-4 py-2 rounded-xl text-xs font-medium">Abbrechen</button>
+        <button id="confirm-ok-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-500 hover:bg-rose-400 text-white transition-colors">Bestätigen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden File Input for Backup Import -->
+  <input id="backup-file-input" type="file" accept=".json,application/json" class="hidden" />
+
+  <!-- =========================================
+       APPLICATION SCRIPT
+       ========================================= -->
+  <script type="module">
+    /**
+     * =========================================================================
+     * FIREBASE SYNC CONFIG (Optional – für PC ↔ Handy Echtzeit-Synchronisation)
+     * -------------------------------------------------------------------------
+     * Anleitung:
+     * 1. Erstelle ein Projekt in der Firebase Console (https://console.firebase.google.com).
+     * 2. Aktiviere "Authentication" (Anmeldemethode: Google) und "Firestore Database".
+     * 3. Firestore Sicherheitsregeln (nur du darfst deinen Tresor lesen/schreiben):
+     *      rules_version = '2';
+     *      service cloud.firestore {
+     *        match /databases/{database}/documents {
+     *          match /vaults/{userId} {
+     *            allow read, write: if request.auth != null && request.auth.uid == userId;
+     *          }
+     *        }
+     *      }
+     * 4. Setze ENABLED auf true und trage unten deine firebaseConfig ein.
+     *    In Firestore wird AUSSCHLIESSLICH der AES-GCM-verschlüsselte Blob gespeichert.
+     * =========================================================================
+     */
+    const FIREBASE_SYNC_CONFIG = {
+      ENABLED: false,
+      firebaseConfig: {
+        apiKey: "DEIN_API_KEY",
+        authDomain: "DEIN_PROJEKT.firebaseapp.com",
+        projectId: "DEIN_PROJEKT",
+        storageBucket: "DEIN_PROJEKT.appspot.com",
+        messagingSenderId: "DEINE_ID",
+        appId: "DEINE_APP_ID"
+      }
+    };
+
+    // Optionale dynamische Firebase-Integration (lädt nur wenn ENABLED === true)
+    let firebaseReady = false;
+    let firebaseAuth = null;
+    let firebaseDb = null;
+    let firebaseUser = null;
+    let firebaseMod = null;
+
+    async function initFirebaseIfEnabled() {
+      if (!FIREBASE_SYNC_CONFIG.ENABLED) return;
+      try {
+        const [appMod, authMod, dbMod] = await Promise.all([
+          import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
+          import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js"),
+          import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js")
+        ]);
+        const app = appMod.initializeApp(FIREBASE_SYNC_CONFIG.firebaseConfig);
+        firebaseAuth = authMod.getAuth(app);
+        firebaseDb = dbMod.getFirestore(app);
+        firebaseMod = { authMod, dbMod };
+        firebaseReady = true;
+
+        authMod.onAuthStateChanged(firebaseAuth, async (user) => {
+          firebaseUser = user;
+          updateSyncUI();
+          if (user) {
+            // Verschlüsselten Blob aus Firestore laden, falls neuer
+            await pullEncryptedBlobFromFirebase();
+          }
+        });
+
+        document.getElementById("firebase-auth-actions").classList.remove("hidden");
+        updateSyncUI();
+      } catch (err) {
+        console.error("Firebase Init fehlgeschlagen:", err);
+        showToast("Firebase konnte nicht geladen werden", true);
+      }
+    }
+
+    async function pushEncryptedBlobToFirebase(blobObj) {
+      if (!firebaseReady || !firebaseUser) return;
+      try {
+        const { doc, setDoc } = firebaseMod.dbMod;
+        await setDoc(doc(firebaseDb, "vaults", firebaseUser.uid), {
+          ...blobObj,
+          syncedAt: Date.now()
+        });
+      } catch (err) {
+        console.error("Firebase Push Fehler:", err);
+        showToast("Cloud-Sync fehlgeschlagen", true);
+      }
+    }
+
+    async function pullEncryptedBlobFromFirebase() {
+      if (!firebaseReady || !firebaseUser) return null;
+      try {
+        const { doc, getDoc } = firebaseMod.dbMod;
+        const snap = await getDoc(doc(firebaseDb, "vaults", firebaseUser.uid));
+        if (snap.exists()) {
+          const remoteBlob = snap.data();
+          const localBlob = loadEncryptedBlob();
+          if (!localBlob || (remoteBlob.updatedAt || 0) > (localBlob.updatedAt || 0)) {
+            saveEncryptedBlobLocalOnly(remoteBlob);
+            return remoteBlob;
+          }
+        }
+      } catch (err) {
+        console.error("Firebase Pull Fehler:", err);
+      }
+      return null;
+    }
+
+    // =========================================================================
+    // CONSTANTS & STATE
+    // =========================================================================
+    const STORAGE_KEY = "aegis_vault_encrypted_v1";
+    const SETTINGS_KEY = "aegis_vault_settings_v1";
+    const CATEGORIES = ["Alle", "Identität", "Finanzen", "Auto & Technik", "Verträge", "Sonstiges"];
+
+    let state = {
+      masterKey: null,       // CryptoKey nur im RAM (nie gespeichert)
+      saltBase64: null,      // Aktuelles Salt des Tresors
+      entries: [],           // Entschlüsselte Einträge (nur im RAM solange entsperrt)
+      activeCategory: "Alle",
+      searchQuery: "",
+      revealedFields: new Set(), // Key: `${entryId}:${fieldId}`
+      autoLockMinutes: 5,
+      autoLockSecondsLeft: 300,
+      autoLockInterval: null,
+      isSetupMode: false
+    };
+
+    // =========================================================================
+    // CRYPTO ENGINE (Web Crypto API: PBKDF2-SHA256 + AES-256-GCM)
+    // =========================================================================
+    const enc = new TextEncoder();
+    const dec = new TextDecoder();
+
+    function bufferToBase64(buf) {
+      const bytes = new Uint8Array(buf);
+      let binary = "";
+      for (let i = 0; i < bytes.byteLength; i++) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      return btoa(binary);
+    }
+
+    function base64ToBuffer(b64) {
+      const binary = atob(b64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return bytes.buffer;
+    }
+
+    async function deriveKeyFromPassword(password, saltBuffer) {
+      const baseKey = await crypto.subtle.importKey(
+        "raw",
+        enc.encode(password),
+        "PBKDF2",
+        false,
+        ["deriveKey"]
+      );
+      return crypto.subtle.deriveKey(
+        {
+          name: "PBKDF2",
+          salt: saltBuffer,
+          iterations: 200000,
+          hash: "SHA-256"
+        },
+        baseKey,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["encrypt", "decrypt"]
+      );
+    }
+
+    async function encryptPayload(payloadObj, key, saltBase64) {
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const plaintext = enc.encode(JSON.stringify(payloadObj));
+      const ciphertext = await crypto.subtle.encrypt(
+        { name: "AES-GCM", iv },
+        key,
+        plaintext
+      );
+      return {
+        version: 1,
+        kdf: "PBKDF2-SHA256",
+        iterations: 200000,
+        cipher: "AES-256-GCM",
+        salt: saltBase64,
+        iv: bufferToBase64(iv),
+        ciphertext: bufferToBase64(ciphertext),
+        updatedAt: Date.now()
+      };
+    }
+
+    async function decryptPayload(blobObj, password) {
+      const saltBuf = base64ToBuffer(blobObj.salt);
+      const ivBuf = base64ToBuffer(blobObj.iv);
+      const cipherBuf = base64ToBuffer(blobObj.ciphertext);
+      const key = await deriveKeyFromPassword(password, saltBuf);
+      const plainBuf = await crypto.subtle.decrypt(
+        { name: "AES-GCM", iv: new Uint8Array(ivBuf) },
+        key,
+        cipherBuf
+      );
+      const data = JSON.parse(dec.decode(plainBuf));
+      return { key, data };
+    }
+
+    // =========================================================================
+    // STORAGE HELPERS
+    // =========================================================================
+    function loadEncryptedBlob() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function saveEncryptedBlobLocalOnly(blobObj) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(blobObj));
+    }
+
+    async function persistVault() {
+      if (!state.masterKey || !state.saltBase64) return;
+      const blob = await encryptPayload({ entries: state.entries }, state.masterKey, state.saltBase64);
+      saveEncryptedBlobLocalOnly(blob);
+      if (firebaseReady && firebaseUser) {
+        await pushEncryptedBlobToFirebase(blob);
+      }
+    }
+
+    function loadSettings() {
+      try {
+        const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
+        if ([2, 5, 15].includes(s.autoLockMinutes)) {
+          state.autoLockMinutes = s.autoLockMinutes;
+        }
+      } catch {}
+    }
+
+    function saveSettings() {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+        autoLockMinutes: state.autoLockMinutes
+      }));
+    }
+
+    // =========================================================================
+    // SVG ICONS (Monochrome Lucide Style)
+    // =========================================================================
+    const ICONS = {
+      "Alle": `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>`,
+      "Identität": `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>`,
+      "Finanzen": `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>`,
+      "Auto & Technik": `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"></rect><rect x="9" y="9" width="6" height="6"></rect><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"></path></svg>`,
+      "Verträge": `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>`,
+      "Sonstiges": `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>`,
+      eye: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>`,
+      eyeOff: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"></path><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"></path><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"></path><line x1="2" y1="2" x2="22" y2="22"></line></svg>`,
+      copy: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>`,
+      edit: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>`,
+      trash: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>`
+    };
+
+    // =========================================================================
+    // UI UTILITIES (Toast, Confirm Modal, Clipboard, Auto-Lock)
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(message, isError = false) {
+      const toast = document.getElementById("toast");
+      const text = document.getElementById("toast-text");
+      const icon = document.getElementById("toast-icon");
+      text.textContent = message;
+      icon.className = isError ? "w-4 h-4 text-rose-400 shrink-0" : "w-4 h-4 text-emerald-400 shrink-0";
+      icon.innerHTML = isError
+        ? `<circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line>`
+        : `<polyline points="20 6 9 17 4 12"></polyline>`;
+      toast.classList.remove("opacity-0", "-translate-y-2");
+      toast.classList.add("opacity-100", "translate-y-0");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove("opacity-100", "translate-y-0");
+        toast.classList.add("opacity-0", "-translate-y-2");
+      }, 2200);
+    }
+
+    function copyText(text) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast("Kopiert");
+      } catch {
+        showToast("Kopieren fehlgeschlagen", true);
+      }
+    }
+
+    let confirmResolve = null;
+    function openConfirm(title, message, okLabel = "Bestätigen") {
+      document.getElementById("confirm-title").textContent = title;
+      document.getElementById("confirm-message").textContent = message;
+      document.getElementById("confirm-ok-btn").textContent = okLabel;
+      document.getElementById("confirm-modal").classList.remove("hidden");
+      return new Promise((resolve) => {
+        confirmResolve = resolve;
+      });
+    }
+
+    document.getElementById("confirm-cancel-btn").addEventListener("click", () => {
+      document.getElementById("confirm-modal").classList.add("hidden");
+      if (confirmResolve) confirmResolve(false);
+    });
+    document.getElementById("confirm-ok-btn").addEventListener("click", () => {
+      document.getElementById("confirm-modal").classList.add("hidden");
+      if (confirmResolve) confirmResolve(true);
+    });
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function generateId() {
+      return "id_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+    }
+
+    function resetAutoLockTimer() {
+      if (!state.masterKey) return;
+      state.autoLockSecondsLeft = state.autoLockMinutes * 60;
+      renderAutoLockDisplay();
+    }
+
+    function renderAutoLockDisplay() {
+      const m = String(Math.floor(state.autoLockSecondsLeft / 60)).padStart(2, "0");
+      const s = String(state.autoLockSecondsLeft % 60).padStart(2, "0");
+      document.getElementById("autolock-timer").textContent = `${m}:${s}`;
+    }
+
+    function startAutoLockLoop() {
+      clearInterval(state.autoLockInterval);
+      resetAutoLockTimer();
+      state.autoLockInterval = setInterval(() => {
+        if (!state.masterKey) return;
+        state.autoLockSecondsLeft--;
+        if (state.autoLockSecondsLeft <= 0) {
+          lockVault("Wegen Inaktivität gesperrt");
+        } else {
+          renderAutoLockDisplay();
+        }
+      }, 1000);
+    }
+
+    ["pointerdown", "keydown", "touchstart"].forEach((evt) => {
+      window.addEventListener(evt, () => {
+        if (state.masterKey) resetAutoLockTimer();
+      }, { passive: true });
+    });
+
+    function updateSyncUI() {
+      const syncDot = document.getElementById("sync-dot");
+      const syncLabel = document.getElementById("sync-status-label");
+      const settingsDot = document.getElementById("settings-sync-dot");
+      const settingsTitle = document.getElementById("settings-sync-title");
+      const lockBadge = document.getElementById("lock-storage-badge");
+      const fbUserLabel = document.getElementById("firebase-user-label");
+      const fbLoginBtn = document.getElementById("firebase-login-btn");
+
+      if (firebaseReady && firebaseUser) {
+        syncDot.className = "w-1.5 h-1.5 rounded-full bg-sky-400";
+        settingsDot.className = "w-2 h-2 rounded-full bg-sky-400";
+        syncLabel.textContent = "Firebase Sync aktiv";
+        settingsTitle.textContent = "Firebase Cloud-Sync";
+        lockBadge.textContent = "Cloud-Sync";
+        if (fbUserLabel) fbUserLabel.textContent = firebaseUser.email || "Angemeldet";
+        if (fbLoginBtn) fbLoginBtn.textContent = "Abmelden";
+      } else {
+        syncDot.className = "w-1.5 h-1.5 rounded-full bg-emerald-400";
+        settingsDot.className = "w-2 h-2 rounded-full bg-emerald-400";
+        syncLabel.textContent = "Lokal verschlüsselt";
+        settingsTitle.textContent = "Lokal-Modus (localStorage)";
+        lockBadge.textContent = "Lokal";
+        if (fbUserLabel) fbUserLabel.textContent = "Nicht angemeldet";
+        if (fbLoginBtn) fbLoginBtn.textContent = "Anmelden";
+      }
+    }
+
+    // =========================================================================
+    // LOCK / UNLOCK FLOW
+    // =========================================================================
+    function renderLockScreen() {
+      const existingBlob = loadEncryptedBlob();
+      state.isSetupMode = !existingBlob;
+
+      const subtitle = document.getElementById("lock-subtitle");
+      const confirmWrap = document.getElementById("confirm-pw-wrapper");
+      const confirmInput = document.getElementById("master-password-confirm");
+      const btnText = document.getElementById("unlock-btn-text");
+      const setupImport = document.getElementById("setup-import-wrap");
+      const errEl = document.getElementById("lock-error");
+      errEl.classList.add("hidden");
+
+      if (state.isSetupMode) {
+        subtitle.textContent = "Richte dein Master-Passwort ein. Es schützt alle deine privaten Daten mit AES-256-GCM.";
+        confirmWrap.classList.remove("hidden");
+        confirmInput.required = true;
+        btnText.textContent = "Tresor erstellen";
+        setupImport.classList.remove("hidden");
+      } else {
+        subtitle.textContent = "Gib dein Master-Passwort ein, um deinen Tresor lokal im Browser zu entschlüsseln.";
+        confirmWrap.classList.add("hidden");
+        confirmInput.required = false;
+        btnText.textContent = "Tresor entsperren";
+        setupImport.classList.add("hidden");
+      }
+    }
+
+    function lockVault(reasonMessage = null) {
+      state.masterKey = null;
+      state.entries = [];
+      state.revealedFields.clear();
+      clearInterval(state.autoLockInterval);
+
+      document.getElementById("master-password").value = "";
+      document.getElementById("master-password-confirm").value = "";
+      document.getElementById("entry-modal").classList.add("hidden");
+      document.getElementById("settings-modal").classList.add("hidden");
+      document.getElementById("app-shell").classList.add("hidden");
+      document.getElementById("lock-screen").classList.remove("hidden");
+      renderLockScreen();
+      if (reasonMessage) showToast(reasonMessage);
+    }
+
+    function unlockSuccess() {
+      document.getElementById("lock-screen").classList.add("hidden");
+      document.getElementById("app-shell").classList.remove("hidden");
+      document.getElementById("autolock-select").value = String(state.autoLockMinutes);
+      renderCategories();
+      renderEntries();
+      startAutoLockLoop();
+    }
+
+    document.getElementById("toggle-master-pw").addEventListener("click", () => {
+      const inp = document.getElementById("master-password");
+      inp.type = inp.type === "password" ? "text" : "password";
+    });
+
+    document.getElementById("unlock-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const pw = document.getElementById("master-password").value;
+      const pwConfirm = document.getElementById("master-password-confirm").value;
+      const errEl = document.getElementById("lock-error");
+      const btn = document.getElementById("unlock-btn");
+      const btnText = document.getElementById("unlock-btn-text");
+      const card = document.getElementById("lock-card");
+
+      errEl.classList.add("hidden");
+      btn.disabled = true;
+      const oldText = btnText.textContent;
+      btnText.textContent = "Verarbeite...";
+
+      try {
+        if (state.isSetupMode) {
+          if (pw.length < 6) {
+            throw new Error("Bitte wähle ein Master-Passwort mit mindestens 6 Zeichen.");
+          }
+          if (pw !== pwConfirm) {
+            throw new Error("Die beiden Passwörter stimmen nicht überein.");
+          }
+          const salt = crypto.getRandomValues(new Uint8Array(16));
+          state.saltBase64 = bufferToBase64(salt);
+          state.masterKey = await deriveKeyFromPassword(pw, salt);
+          state.entries = [];
+          await persistVault();
+          showToast("Tresor erstellt");
+          unlockSuccess();
+        } else {
+          const blob = loadEncryptedBlob();
+          const { key, data } = await decryptPayload(blob, pw);
+          state.masterKey = key;
+          state.saltBase64 = blob.salt;
+          state.entries = Array.isArray(data.entries) ? data.entries : [];
+          unlockSuccess();
+        }
+      } catch (err) {
+        errEl.textContent = state.isSetupMode
+          ? err.message
+          : "Falsches Master-Passwort oder beschädigte Daten.";
+        errEl.classList.remove("hidden");
+        card.classList.remove("animate-shake");
+        void card.offsetWidth;
+        card.classList.add("animate-shake");
+      } finally {
+        btn.disabled = false;
+        btnText.textContent = oldText;
+      }
+    });
+
+    // =========================================================================
+    // RENDER CATEGORIES & ENTRIES
+    // =========================================================================
+    function renderCategories() {
+      const container = document.getElementById("category-pills");
+      container.innerHTML = CATEGORIES.map((cat) => {
+        const active = state.activeCategory === cat;
+        return `
+          <button
+            type="button"
+            data-category="${escapeHtml(cat)}"
+            class="shrink-0 flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium border transition-all ${
+              active
+                ? "bg-white text-zinc-950 border-white shadow-lg shadow-white/10"
+                : "bg-white/[0.04] text-zinc-400 border-white/[0.08] hover:text-white hover:bg-white/[0.08]"
+            }"
+          >
+            ${ICONS[cat] || ""}
+            <span>${escapeHtml(cat)}</span>
+          </button>
+        `;
+      }).join("");
+
+      container.querySelectorAll("button[data-category]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.activeCategory = btn.dataset.category;
+          renderCategories();
+          renderEntries();
+        });
+      });
+    }
+
+    function getFilteredEntries() {
+      const q = state.searchQuery.trim().toLowerCase();
+      return state.entries.filter((entry) => {
+        if (state.activeCategory !== "Alle" && entry.category !== state.activeCategory) {
+          return false;
+        }
+        if (!q) return true;
+        const inTitle = (entry.title || "").toLowerCase().includes(q);
+        const inNote = (entry.note || "").toLowerCase().includes(q);
+        const inCat = (entry.category || "").toLowerCase().includes(q);
+        const inFields = (entry.fields || []).some((f) =>
+          (f.label || "").toLowerCase().includes(q)
+        );
+        return inTitle || inNote || inCat || inFields;
+      });
+    }
+
+    function renderEntries() {
+      const grid = document.getElementById("entries-grid");
+      const empty = document.getElementById("empty-state");
+      const countEl = document.getElementById("entry-count");
+      const filtered = getFilteredEntries();
+
+      countEl.textContent = `${filtered.length} ${filtered.length === 1 ? "Eintrag" : "Einträge"}`;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = "";
+        empty.classList.remove("hidden");
+        return;
+      }
+
+      empty.classList.add("hidden");
+      grid.innerHTML = filtered.map((entry) => {
+        const fieldsHtml = (entry.fields || []).map((f) => {
+          const revealKey = `${entry.id}:${f.id}`;
+          const isRevealed = !f.secret || state.revealedFields.has(revealKey);
+          const displayVal = isRevealed ? f.value : "••••••••••••";
+          return `
+            <div class="rounded-xl bg-black/35 border border-white/[0.06] px-3 py-2.5 flex items-center justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="text-[11px] text-zinc-500 font-medium truncate">${escapeHtml(f.label || "Feld")}</div>
+                <div class="text-xs font-mono mt-0.5 truncate ${isRevealed ? "text-zinc-100" : "text-zinc-400 secret-masked"}">
+                  ${escapeHtml(displayVal)}
+                </div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                ${f.secret ? `
+                  <button type="button" data-action="toggle-reveal" data-key="${escapeHtml(revealKey)}" title="${isRevealed ? "Verbergen" : "Anzeigen"}" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors">
+                    ${isRevealed ? ICONS.eyeOff : ICONS.eye}
+                  </button>
+                ` : ""}
+                <button type="button" data-action="copy" data-entry="${escapeHtml(entry.id)}" data-field="${escapeHtml(f.id)}" title="Kopieren" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors">
+                  ${ICONS.copy}
+                </button>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        return `
+          <article class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col gap-3.5 animate-fade-up">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <span class="inline-flex items-center gap-1 text-[10px] font-medium uppercase tracking-wider text-zinc-400 px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/[0.07] mb-2">
+                  ${ICONS[entry.category] || ICONS["Sonstiges"]}
+                  <span>${escapeHtml(entry.category)}</span>
+                </span>
+                <h3 class="text-base font-semibold text-white truncate">${escapeHtml(entry.title)}</h3>
+              </div>
+              <button type="button" data-action="edit" data-entry="${escapeHtml(entry.id)}" title="Bearbeiten" class="btn-ghost p-2 rounded-xl shrink-0">
+                ${ICONS.edit}
+              </button>
+            </div>
+
+            ${fieldsHtml ? `<div class="space-y-2">${fieldsHtml}</div>` : ""}
+
+            ${entry.note ? `
+              <p class="text-xs text-zinc-400 leading-relaxed whitespace-pre-wrap border-t border-white/[0.06] pt-3">
+                ${escapeHtml(entry.note)}
+              </p>
+            ` : ""}
+          </article>
+        `;
+      }).join("");
+
+      // Bind card actions
+      grid.querySelectorAll("button[data-action]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const action = btn.dataset.action;
+          if (action === "toggle-reveal") {
+            const key = btn.dataset.key;
+            if (state.revealedFields.has(key)) state.revealedFields.delete(key);
+            else state.revealedFields.add(key);
+            renderEntries();
+          } else if (action === "copy") {
+            const entry = state.entries.find((e) => e.id === btn.dataset.entry);
+            const field = entry?.fields?.find((f) => f.id === btn.dataset.field);
+            if (field) copyText(field.value);
+          } else if (action === "edit") {
+            openEntryModal(btn.dataset.entry);
+          }
+        });
+      });
+    }
+
+    // =========================================================================
+    // ENTRY MODAL (CREATE / EDIT / DELETE)
+    // =========================================================================
+    let draftFields = [];
+
+    function renderFieldsEditor() {
+      const container = document.getElementById("fields-editor");
+      container.innerHTML = draftFields.map((f, idx) => `
+        <div class="rounded-xl bg-black/30 border border-white/[0.07] p-3 space-y-2.5">
+          <div class="flex items-center gap-2">
+            <input
+              type="text"
+              data-idx="${idx}"
+              data-prop="label"
+              value="${escapeHtml(f.label)}"
+              placeholder="Label (z. B. IBAN, PIN)"
+              class="glass-input flex-1 rounded-lg px-3 py-2 text-xs"
+            />
+            <button
+              type="button"
+              data-action="toggle-secret"
+              data-idx="${idx}"
+              title="Als geheim/verdeckt markieren"
+              class="px-2.5 py-2 rounded-lg text-[11px] font-medium border flex items-center gap-1.5 transition-colors shrink-0 ${
+                f.secret
+                  ? "bg-white/15 border-white/25 text-white"
+                  : "bg-white/[0.03] border-white/[0.08] text-zinc-400 hover:text-white"
+              }"
+            >
+              ${f.secret ? ICONS.eyeOff : ICONS.eye}
+              <span>Geheim</span>
+            </button>
+            <button
+              type="button"
+              data-action="remove-field"
+              data-idx="${idx}"
+              title="Feld entfernen"
+              class="p-2 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors shrink-0"
+            >
+              ${ICONS.trash}
+            </button>
+          </div>
+          <input
+            type="text"
+            data-idx="${idx}"
+            data-prop="value"
+            value="${escapeHtml(f.value)}"
+            placeholder="Wert"
+            class="glass-input w-full rounded-lg px-3 py-2 text-xs font-mono"
+          />
+        </div>
+      `).join("");
+
+      container.querySelectorAll("input[data-prop]").forEach((inp) => {
+        inp.addEventListener("input", () => {
+          const i = Number(inp.dataset.idx);
+          draftFields[i][inp.dataset.prop] = inp.value;
+        });
+      });
+
+      container.querySelectorAll("button[data-action='toggle-secret']").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const i = Number(btn.dataset.idx);
+          draftFields[i].secret = !draftFields[i].secret;
+          renderFieldsEditor();
+        });
+      });
+
+      container.querySelectorAll("button[data-action='remove-field']").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const i = Number(btn.dataset.idx);
+          draftFields.splice(i, 1);
+          renderFieldsEditor();
+        });
+      });
+    }
+
+    function openEntryModal(entryId = null) {
+      const modal = document.getElementById("entry-modal");
+      const titleEl = document.getElementById("entry-modal-title");
+      const idInput = document.getElementById("entry-id");
+      const nameInput = document.getElementById("entry-title");
+      const catSelect = document.getElementById("entry-category");
+      const noteInput = document.getElementById("entry-note");
+      const delBtn = document.getElementById("delete-entry-btn");
+
+      if (entryId) {
+        const entry = state.entries.find((e) => e.id === entryId);
+        if (!entry) return;
+        titleEl.textContent = "Eintrag bearbeiten";
+        idInput.value = entry.id;
+        nameInput.value = entry.title || "";
+        catSelect.value = entry.category || "Sonstiges";
+        noteInput.value = entry.note || "";
+        draftFields = (entry.fields || []).map((f) => ({ ...f }));
+        delBtn.classList.remove("hidden");
+      } else {
+        titleEl.textContent = "Neuer Eintrag";
+        idInput.value = "";
+        nameInput.value = "";
+        catSelect.value = state.activeCategory !== "Alle" ? state.activeCategory : "Identität";
+        noteInput.value = "";
+        draftFields = [
+          { id: generateId(), label: "", value: "", secret: true }
+        ];
+        delBtn.classList.add("hidden");
+      }
+
+      renderFieldsEditor();
+      modal.classList.remove("hidden");
+    }
+
+    function closeEntryModal() {
+      document.getElementById("entry-modal").classList.add("hidden");
+    }
+
+    document.getElementById("add-field-btn").addEventListener("click", () => {
+      draftFields.push({ id: generateId(), label: "", value: "", secret: false });
+      renderFieldsEditor();
+    });
+
+    document.getElementById("entry-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("entry-id").value;
+      const entryData = {
+        id: id || generateId(),
+        title: document.getElementById("entry-title").value.trim(),
+        category: document.getElementById("entry-category").value,
+        note: document.getElementById("entry-note").value.trim(),
+        fields: draftFields
+          .filter((f) => f.label.trim() !== "" || f.value.trim() !== "")
+          .map((f) => ({ ...f, id: f.id || generateId() })),
+        updatedAt: Date.now()
+      };
+
+      if (id) {
+        const idx = state.entries.findIndex((x) => x.id === id);
+        if (idx !== -1) state.entries[idx] = entryData;
+      } else {
+        state.entries.unshift(entryData);
+      }
+
+      await persistVault();
+      closeEntryModal();
+      renderEntries();
+      showToast(id ? "Eintrag aktualisiert" : "Eintrag gespeichert");
+    });
+
+    document.getElementById("delete-entry-btn").addEventListener("click", async () => {
+      const id = document.getElementById("entry-id").value;
+      if (!id) return;
+      const ok = await openConfirm("Eintrag löschen?", "Dieser Eintrag wird unwiderruflich aus deinem Tresor entfernt.", "Löschen");
+      if (!ok) return;
+      state.entries = state.entries.filter((e) => e.id !== id);
+      await persistVault();
+      closeEntryModal();
+      renderEntries();
+      showToast("Eintrag gelöscht");
+    });
+
+    // =========================================================================
+    // SETTINGS, BACKUP & RESET
+    // =========================================================================
+    function openSettingsModal() {
+      document.getElementById("settings-modal").classList.remove("hidden");
+    }
+
+    function closeSettingsModal() {
+      document.getElementById("settings-modal").classList.add("hidden");
+    }
+
+    document.getElementById("autolock-select").addEventListener("change", (e) => {
+      state.autoLockMinutes = Number(e.target.value);
+      saveSettings();
+      resetAutoLockTimer();
+      showToast(`Auto-Lock: ${state.autoLockMinutes} Min.`);
+    });
+
+    document.getElementById("export-backup-btn").addEventListener("click", () => {
+      const blob = loadEncryptedBlob();
+      if (!blob) {
+        showToast("Keine Daten zum Exportieren", true);
+        return;
+      }
+      const dataStr = JSON.stringify(blob, null, 2);
+      const url = URL.createObjectURL(new Blob([dataStr], { type: "application/json" }));
+      const a = document.createElement("a");
+      const dateStr = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `aegis-vault-backup-${dateStr}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("Backup exportiert");
+    });
+
+    function triggerBackupImport() {
+      document.getElementById("backup-file-input").click();
+    }
+
+    document.getElementById("import-backup-btn").addEventListener("click", triggerBackupImport);
+    document.getElementById("setup-import-btn").addEventListener("click", triggerBackupImport);
+
+    document.getElementById("backup-file-input").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      e.target.value = "";
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        if (!parsed.salt || !parsed.iv || !parsed.ciphertext) {
+          throw new Error("Ungültiges Backup-Format.");
+        }
+        saveEncryptedBlobLocalOnly(parsed);
+        showToast("Backup importiert – bitte entsperren");
+        lockVault();
+      } catch {
+        showToast("Backup-Datei ungültig", true);
+      }
+    });
+
+    document.getElementById("reset-vault-btn").addEventListener("click", async () => {
+      const ok = await openConfirm(
+        "Tresor wirklich zurücksetzen?",
+        "Alle lokal gespeicherten verschlüsselten Daten werden dauerhaft gelöscht. Bitte erstelle vorher ein Backup.",
+        "Alles löschen"
+      );
+      if (!ok) return;
+      localStorage.removeItem(STORAGE_KEY);
+      showToast("Tresor zurückgesetzt");
+      lockVault();
+    });
+
+    document.getElementById("firebase-login-btn").addEventListener("click", async () => {
+      if (!firebaseReady) return;
+      try {
+        if (firebaseUser) {
+          await firebaseMod.authMod.signOut(firebaseAuth);
+          showToast("Abgemeldet");
+        } else {
+          const provider = new firebaseMod.authMod.GoogleAuthProvider();
+          await firebaseMod.authMod.signInWithPopup(firebaseAuth, provider);
+          showToast("Mit Google verbunden");
+        }
+      } catch (err) {
+        console.error(err);
+        showToast("Anmeldung abgebrochen", true);
+      }
+    });
+
+    // =========================================================================
+    // EVENT BINDINGS & INIT
+    // =========================================================================
+    document.getElementById("search-input").addEventListener("input", (e) => {
+      state.searchQuery = e.target.value;
+      renderEntries();
+    });
+
+    document.getElementById("lock-now-btn").addEventListener("click", () => lockVault("Tresor gesperrt"));
+    document.getElementById("open-settings-btn").addEventListener("click", openSettingsModal);
+    document.getElementById("mob-nav-settings").addEventListener("click", openSettingsModal);
+    document.getElementById("close-settings-modal").addEventListener("click", closeSettingsModal);
+    document.getElementById("close-entry-modal").addEventListener("click", closeEntryModal);
+    document.getElementById("cancel-entry-btn").addEventListener("click", closeEntryModal);
+    document.getElementById("new-entry-btn-desktop").addEventListener("click", () => openEntryModal(null));
+    document.getElementById("new-entry-btn-mobile").addEventListener("click", () => openEntryModal(null));
+    document.getElementById("empty-add-btn").addEventListener("click", () => openEntryModal(null));
+
+    // Close modals when clicking backdrop
+    ["entry-modal", "settings-modal"].forEach((id) => {
+      document.getElementById(id).addEventListener("click", (e) => {
+        if (e.target.id === id) document.getElementById(id).classList.add("hidden");
+      });
+    });
+
+    // Start App
+    loadSettings();
+    renderLockScreen();
+    initFirebaseIfEnabled();
+  </script>
+</body>
+</html>
