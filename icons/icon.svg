@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
+  <defs>
+    <radialGradient id="valxoGlow" cx="82%" cy="14%" r="72%">
+      <stop offset="0%" stop-color="#73e8c4" stop-opacity="0.22" />
+      <stop offset="55%" stop-color="#0b0e11" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="180" height="180" rx="40" fill="#0b0e11" />
+  <rect width="180" height="180" rx="40" fill="url(#valxoGlow)" />
+  <path
+    fill="#ffffff"
+    fill-rule="evenodd"
+    clip-rule="evenodd"
+    d="M90 22L149 56V124L90 158L31 124V56L90 22ZM90 49C86 69 77 77 56 82C77 87 85 95 90 151C95 95 103 87 124 82C103 77 94 69 90 49Z"
+  />
+</svg>
