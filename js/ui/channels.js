@@ -119,6 +119,8 @@ export function selectChannel(channelId, keepViewMode = false) {
   state.onlyPinnedInChat = false;
   if (channelId === "trash") {
     state.viewMode = "cards";
+    state.entryTypeFilter = "all";
+    state.filterBarOpen = false;
     state.activeTagFilter = "";
     state.onlyExpiringFilter = false;
   } else if (!keepViewMode) {

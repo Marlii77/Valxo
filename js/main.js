@@ -85,6 +85,7 @@ import {
   filterByTag,
   jumpToEntry,
   renderEntries,
+  renderEntryFilterBar,
   startTotpRefreshLoop,
   stopTotpRefreshLoop
 } from "./ui/cards.js";
@@ -327,6 +328,8 @@ function clearVaultMemory(clearDrive = false) {
   state.chatDraftAttachments = [];
   state.chatSecretOpen = false;
   state.onlyPinnedInChat = false;
+  state.entryTypeFilter = "all";
+  state.filterBarOpen = false;
   state.activeTagFilter = "";
   state.onlyExpiringFilter = false;
   state.sortBy = "newest";
@@ -340,7 +343,7 @@ function clearVaultMemory(clearDrive = false) {
   state.viewerPanX = 0;
   state.viewerPanY = 0;
 
-  applyTheme("mint");
+  applyTheme("mono");
 
   if (state.uploadAbortController) {
     try { state.uploadAbortController.abort(); } catch {}
@@ -711,7 +714,7 @@ document.getElementById("unlock-form")?.addEventListener("submit", async (e) => 
         throw new Error("Die beiden Passwörter stimmen nicht überein.");
       }
       const initialChannels = DEFAULT_CHANNELS.map((c) => ({ ...c }));
-      const initialSettings = { autoLockMinutes: 5, theme: "mint", expiryWarnDays: 60, stealthAutoBlur: false, photoCompression: "original" };
+      const initialSettings = { autoLockMinutes: 5, theme: "mono", expiryWarnDays: 60, stealthAutoBlur: false, photoCompression: "original" };
       const initialPayload = { entries: [], channels: initialChannels, settings: initialSettings };
       // Neue Tresore starten direkt im zukunftssicheren v2-DEK-Format
       const { key, blob } = await createNewV2Vault(initialPayload, pw, PBKDF2_ITERATIONS);
@@ -852,6 +855,8 @@ document.getElementById("empty-reset-btn")?.addEventListener("click", () => {
   state.activeChannelId = "all";
   state.viewMode = "cards";
   state.galleryTypeFilter = "all";
+  state.entryTypeFilter = "all";
+  state.filterBarOpen = false;
   state.activeTagFilter = "";
   state.onlyExpiringFilter = false;
   state.sortBy = "newest";
@@ -859,6 +864,11 @@ document.getElementById("empty-reset-btn")?.addEventListener("click", () => {
   document.getElementById("search-input").value = "";
   renderCategories();
   renderEntries();
+});
+
+document.getElementById("toggle-filter-bar-btn")?.addEventListener("click", () => {
+  state.filterBarOpen = !state.filterBarOpen;
+  renderEntryFilterBar();
 });
 
 document.getElementById("empty-trash-btn")?.addEventListener("click", emptyTrash);

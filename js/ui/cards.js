@@ -149,6 +149,7 @@ export function jumpToEntry(entryId) {
   if (!entry) return;
 
   state.searchQuery = "";
+  state.entryTypeFilter = "all";
   state.activeTagFilter = "";
   state.onlyExpiringFilter = false;
   const searchEl = document.getElementById("search-input");
@@ -172,6 +173,134 @@ export function jumpToEntry(entryId) {
       void card.offsetWidth;
       card.classList.add("entry-jump-highlight");
     }
+  });
+}
+
+function matchesEntryTypeFilter(entry, filterType) {
+  if (!filterType || filterType === "all") return true;
+  const fields = Array.isArray(entry.fields) ? entry.fields : [];
+  const atts = Array.isArray(entry.attachments) ? entry.attachments : [];
+  if (filterType === "password") {
+    return fields.some((f) => Boolean(f.secret) && f.type !== "totp");
+  }
+  if (filterType === "totp") {
+    return fields.some((f) => f.type === "totp");
+  }
+  if (filterType === "files") {
+    return atts.length > 0;
+  }
+  if (filterType === "pinned") {
+    return Boolean(entry.pinned);
+  }
+  if (filterType === "text") {
+    const hasSecretOrTotp = fields.some((f) => Boolean(f.secret) || f.type === "totp");
+    return !hasSecretOrTotp && atts.length === 0 && (Boolean((entry.note || "").trim()) || fields.length === 0);
+  }
+  return true;
+}
+
+export function renderEntryFilterBar() {
+  const bar = document.getElementById("entry-filter-bar");
+  const toggleBtn = document.getElementById("toggle-filter-bar-btn");
+  const badge = document.getElementById("active-filter-badge");
+  if (!bar) return;
+
+  const isTrash = state.activeChannelId === "trash";
+  if (toggleBtn) toggleBtn.classList.toggle("hidden", isTrash);
+
+  const activeFilterCount =
+    (state.entryTypeFilter && state.entryTypeFilter !== "all" ? 1 : 0) +
+    (state.onlyExpiringFilter ? 1 : 0) +
+    (state.activeTagFilter ? 1 : 0);
+
+  if (badge) {
+    badge.classList.toggle("hidden", isTrash || activeFilterCount === 0);
+    badge.textContent = String(activeFilterCount);
+  }
+  if (toggleBtn) {
+    const isExpanded = !isTrash && (state.filterBarOpen || state.entryTypeFilter !== "all" || state.onlyExpiringFilter);
+    toggleBtn.setAttribute("aria-expanded", isExpanded ? "true" : "false");
+    toggleBtn.classList.toggle("border-white/30", isExpanded || activeFilterCount > 0);
+  }
+
+  const shouldShow = !isTrash && (state.filterBarOpen || state.entryTypeFilter !== "all" || state.onlyExpiringFilter);
+  if (!shouldShow) {
+    bar.classList.add("hidden");
+    return;
+  }
+
+  // Zähler im aktuellen Channel berechnen
+  const scopeEntries = getActiveEntries().filter((e) =>
+    state.activeChannelId === "all" || e.channelId === state.activeChannelId
+  );
+
+  const counts = {
+    all: scopeEntries.length,
+    text: scopeEntries.filter((e) => matchesEntryTypeFilter(e, "text")).length,
+    password: scopeEntries.filter((e) => matchesEntryTypeFilter(e, "password")).length,
+    totp: scopeEntries.filter((e) => matchesEntryTypeFilter(e, "totp")).length,
+    files: scopeEntries.filter((e) => matchesEntryTypeFilter(e, "files")).length,
+    pinned: scopeEntries.filter((e) => matchesEntryTypeFilter(e, "pinned")).length,
+    expiring: scopeEntries.filter((e) => getExpiryInfo(e.expiresAt)?.isWarning).length
+  };
+
+  const defs = [
+    { id: "all", label: "Alle", count: counts.all },
+    { id: "text", label: "Nur Text", count: counts.text },
+    { id: "password", label: "Passwörter", count: counts.password },
+    { id: "totp", label: "2FA", count: counts.totp },
+    { id: "files", label: "Dateien", count: counts.files },
+    { id: "pinned", label: "Angeheftet", count: counts.pinned }
+  ];
+
+  const chipsHtml = defs.map((d) => {
+    const active = (state.entryTypeFilter || "all") === d.id && !state.onlyExpiringFilter;
+    const isSelectedType = (state.entryTypeFilter || "all") === d.id && d.id !== "all";
+    const isActive = d.id === "all" ? active : isSelectedType;
+    return `<button type="button" data-entry-filter="${d.id}" class="shrink-0 inline-flex items-center gap-1.5 text-[11px] font-medium px-3 py-1.5 rounded-full border transition-colors ${
+      isActive ? "accent-pill-active" : "entry-sec-chip"
+    }"><span>${escapeHtml(d.label)}</span><span class="font-mono text-[10px] ${isActive ? "opacity-80" : "opacity-60"}">${d.count}</span></button>`;
+  });
+
+  if (counts.expiring > 0 || state.onlyExpiringFilter) {
+    const expActive = Boolean(state.onlyExpiringFilter);
+    chipsHtml.push(`<button type="button" data-entry-filter-expiring="1" class="shrink-0 inline-flex items-center gap-1.5 text-[11px] font-medium px-3 py-1.5 rounded-full border transition-colors ${
+      expActive
+        ? "bg-amber-400/25 text-amber-100 border-amber-300/60 font-semibold"
+        : "entry-sec-chip text-amber-200/90"
+    }">${ICONS.calendar}<span>Ablaufend</span><span class="font-mono text-[10px] opacity-75">${counts.expiring}</span></button>`);
+  }
+
+  if (activeFilterCount > 0) {
+    chipsHtml.push(`<button type="button" data-entry-filter-reset="1" class="shrink-0 text-[11px] font-medium px-2.5 py-1.5 rounded-full text-zinc-400 hover:text-white hover:bg-white/[0.08] transition-colors">Zurücksetzen</button>`);
+  }
+
+  bar.classList.remove("hidden");
+  bar.innerHTML = chipsHtml.join("");
+
+  bar.querySelectorAll("button[data-entry-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const next = btn.dataset.entryFilter || "all";
+      if (next === "all") {
+        state.entryTypeFilter = "all";
+        state.onlyExpiringFilter = false;
+      } else {
+        state.entryTypeFilter = state.entryTypeFilter === next ? "all" : next;
+      }
+      renderEntries(false);
+    });
+  });
+
+  bar.querySelector("button[data-entry-filter-expiring]")?.addEventListener("click", () => {
+    state.onlyExpiringFilter = !state.onlyExpiringFilter;
+    renderEntries(false);
+  });
+
+  bar.querySelector("button[data-entry-filter-reset]")?.addEventListener("click", () => {
+    state.entryTypeFilter = "all";
+    state.onlyExpiringFilter = false;
+    state.activeTagFilter = "";
+    renderEntries(false);
   });
 }
 
@@ -230,6 +359,9 @@ export function getFilteredEntries() {
   return baseList.filter((entry) => {
     if (!isTrash && state.activeChannelId !== "all" && entry.channelId !== state.activeChannelId) {
       return false;
+    }
+    if (!isTrash && state.entryTypeFilter && state.entryTypeFilter !== "all") {
+      if (!matchesEntryTypeFilter(entry, state.entryTypeFilter)) return false;
     }
     if (!isTrash && state.activeTagFilter) {
       const tags = normalizeEntryTags(entry);
@@ -338,7 +470,7 @@ export function renderFieldsRowsHtml(entry) {
             </svg>
             <span class="totp-rem-sec text-[10px] font-mono text-zinc-400 w-6 text-right">30s</span>
           </div>
-          <button type="button" data-action="copy-totp" data-entry="${escapeHtml(entry.id)}" data-idx="${idx}" title="2FA-Code kopieren" aria-label="2FA-Code kopieren" class="p-1.5 rounded-lg text-zinc-300 hover:text-emerald-300 hover:bg-white/10 transition-colors">${ICONS.copy}</button>
+          <button type="button" data-action="copy-totp" data-entry="${escapeHtml(entry.id)}" data-idx="${idx}" title="2FA-Code kopieren" aria-label="2FA-Code kopieren" class="p-1.5 rounded-lg text-zinc-300 hover:text-white hover:bg-white/10 transition-colors">${ICONS.copy}</button>
         </div>
       </div>`;
     }
@@ -353,7 +485,7 @@ export function renderFieldsRowsHtml(entry) {
       <div class="flex items-center gap-0.5 shrink-0">
         ${isSecret ? `<button type="button" data-action="toggle-reveal" data-entry="${escapeHtml(entry.id)}" data-idx="${idx}" title="Ein-/Ausblenden" aria-label="Ein-/Ausblenden" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors">${ICONS.eye}</button>` : ""}
         ${hasVal ? `<button type="button" data-action="qr-field" data-entry="${escapeHtml(entry.id)}" data-idx="${idx}" title="Als QR-Code anzeigen (WLAN / IBAN / Link)" aria-label="QR-Code anzeigen" class="p-1.5 rounded-lg text-zinc-400 hover:text-cyan-300 hover:bg-white/10 transition-colors">${ICONS.qr}</button>` : ""}
-        <button type="button" data-action="copy-field" data-entry="${escapeHtml(entry.id)}" data-idx="${idx}" title="Kopieren" aria-label="Kopieren" class="p-1.5 rounded-lg text-zinc-400 hover:text-emerald-300 hover:bg-white/10 transition-colors">${ICONS.copy}</button>
+        <button type="button" data-action="copy-field" data-entry="${escapeHtml(entry.id)}" data-idx="${idx}" title="Kopieren" aria-label="Kopieren" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors">${ICONS.copy}</button>
       </div>
     </div>`;
   }).join("");
@@ -741,6 +873,7 @@ export function renderEntries(animateCards = true) {
   const filtered = getFilteredEntries();
   updateOverviewStats();
   renderCategories();
+  renderEntryFilterBar();
   renderTagFilterBar();
 
   if (countEl) countEl.textContent = `${filtered.length} ${filtered.length === 1 ? "Eintrag" : "Einträge"}`;
@@ -762,7 +895,11 @@ export function renderEntries(animateCards = true) {
     grid.innerHTML = "";
     document.getElementById("chat-stream").innerHTML = "";
     empty.classList.remove("hidden");
-    const hasFilter = state.searchQuery.trim() !== "" || Boolean(state.activeTagFilter) || state.onlyExpiringFilter;
+    const hasFilter =
+      state.searchQuery.trim() !== "" ||
+      Boolean(state.activeTagFilter) ||
+      state.onlyExpiringFilter ||
+      (state.entryTypeFilter && state.entryTypeFilter !== "all");
     const activeCh = getActiveChannel();
     if (emptyAddBtn) emptyAddBtn.classList.toggle("hidden", isTrash);
 
@@ -831,7 +968,7 @@ export function renderEntries(animateCards = true) {
         </div>`;
 
     const animStyle = animateCards ? `style="animation-delay:${Math.min(cardIdx, 8) * 42}ms"` : "";
-    return `<article data-entry-card="${escapeHtml(entry.id)}" class="glass-card stealth-peek ${entry.pinned && !isTrash ? "border-emerald-400/25" : ""} ${isTrash ? "border-rose-500/15 opacity-90" : ""} ${animateCards ? "entry-card-anim" : ""} rounded-2xl p-4 sm:p-5 flex flex-col gap-3.5 min-w-0" ${animStyle}>
+    return `<article data-entry-card="${escapeHtml(entry.id)}" class="glass-card stealth-peek ${entry.pinned && !isTrash ? "border-white/25" : ""} ${isTrash ? "border-rose-500/15 opacity-90" : ""} ${animateCards ? "entry-card-anim" : ""} rounded-2xl p-4 sm:p-5 flex flex-col gap-3.5 min-w-0" ${animStyle}>
       <div class="flex items-start justify-between gap-2">
         <div class="min-w-0">
           <div class="flex items-center gap-1.5 flex-wrap">

@@ -652,7 +652,7 @@ function applySettingsAndChannelsOnly(payload) {
       autoLockMinutes: Number.isFinite(Number(payload.settings.autoLockMinutes))
         ? Number(payload.settings.autoLockMinutes)
         : 5,
-      theme: typeof payload.settings.theme === "string" ? payload.settings.theme : "mint",
+      theme: typeof payload.settings.theme === "string" ? payload.settings.theme : "mono",
       expiryWarnDays: [30, 60, 90].includes(Number(payload.settings.expiryWarnDays))
         ? Number(payload.settings.expiryWarnDays)
         : 60,
@@ -664,7 +664,7 @@ function applySettingsAndChannelsOnly(payload) {
   } else {
     state.settings = {
       autoLockMinutes: 5,
-      theme: "mint",
+      theme: "mono",
       expiryWarnDays: 60,
       stealthAutoBlur: false,
       photoCompression: "original"
@@ -676,7 +676,7 @@ function applySettingsAndChannelsOnly(payload) {
     state.viewMode = "cards";
   }
 
-  applyTheme(state.settings.theme || "mint");
+  applyTheme(state.settings.theme || "mono");
 
   const sel = document.getElementById("autolock-select");
   if (sel) sel.value = String(state.settings.autoLockMinutes ?? 5);
@@ -1063,7 +1063,7 @@ export function applyDecryptedPayload(payload) {
   if (Array.isArray(payload)) {
     state.entries = payload;
     state.channels = DEFAULT_CHANNELS.map((c) => ({ ...c }));
-    state.settings = { autoLockMinutes: 5, theme: "mint", expiryWarnDays: 60, stealthAutoBlur: false, photoCompression: "original" };
+    state.settings = { autoLockMinutes: 5, theme: "mono", expiryWarnDays: 60, stealthAutoBlur: false, photoCompression: "original" };
   } else {
     state.entries = Array.isArray(payload?.entries) ? payload.entries : [];
     applySettingsAndChannelsOnly(payload);

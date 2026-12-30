@@ -1204,12 +1204,108 @@ export function closeMigrationModal() {
 }
 
 // =========================================================================
-// ENTRY TEMPLATES, TAG EDITOR & HISTORY (Paket 1.1, 1.2 & 2.6)
+// ENTRY TEMPLATES, MODULARE BAUSTEINE, TAG EDITOR & HISTORY
 // =========================================================================
-function applyEntryTemplate(templateId) {
+let currentEditingHistoryCount = 0;
+let lastTemplateAutoTag = "";
+
+function updateEntryTemplatesBarActive() {
+  const bar = document.getElementById("entry-templates-bar");
+  if (!bar) return;
+  const activeId = state.draftTemplateId || "text";
+  bar.querySelectorAll("button[data-template-id]").forEach((btn) => {
+    const isAct = btn.dataset.templateId === activeId;
+    btn.className = isAct
+      ? "shrink-0 px-3 py-1.5 rounded-full text-[11px] font-semibold accent-pill-active transition-colors"
+      : "shrink-0 px-3 py-1.5 rounded-full text-[11px] font-medium bg-white/[0.045] hover:bg-white/[0.11] text-zinc-300 hover:text-white border border-white/[0.09] hover:border-white/20 transition-colors";
+  });
+}
+
+function renderEntrySectionTabs() {
+  const wrap = document.getElementById("entry-section-tabs");
+  if (!wrap) return;
+  const sec = state.draftSections || { text: true, fields: false, attachments: false, meta: false, history: false };
+  const noteHasText = Boolean((document.getElementById("entry-note")?.value || "").trim());
+  const fieldCount = state.draftFields.filter((f) => f.label.trim() || f.value.trim()).length || state.draftFields.length;
+  const attCount = state.draftAttachments.length;
+  const expiryVal = (document.getElementById("entry-expires-at")?.value || "").trim();
+  const metaCount = state.draftTags.length + (expiryVal ? 1 : 0);
+
+  const items = [
+    { key: "text", label: "Text", badge: noteHasText ? "●" : "" },
+    { key: "fields", label: "Felder & 2FA", badge: fieldCount > 0 ? String(fieldCount) : "" },
+    { key: "attachments", label: "Anhänge", badge: attCount > 0 ? String(attCount) : "" },
+    { key: "meta", label: "Tags & Frist", badge: metaCount > 0 ? String(metaCount) : "" }
+  ];
+  if (currentEditingHistoryCount > 0) {
+    items.push({ key: "history", label: "Verlauf", badge: String(currentEditingHistoryCount) });
+  }
+
+  wrap.innerHTML = items.map((item) => {
+    const active = Boolean(sec[item.key]);
+    const prefix = active
+      ? `<span class="w-1.5 h-1.5 rounded-full accent-dot shrink-0"></span>`
+      : `<span class="text-zinc-500 font-semibold leading-none">+</span>`;
+    const badgeHtml = item.badge
+      ? `<span class="text-[10px] font-mono px-1.5 py-0.2 rounded-full ${active ? "bg-white/15 text-white" : "bg-white/[0.08] text-zinc-300"}">${escapeHtml(item.badge)}</span>`
+      : "";
+    return `<button type="button" data-entry-sec="${item.key}" aria-pressed="${active ? "true" : "false"}" class="entry-sec-chip ${active ? "active" : ""} inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-medium">
+      ${prefix}
+      <span>${escapeHtml(item.label)}</span>
+      ${badgeHtml}
+    </button>`;
+  }).join("");
+
+  wrap.querySelectorAll("button[data-entry-sec]").forEach((btn) => {
+    btn.addEventListener("click", () => toggleEntrySection(btn.dataset.entrySec));
+  });
+}
+
+function syncEntrySectionsUI() {
+  const sec = state.draftSections || { text: true, fields: false, attachments: false, meta: false, history: false };
+  document.getElementById("entry-sec-text")?.classList.toggle("hidden", !sec.text);
+  document.getElementById("entry-sec-fields")?.classList.toggle("hidden", !sec.fields);
+  document.getElementById("entry-sec-attachments")?.classList.toggle("hidden", !sec.attachments);
+  document.getElementById("entry-sec-meta")?.classList.toggle("hidden", !sec.meta);
+
+  const histWrap = document.getElementById("entry-history-wrap");
+  const histList = document.getElementById("entry-history-list");
+  if (histWrap) {
+    const showHist = currentEditingHistoryCount > 0 && Boolean(sec.history);
+    histWrap.classList.toggle("hidden", !showHist);
+    if (showHist && histList) histList.classList.remove("hidden");
+  }
+  renderEntrySectionTabs();
+}
+
+function toggleEntrySection(secKey) {
+  if (!state.draftSections || !(secKey in state.draftSections)) return;
+  const next = !state.draftSections[secKey];
+  state.draftSections[secKey] = next;
+
+  if (next && secKey === "fields" && state.draftFields.length === 0) {
+    state.draftFields.push({ label: "", value: "", secret: false });
+    renderFieldsEditor();
+  }
+
+  syncEntrySectionsUI();
+
+  if (next) {
+    if (secKey === "text") {
+      setTimeout(() => document.getElementById("entry-note")?.focus(), 40);
+    } else if (secKey === "fields") {
+      setTimeout(() => document.querySelector('#fields-editor input[data-field-prop="label"]')?.focus(), 40);
+    } else if (secKey === "meta") {
+      setTimeout(() => document.getElementById("entry-tag-input")?.focus(), 40);
+    }
+  }
+}
+
+function applyEntryTemplate(templateId, { silent = false } = {}) {
   const tpl = ENTRY_TEMPLATES.find((t) => t.id === templateId);
   if (!tpl) return;
 
+  state.draftTemplateId = tpl.id;
   const titleEl = document.getElementById("entry-title");
   if (titleEl && !titleEl.value.trim()) {
     titleEl.placeholder = tpl.titlePlaceholder;
@@ -1221,28 +1317,58 @@ function applyEntryTemplate(templateId) {
     updateDriveStatusUI();
   }
 
-  state.draftFields = tpl.fields.map((f) => ({ ...f }));
+  // Wenn Nutzer noch keine eigenen Feldwerte eingetippt hat, Vorlagen-Felder sauber tauschen
+  const hasTypedFieldValue = state.draftFields.some((f) => (f.value || "").trim() !== "");
+  if (!hasTypedFieldValue) {
+    state.draftFields = (tpl.fields || []).map((f) => ({ ...f }));
+  } else if ((tpl.fields || []).length > 0 && state.draftFields.length === 0) {
+    state.draftFields = tpl.fields.map((f) => ({ ...f }));
+  }
   renderFieldsEditor();
 
+  // Vorherigen unberührten Vorlagen-Tag ggf. sauber austauschen
+  if (lastTemplateAutoTag && (!tpl.suggestedTag || tpl.suggestedTag.name !== lastTemplateAutoTag)) {
+    state.draftTags = state.draftTags.filter((t) => t.name !== lastTemplateAutoTag);
+    lastTemplateAutoTag = "";
+  }
   if (tpl.suggestedTag && !state.draftTags.some((t) => t.name === tpl.suggestedTag.name)) {
     state.draftTags.push({ ...tpl.suggestedTag });
-    renderTagsEditor();
+    lastTemplateAutoTag = tpl.suggestedTag.name;
   }
+  renderTagsEditor();
 
-  showToast(`Vorlage „${tpl.label}“ angewendet`);
+  // Nur passende Bausteine öffnen (+ bereits befüllte Bausteine offen halten)
+  const wanted = new Set(tpl.sections || ["text"]);
+  const hasNote = Boolean((document.getElementById("entry-note")?.value || "").trim());
+  const hasAtts = state.draftAttachments.length > 0;
+  const hasExpiry = Boolean((document.getElementById("entry-expires-at")?.value || "").trim());
+  state.draftSections = {
+    text: wanted.has("text") || hasNote,
+    fields: wanted.has("fields") || hasTypedFieldValue,
+    attachments: wanted.has("attachments") || hasAtts,
+    meta: wanted.has("meta") || hasExpiry,
+    history: false
+  };
+
+  updateEntryTemplatesBarActive();
+  syncEntrySectionsUI();
+  if (!silent) showToast(`Vorlage „${tpl.label}“ aktiv`);
 }
 
 function renderEntryTemplatesBar() {
   const bar = document.getElementById("entry-templates-bar");
-  if (!bar || bar.dataset.built === "1") return;
-  bar.dataset.built = "1";
-  bar.innerHTML = ENTRY_TEMPLATES.map((tpl) =>
-    `<button type="button" data-template-id="${escapeHtml(tpl.id)}" class="shrink-0 px-3 py-1.5 rounded-full text-[11px] font-medium bg-white/[0.045] hover:bg-white/[0.11] text-zinc-200 border border-white/[0.09] hover:border-white/20 transition-colors">${escapeHtml(tpl.label)}</button>`
-  ).join("");
+  if (!bar) return;
+  if (bar.dataset.built !== "1") {
+    bar.dataset.built = "1";
+    bar.innerHTML = ENTRY_TEMPLATES.map((tpl) =>
+      `<button type="button" data-template-id="${escapeHtml(tpl.id)}" class="shrink-0 px-3 py-1.5 rounded-full text-[11px] font-medium bg-white/[0.045] hover:bg-white/[0.11] text-zinc-300 hover:text-white border border-white/[0.09] hover:border-white/20 transition-colors">${escapeHtml(tpl.label)}</button>`
+    ).join("");
 
-  bar.querySelectorAll("button[data-template-id]").forEach((btn) => {
-    btn.addEventListener("click", () => applyEntryTemplate(btn.dataset.templateId));
-  });
+    bar.querySelectorAll("button[data-template-id]").forEach((btn) => {
+      btn.addEventListener("click", () => applyEntryTemplate(btn.dataset.templateId));
+    });
+  }
+  updateEntryTemplatesBarActive();
 }
 
 function updateTagColorPickerSelection() {
@@ -1303,8 +1429,10 @@ export function renderTagsEditor() {
     btn.addEventListener("click", () => {
       state.draftTags.splice(Number(btn.dataset.removeTag), 1);
       renderTagsEditor();
+      renderEntrySectionTabs();
     });
   });
+  renderEntrySectionTabs();
 }
 
 function addDraftTagFromInput() {
@@ -1360,6 +1488,7 @@ function renderEntryHistory(entry) {
   if (!wrap || !countEl || !listEl) return;
 
   const history = Array.isArray(entry?.history) ? entry.history : [];
+  currentEditingHistoryCount = history.length;
   if (history.length === 0) {
     wrap.classList.add("hidden");
     listEl.classList.add("hidden");
@@ -1367,8 +1496,8 @@ function renderEntryHistory(entry) {
     return;
   }
 
-  wrap.classList.remove("hidden");
-  listEl.classList.add("hidden");
+  wrap.classList.add("hidden");
+  listEl.classList.remove("hidden");
   countEl.textContent = String(history.length);
 
   listEl.innerHTML = history.map((snap, idx) => `<div class="rounded-xl bg-black/35 border border-white/[0.06] px-3 py-2 flex items-center justify-between gap-2">
@@ -1392,7 +1521,11 @@ function renderEntryHistory(entry) {
         secret: Boolean(f.secret),
         ...(f.type === "totp" ? { type: "totp", totp: f.totp ? { ...f.totp } : { digits: 6, period: 30, algorithm: "SHA-1" } } : {})
       }));
+      if (snap.note) state.draftSections.text = true;
+      if (state.draftFields.length > 0) state.draftSections.fields = true;
+      if (snap.expiresAt) state.draftSections.meta = true;
       renderFieldsEditor();
+      syncEntrySectionsUI();
       showToast("Früherer Stand geladen – zum Übernehmen speichern");
     });
   });
@@ -1406,7 +1539,8 @@ export function renderFieldsEditor() {
   if (!container) return;
 
   if (state.draftFields.length === 0) {
-    container.innerHTML = `<div class="text-[11px] text-zinc-500 bg-white/[0.02] border border-dashed border-white/10 rounded-xl px-3.5 py-3 text-center">Noch keine Felder. Tippe oben auf „Feld hinzufügen“ oder „+ 2FA / TOTP“.</div>`;
+    container.innerHTML = `<div class="text-[11px] text-zinc-500 bg-white/[0.02] border border-dashed border-white/10 rounded-xl px-3.5 py-3 text-center">Noch keine Felder. Tippe oben auf „+ Feld“ oder „+ 2FA“.</div>`;
+    renderEntrySectionTabs();
     return;
   }
 
@@ -1499,6 +1633,7 @@ export function renderFieldsEditor() {
       }
     });
   });
+  renderEntrySectionTabs();
 }
 
 export function renderAttachmentsEditor() {
@@ -1507,6 +1642,7 @@ export function renderAttachmentsEditor() {
 
   if (state.draftAttachments.length === 0) {
     container.innerHTML = "";
+    renderEntrySectionTabs();
     return;
   }
 
@@ -1558,6 +1694,7 @@ export function renderAttachmentsEditor() {
       renderAttachmentsEditor();
     });
   });
+  renderEntrySectionTabs();
 }
 
 function updatePhotoCompressionActive() {
@@ -1666,6 +1803,10 @@ export async function addFilesToDraft(fileList, { overrideCompression = null } =
   if (compressedCount > 0 && savedBytes > 0) {
     showToast(`${compressedCount === 1 ? "Foto" : `${compressedCount} Fotos`} optimiert · ${formatBytes(savedBytes)} gespart`);
   }
+  if (state.draftAttachments.length > 0 && state.draftSections) {
+    state.draftSections.attachments = true;
+    syncEntrySectionsUI();
+  }
   renderAttachmentsEditor();
 }
 
@@ -1684,26 +1825,32 @@ export function populateEntryChannelSelect(selectedChannelId) {
 
 export function openEntryModalWithTemplate(templateId) {
   openEntryModal(null);
-  if (templateId) applyEntryTemplate(templateId);
+  if (templateId) applyEntryTemplate(templateId, { silent: true });
 }
 
 export function openEntryModal(entry = null, prefillFiles = null) {
   const isEdit = Boolean(entry);
+  const hasPrefillFiles = !isEdit && Boolean(prefillFiles && prefillFiles.length > 0);
   document.getElementById("entry-modal-title").textContent = isEdit ? "Eintrag bearbeiten" : "Neuer Eintrag";
   document.getElementById("entry-id").value = isEdit ? entry.id : "";
 
   const titleEl = document.getElementById("entry-title");
-  titleEl.placeholder = "z. B. Personalausweis";
+  titleEl.placeholder = "z. B. Schnelle Notiz oder Liste";
   titleEl.value = isEdit ? (entry.title || "") : "";
 
   populateEntryChannelSelect(isEdit ? entry.channelId : state.activeChannelId);
   document.getElementById("entry-expires-at").value = isEdit ? (entry.expiresAt || "") : "";
-  document.getElementById("entry-note").value = isEdit ? (entry.note || "") : "";
+  const noteEl = document.getElementById("entry-note");
+  noteEl.value = isEdit ? (entry.note || "") : "";
+  noteEl.dataset.hasNote = noteEl.value.trim() ? "1" : "0";
   document.getElementById("entry-tag-input").value = "";
 
+  lastTemplateAutoTag = "";
+  state.draftTemplateId = "text";
   document.getElementById("entry-templates-wrap")?.classList.toggle("hidden", isEdit);
   renderEntryTemplatesBar();
 
+  // Standard beim neuen Eintrag: sauberer Nur-Text-Modus (0 leere Felder!)
   state.draftFields = isEdit
     ? (entry.fields || []).map((f) => ({
         label: f.label || "",
@@ -1711,7 +1858,7 @@ export function openEntryModal(entry = null, prefillFiles = null) {
         secret: Boolean(f.secret),
         ...(f.type === "totp" ? { type: "totp", totp: f.totp ? { ...f.totp } : { digits: 6, period: 30, algorithm: "SHA-1" } } : {})
       }))
-    : [{ label: "", value: "", secret: false }];
+    : [];
   state.draftTags = isEdit
     ? normalizeEntryTags(entry)
     : (state.activeTagFilter ? [{ name: state.activeTagFilter, color: getAllTagsWithCounts().find((t) => t.name === state.activeTagFilter)?.color || "emerald" }] : []);
@@ -1720,7 +1867,33 @@ export function openEntryModal(entry = null, prefillFiles = null) {
     : [];
   state.removedAttachments = [];
 
-  if (!isEdit && prefillFiles && prefillFiles.length > 0) {
+  if (isEdit) {
+    const hasText = Boolean((entry.note || "").trim());
+    const hasFields = state.draftFields.length > 0;
+    const hasAtts = state.draftAttachments.length > 0;
+    const hasMeta = state.draftTags.length > 0 || Boolean(entry.expiresAt);
+    state.draftSections = {
+      text: hasText || (!hasFields && !hasAtts && !hasMeta),
+      fields: hasFields,
+      attachments: hasAtts,
+      meta: hasMeta,
+      history: false
+    };
+  } else {
+    state.draftSections = {
+      text: !hasPrefillFiles,
+      fields: false,
+      attachments: hasPrefillFiles,
+      meta: false,
+      history: false
+    };
+  }
+
+  // Upload-Qualitätsoptionen standardmäßig eingeklappt halten
+  document.getElementById("entry-att-opts-panel")?.classList.add("hidden");
+  document.getElementById("entry-att-opts-toggle")?.setAttribute("aria-expanded", "false");
+
+  if (hasPrefillFiles) {
     addFilesToDraft(prefillFiles);
     const firstFile = prefillFiles[0];
     if (firstFile?.name && !titleEl.value.trim()) {
@@ -1740,7 +1913,9 @@ export function openEntryModal(entry = null, prefillFiles = null) {
   renderPhotoCompressionPicker();
   renderFieldsEditor();
   renderAttachmentsEditor();
+  syncEntrySectionsUI();
   document.getElementById("entry-modal").classList.remove("hidden");
+  if (!isEdit) setTimeout(() => titleEl?.focus(), 60);
 }
 
 export function closeEntryModal() {
@@ -1748,6 +1923,10 @@ export function closeEntryModal() {
     state.uploadAbortController.abort();
   }
   document.getElementById("entry-modal").classList.add("hidden");
+  currentEditingHistoryCount = 0;
+  lastTemplateAutoTag = "";
+  state.draftTemplateId = "text";
+  state.draftSections = { text: true, fields: false, attachments: false, meta: false, history: false };
   state.draftFields = [];
   state.draftTags = [];
   state.draftAttachments = [];
@@ -1760,7 +1939,7 @@ export function closeEntryModal() {
 function updateThemePickerSelection() {
   const grid = document.getElementById("settings-themes-grid");
   if (!grid) return;
-  const activeTheme = state.settings.theme || "mint";
+  const activeTheme = state.settings.theme || "mono";
   grid.querySelectorAll("button[data-theme-pick]").forEach((btn) => {
     const active = btn.dataset.themePick === activeTheme;
     btn.classList.toggle("active", active);
@@ -2496,7 +2675,7 @@ export function initModals(callbacks = {}) {
     }
   });
 
-  // Entry Modal: Tags, Expiry, History, Fields & TOTP
+  // Entry Modal: Tags, Expiry, History, Fields, TOTP & Upload-Optionen
   document.getElementById("add-tag-btn")?.addEventListener("click", addDraftTagFromInput);
   document.getElementById("entry-tag-input")?.addEventListener("keydown", (e) => {
     if (e.key === "Enter" || e.key === ",") {
@@ -2504,9 +2683,26 @@ export function initModals(callbacks = {}) {
       addDraftTagFromInput();
     }
   });
+  document.getElementById("entry-expires-at")?.addEventListener("change", renderEntrySectionTabs);
   document.getElementById("entry-expires-clear-btn")?.addEventListener("click", () => {
     const inp = document.getElementById("entry-expires-at");
     if (inp) inp.value = "";
+    renderEntrySectionTabs();
+  });
+  document.getElementById("entry-note")?.addEventListener("input", (e) => {
+    const next = (e.target.value || "").trim() ? "1" : "0";
+    if (e.target.dataset.hasNote !== next) {
+      e.target.dataset.hasNote = next;
+      renderEntrySectionTabs();
+    }
+  });
+  document.getElementById("entry-att-opts-toggle")?.addEventListener("click", () => {
+    const panel = document.getElementById("entry-att-opts-panel");
+    const btn = document.getElementById("entry-att-opts-toggle");
+    if (!panel) return;
+    const willOpen = panel.classList.contains("hidden");
+    panel.classList.toggle("hidden", !willOpen);
+    btn?.setAttribute("aria-expanded", willOpen ? "true" : "false");
   });
   document.getElementById("entry-history-toggle-btn")?.addEventListener("click", () => {
     document.getElementById("entry-history-list")?.classList.toggle("hidden");
@@ -2515,7 +2711,9 @@ export function initModals(callbacks = {}) {
   document.getElementById("entry-category")?.addEventListener("change", updateDriveStatusUI);
   document.getElementById("add-field-btn")?.addEventListener("click", () => {
     state.draftFields.push({ label: "", value: "", secret: false });
+    state.draftSections.fields = true;
     renderFieldsEditor();
+    syncEntrySectionsUI();
   });
   document.getElementById("add-totp-btn")?.addEventListener("click", () => {
     state.draftFields.push({
@@ -2525,7 +2723,9 @@ export function initModals(callbacks = {}) {
       type: "totp",
       totp: { digits: 6, period: 30, algorithm: "SHA-1" }
     });
+    state.draftSections.fields = true;
     renderFieldsEditor();
+    syncEntrySectionsUI();
   });
 
   const dropzone = document.getElementById("attachment-dropzone");
@@ -2540,15 +2740,15 @@ export function initModals(callbacks = {}) {
   });
   dropzone?.addEventListener("dragover", (e) => {
     e.preventDefault();
-    dropzone.classList.add("border-emerald-300/60", "bg-white/[0.06]");
+    dropzone.classList.add("border-white/50", "bg-white/[0.06]");
   });
   dropzone?.addEventListener("dragleave", () => {
-    dropzone.classList.remove("border-emerald-300/60", "bg-white/[0.06]");
+    dropzone.classList.remove("border-white/50", "bg-white/[0.06]");
   });
   dropzone?.addEventListener("drop", (e) => {
     e.preventDefault();
     e.stopPropagation();
-    dropzone.classList.remove("border-emerald-300/60", "bg-white/[0.06]");
+    dropzone.classList.remove("border-white/50", "bg-white/[0.06]");
     addFilesToDraft(e.dataTransfer?.files);
   });
   fileInput?.addEventListener("change", (e) => {

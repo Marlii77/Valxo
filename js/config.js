@@ -45,10 +45,10 @@ export const DEFAULT_CHANNELS = [
 // DESIGN-THEMES (Paket 1.8)
 // =========================================================================
 export const THEMES = [
-  { id: "mint", name: "Emerald Mint", desc: "Valxo Standard", primary: "#c9f8e6", strong: "#73e8c4" },
-  { id: "cyan", name: "Ice Cyan", desc: "Kühl & klar", primary: "#cffafe", strong: "#38bdf8" },
-  { id: "amber", name: "Amber Gold", desc: "Warm & edel", primary: "#fef3c7", strong: "#fbbf24" },
-  { id: "mono", name: "Pure Monochrome", desc: "Minimalistisch", primary: "#f4f4f5", strong: "#a1a1aa" }
+  { id: "mono", name: "Pure Monochrome", desc: "Valxo Standard", primary: "#f4f4f5", strong: "#a1a1aa" },
+  { id: "cyan", name: "Ice Cyan", desc: "Kühl & elektrisch", primary: "#93c5fd", strong: "#1d7bff" },
+  { id: "mint", name: "Emerald Mint", desc: "Frisch & leuchtend", primary: "#c9f8e6", strong: "#14b882" },
+  { id: "amber", name: "Amber Gold", desc: "Warm & edel", primary: "#fef3c7", strong: "#f59e0b" }
 ];
 
 // =========================================================================
@@ -100,12 +100,37 @@ export const TAG_COLOR_KEYS = Object.keys(TAG_COLORS);
 // =========================================================================
 export const ENTRY_TEMPLATES = [
   {
+    id: "text",
+    label: "Text",
+    titlePlaceholder: "z. B. Schnelle Notiz oder Liste",
+    suggestedChannelId: null,
+    suggestedTag: null,
+    hasExpiryHint: false,
+    sections: ["text"],
+    fields: []
+  },
+  {
+    id: "passwort",
+    label: "Passwort",
+    titlePlaceholder: "z. B. Google, Discord, Amazon",
+    suggestedChannelId: "ch-passwoerter",
+    suggestedTag: null,
+    hasExpiryHint: false,
+    sections: ["fields"],
+    fields: [
+      { label: "Benutzername / E-Mail", value: "", secret: false },
+      { label: "Passwort", value: "", secret: true },
+      { label: "Website / App", value: "", secret: false }
+    ]
+  },
+  {
     id: "ausweis",
     label: "Ausweis",
     titlePlaceholder: "z. B. Personalausweis",
     suggestedChannelId: "ch-identitaet",
     suggestedTag: { name: "ausweis", color: "cyan" },
     hasExpiryHint: true,
+    sections: ["fields"],
     fields: [
       { label: "Ausweisnummer", value: "", secret: false },
       { label: "Ausstellungsbehörde", value: "", secret: false },
@@ -115,11 +140,12 @@ export const ENTRY_TEMPLATES = [
   },
   {
     id: "bank",
-    label: "Bankverbindung",
+    label: "Bank",
     titlePlaceholder: "z. B. Girokonto Hauptbank",
     suggestedChannelId: "ch-finanzen",
     suggestedTag: { name: "finanzen", color: "emerald" },
     hasExpiryHint: true,
+    sections: ["fields"],
     fields: [
       { label: "IBAN", value: "", secret: false },
       { label: "BIC", value: "", secret: false },
@@ -135,6 +161,7 @@ export const ENTRY_TEMPLATES = [
     suggestedChannelId: "ch-vertraege",
     suggestedTag: { name: "vertrag", color: "amber" },
     hasExpiryHint: true,
+    sections: ["fields"],
     fields: [
       { label: "Anbieter", value: "", secret: false },
       { label: "Vertragsnummer", value: "", secret: false },
@@ -150,6 +177,7 @@ export const ENTRY_TEMPLATES = [
     suggestedChannelId: "ch-auto",
     suggestedTag: { name: "auto", color: "violet" },
     hasExpiryHint: true,
+    sections: ["fields"],
     fields: [
       { label: "Kennzeichen", value: "", secret: false },
       { label: "FIN / Fahrgestellnr.", value: "", secret: false },
@@ -160,11 +188,12 @@ export const ENTRY_TEMPLATES = [
   },
   {
     id: "gaming",
-    label: "Gaming-Account",
+    label: "Gaming",
     titlePlaceholder: "z. B. Steam / Roblox / PSN",
     suggestedChannelId: "ch-passwoerter",
     suggestedTag: { name: "gaming", color: "rose" },
     hasExpiryHint: false,
+    sections: ["fields"],
     fields: [
       { label: "Plattform / Spiel", value: "", secret: false },
       { label: "Benutzername", value: "", secret: false },
@@ -215,5 +244,7 @@ export const ICONS = {
   galleryIcon: `<svg class="w-3.5 h-3.5 shrink-0 opacity-80" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M6.5 3.5A3.5 3.5 0 0 0 3 7v10a3.5 3.5 0 0 0 3.5 3.5h11A3.5 3.5 0 0 0 21 17V7a3.5 3.5 0 0 0-3.5-3.5h-11ZM8.5 7.8a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4Zm-2 9.2h11l-3.4-4.6a1.1 1.1 0 0 0-1.75-.05L10.3 15l-1.2-1.4a1.1 1.1 0 0 0-1.7.05L6.5 17Z"/></svg>`,
   sparkles: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.1 5.9L20 10l-5.9 2.1L12 18l-2.1-5.9L4 10l5.9-2.1L12 2zm7 13l1.05 2.95L23 19l-2.95 1.05L19 23l-1.05-2.95L15 19l2.95-1.05L19 15z"/></svg>`,
   shield: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M11.35 2.17a1.5 1.5 0 0 1 1.3 0l7 3.3A1.5 1.5 0 0 1 20.5 6.8V12c0 5.02-3.4 8.58-7.95 9.88a1.9 1.9 0 0 1-1.1 0C6.9 20.58 3.5 17.02 3.5 12V6.8a1.5 1.5 0 0 1 .85-1.33l7-3.3Zm3.9 7.58a.95.95 0 0 0-1.34-1.34l-3.06 3.06-1.26-1.26a.95.95 0 1 0-1.34 1.34l1.93 1.93a.95.95 0 0 0 1.34 0l3.73-3.73Z"/></svg>`,
-  totp: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15.5 14"></polyline></svg>`
+  totp: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15.5 14"></polyline></svg>`,
+  filter: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>`,
+  key: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M15.2 3.5a5.3 5.3 0 0 0-4.96 7.15l-6.3 6.3a1.5 1.5 0 0 0-.44 1.06v1.74A1.25 1.25 0 0 0 4.75 21h1.74c.4 0 .78-.16 1.06-.44l1.1-1.1v-1.71h1.71l1.1-1.1h1.71l1.02-1.02A5.3 5.3 0 1 0 15.2 3.5Zm1.3 4a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z"/></svg>`
 };

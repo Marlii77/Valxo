@@ -19,7 +19,7 @@ export const state = {
   channels: DEFAULT_CHANNELS.map((c) => ({ ...c })),
   settings: {
     autoLockMinutes: 5,
-    theme: "mint",
+    theme: "mono",
     expiryWarnDays: 60,
     stealthAutoBlur: false,
     photoCompression: "original"
@@ -29,6 +29,8 @@ export const state = {
   viewMode: "cards",        // "chat" | "cards" | "gallery"
   galleryTypeFilter: "all", // "all" | "image" | "video" | "pdf" | "audio"
   sortBy: "newest",         // "newest" | "title-asc" | "size-desc" | "expiry-asc"
+  entryTypeFilter: "all",   // "all" | "text" | "password" | "totp" | "files" | "pinned"
+  filterBarOpen: false,
   activeTagFilter: "",      // z. B. "steuer" (normalisiert ohne #)
   onlyExpiringFilter: false,
   onlyPinnedInChat: false,
@@ -43,6 +45,8 @@ export const state = {
   isSavingEntry: false,
 
   // Editor-Entwürfe (werden beim Sperren/Schließen geleert)
+  draftTemplateId: "text",
+  draftSections: { text: true, fields: false, attachments: false, meta: false, history: false },
   draftFields: [],
   draftTags: [],            // [{ name, color }]
   draftTagColor: "emerald",
@@ -92,9 +96,9 @@ export const state = {
 // =========================================================================
 // THEME-HELFER (Paket 1.8)
 // =========================================================================
-export function applyTheme(themeId = "mint") {
-  const valid = THEMES.some((t) => t.id === themeId) ? themeId : "mint";
-  if (valid === "mint") {
+export function applyTheme(themeId = "mono") {
+  const valid = THEMES.some((t) => t.id === themeId) ? themeId : "mono";
+  if (valid === "mono") {
     document.documentElement.removeAttribute("data-theme");
   } else {
     document.documentElement.setAttribute("data-theme", valid);
