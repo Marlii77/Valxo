@@ -7,6 +7,8 @@ import { generateTotp } from "../totp.js";
 import {
   state,
   isEntryTrashed,
+  isDriveAttachment,
+  isFirebaseAttachment,
   getActiveEntries,
   getTrashedEntries,
   getEntryAttachmentBytes,
@@ -28,6 +30,7 @@ import {
   getAttachmentMediaCategory,
   getAttachmentIcon,
   renderAttachmentThumbHtml,
+  renderRichAttachmentPreviewHtml,
   revokeAllInlineAudioUrls
 } from "../state.js";
 import {
@@ -43,6 +46,11 @@ import {
   openQrModal
 } from "./modals.js";
 import { openFileViewer, downloadAttachmentDirect, decryptAttachmentToBlob } from "./viewer.js";
+import {
+  canAutoHydrateAttachment,
+  observeVisiblePreviewSlots,
+  stopPreviewHydration
+} from "./previews.js";
 import { updateOverviewStats, renderCategories } from "./channels.js";
 import { renderChatStream } from "./chat.js";
 
@@ -101,8 +109,8 @@ export function startTotpRefreshLoop() {
 
 async function permanentlyDeleteEntry(entry) {
   for (const att of entry.attachments || []) {
-    if (att.storage === "drive" && att.driveFileId) await deleteDriveFile(att.driveFileId);
-    else if (att.storage === "firebase") await deleteEncryptedFileChunks(att, state.user.uid);
+    if (isDriveAttachment(att) && att.driveFileId) await deleteDriveFile(att.driveFileId);
+    else if (isFirebaseAttachment(att)) await deleteEncryptedFileChunks(att, state.user.uid);
   }
   state.entries = state.entries.filter((e) => e.id !== entry.id);
 }
@@ -278,30 +286,36 @@ function sortCardsEntries(list, isTrash = false) {
 }
 
 export function renderAttachmentRowHtml(entryId, att) {
-  const isDrive = att.storage === "drive";
+  const isDrive = isDriveAttachment(att);
   const badge = isDrive ? "Drive" : "Firebase";
-  const fmt = att.format ? ` · ${escapeHtml(att.format)}` : "";
   const isAudio = getAttachmentMediaCategory(att) === "audio";
-  return `<div class="att-row stealth-peek w-full rounded-xl bg-white/[0.035] hover:bg-white/[0.065] border border-white/[0.07] hover:border-white/[0.13] p-2 transition-all min-w-0">
-    <div class="flex items-center justify-between gap-2 min-w-0">
-      <button type="button" data-action="view-attachment" data-entry="${escapeHtml(entryId)}" data-att="${escapeHtml(att.id)}" class="flex items-center gap-2.5 min-w-0 flex-1 text-left focus:outline-none">
-        ${renderAttachmentThumbHtml(att)}
-        <div class="min-w-0 flex-1">
-          <div class="stealth-target text-xs font-medium text-zinc-100 truncate">${escapeHtml(att.name)}</div>
-          <div class="text-[10px] text-zinc-500 font-mono truncate mt-0.5">${badge}${fmt} · ${formatBytes(att.size)}</div>
-        </div>
+  const canHydrate = canAutoHydrateAttachment(att);
+  const hasVisualPreview = Boolean(att.thumb || att.waveform || att.textPreview || state.previewCache?.has(att.id));
+  const needsDriveForPreview = isDrive && !isDriveConnected() && !hasVisualPreview;
+  const previewHtml = renderRichAttachmentPreviewHtml(att, entryId, { canHydrate, aspectClass: "h-28 sm:h-32" });
+
+  return `<div class="att-preview-card att-row group/att stealth-peek w-full flex flex-col min-w-0">
+    <button type="button" data-action="view-attachment" data-entry="${escapeHtml(entryId)}" data-att="${escapeHtml(att.id)}" class="relative w-full block focus:outline-none">
+      ${previewHtml}
+      <span class="absolute top-2 left-2 text-[9px] font-mono font-semibold px-2 py-0.5 rounded-full bg-black/80 ${isDrive ? "accent-text" : "text-sky-200"} border border-white/15">${badge}</span>
+      <span class="absolute top-2 right-2 text-[9px] font-mono px-2 py-0.5 rounded-full bg-black/78 text-zinc-200 border border-white/10">${formatBytes(att.size)}</span>
+      ${needsDriveForPreview ? `<span class="absolute bottom-1.5 left-1.5 right-1.5 text-[9px] text-center font-medium px-2 py-0.5 rounded-full bg-black/80 text-zinc-300 border border-white/10 truncate">Drive verbinden für Vorschau</span>` : ""}
+    </button>
+    <div class="p-2 space-y-1.5 bg-black/28 border-t border-white/[0.06] min-w-0">
+      <button type="button" data-action="view-attachment" data-entry="${escapeHtml(entryId)}" data-att="${escapeHtml(att.id)}" class="w-full text-left block focus:outline-none min-w-0">
+        <div class="stealth-target text-[11px] font-medium text-zinc-100 truncate" title="${escapeHtml(att.name)}">${escapeHtml(att.name)}</div>
       </button>
-      <div class="flex items-center gap-1.5 shrink-0">
-        ${isAudio ? `<button type="button" data-action="play-audio-inline" data-entry="${escapeHtml(entryId)}" data-att="${escapeHtml(att.id)}" title="Direkt abspielen" aria-label="Direkt abspielen" class="px-2.5 py-1.5 rounded-full text-[10px] font-semibold bg-violet-500/18 hover:bg-violet-500/30 text-violet-200 border border-violet-400/30 transition-colors">▶ Play</button>` : ""}
-        <button type="button" data-action="download-attachment" data-entry="${escapeHtml(entryId)}" data-att="${escapeHtml(att.id)}" title="Direkt herunterladen" aria-label="Direkt herunterladen" class="btn-quick-dl w-7 h-7 rounded-full flex items-center justify-center">
+      <div class="flex items-center gap-1.5">
+        ${isAudio ? `<button type="button" data-action="play-audio-inline" data-entry="${escapeHtml(entryId)}" data-att="${escapeHtml(att.id)}" title="Direkt abspielen" aria-label="Direkt abspielen" class="px-2 py-1 rounded-full text-[10px] font-semibold bg-violet-500/20 hover:bg-violet-500/35 text-violet-200 border border-violet-400/30 transition-colors shrink-0">▶</button>` : ""}
+        <button type="button" data-action="download-attachment" data-entry="${escapeHtml(entryId)}" data-att="${escapeHtml(att.id)}" title="Direkt herunterladen" aria-label="Direkt herunterladen" class="btn-quick-dl w-7 h-7 rounded-full flex items-center justify-center shrink-0">
           ${ICONS.download}
         </button>
-        <button type="button" data-action="view-attachment" data-entry="${escapeHtml(entryId)}" data-att="${escapeHtml(att.id)}" class="btn-open text-[10px] font-semibold px-2.5 py-1.5 rounded-full">
+        <button type="button" data-action="view-attachment" data-entry="${escapeHtml(entryId)}" data-att="${escapeHtml(att.id)}" class="btn-open flex-1 text-[10px] font-semibold px-2.5 py-1 rounded-full text-center">
           Öffnen
         </button>
       </div>
     </div>
-    ${isAudio ? `<div data-inline-audio="${escapeHtml(att.id)}" class="hidden mt-2 pt-2 border-t border-white/[0.06]"></div>` : ""}
+    ${isAudio ? `<div data-inline-audio="${escapeHtml(att.id)}" class="hidden px-2.5 pb-2.5 pt-1 border-t border-white/[0.06] bg-black/35"></div>` : ""}
   </div>`;
 }
 
@@ -385,9 +399,9 @@ export function bindEntryCardActions(rootEl) {
         openEntryModal(entry);
       } else if (action === "toggle-pin") {
         entry.pinned = !entry.pinned;
-        await persistVault();
         renderEntries(false);
         showToast(entry.pinned ? "Angeheftet" : "Anheftung entfernt");
+        persistVault({ backgroundCloud: true }).catch((err) => showToast(err?.message || "Sync fehlgeschlagen", "error"));
       } else if (action === "toggle-checklist") {
         const checkIdx = Number(btn.dataset.checkIdx);
         const { note, changed } = toggleChecklistItemInNote(entry.note, checkIdx);
@@ -395,11 +409,9 @@ export function bindEntryCardActions(rootEl) {
           entry.note = note;
           entry.updatedAt = Date.now();
           renderEntries(false);
-          try {
-            await persistVault();
-          } catch (err) {
+          persistVault({ backgroundCloud: true }).catch((err) => {
             showToast(err?.message || "Checkliste konnte nicht gespeichert werden", "error");
-          }
+          });
         }
       } else if (action === "delete-quick") {
         const ok = await openConfirmModal(
@@ -412,15 +424,15 @@ export function bindEntryCardActions(rootEl) {
         entry.deletedAt = Date.now();
         entry.pinned = false;
         entry.updatedAt = Date.now();
-        await persistVault();
         renderEntries(false);
         showToast("In Papierkorb verschoben");
+        persistVault({ backgroundCloud: true }).catch((err) => showToast(err?.message || "Sync fehlgeschlagen", "error"));
       } else if (action === "restore-entry") {
         delete entry.deletedAt;
         entry.updatedAt = Date.now();
-        await persistVault();
         renderEntries(false);
         showToast("Eintrag wiederhergestellt");
+        persistVault({ backgroundCloud: true }).catch((err) => showToast(err?.message || "Sync fehlgeschlagen", "error"));
       } else if (action === "purge-entry") {
         const ok = await openConfirmModal(
           "Endgültig löschen?",
@@ -479,7 +491,7 @@ export function bindEntryCardActions(rootEl) {
           slot.querySelector("audio")?.pause();
           return;
         }
-        if (att.storage === "drive" && !isDriveConnected()) {
+        if (isDriveAttachment(att) && !isDriveConnected()) {
           try {
             await connectGoogleDrive();
           } catch {
@@ -636,33 +648,19 @@ export function renderGalleryGrid(filtered) {
 
   const showChannelBadge = state.activeChannelId === "all";
 
-  gallery.innerHTML = items.map(({ entry, att, ch, mediaCat }, idx) => {
-    const isVideo = mediaCat === "video";
-    const isAudio = mediaCat === "audio";
-    const isPdf = mediaCat === "pdf";
-    const hasThumb = att.thumb && typeof att.thumb === "string" && att.thumb.startsWith("data:image/");
-    const badge = att.storage === "drive" ? "Drive" : "Firebase";
-    const iconTint = isPdf
-      ? "text-rose-300"
-      : isAudio
-        ? "text-violet-300"
-        : isVideo
-          ? "text-cyan-300"
-          : "accent-text";
+  gallery.innerHTML = items.map(({ entry, att, ch }, idx) => {
+    const isDrive = isDriveAttachment(att);
+    const badge = isDrive ? "Drive" : "Firebase";
+    const previewBox = renderRichAttachmentPreviewHtml(att, entry.id, {
+      canHydrate: canAutoHydrateAttachment(att),
+      aspectClass: "aspect-[4/3]"
+    });
 
-    const mediaBox = hasThumb
-      ? `<img src="${att.thumb}" alt="" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
-         ${isVideo ? `<span class="absolute inset-0 bg-black/30 flex items-center justify-center"><span class="w-9 h-9 rounded-full bg-black/60 border border-white/20 flex items-center justify-center">${ICONS.playTiny}</span></span>` : ""}`
-      : `<div class="w-full h-full flex flex-col items-center justify-center gap-2 ${iconTint} opacity-85 bg-white/[0.02]">
-           <div class="scale-150">${getAttachmentIcon(att.type, att.name)}</div>
-           <span class="text-[10px] font-mono text-zinc-400 uppercase">${escapeHtml((att.name.split(".").pop() || "DATEI").slice(0, 5))}</span>
-         </div>`;
-
-    return `<article class="glass-card stealth-peek entry-card-anim group rounded-2xl overflow-hidden flex flex-col" style="animation-delay:${Math.min(idx, 10) * 35}ms">
-      <button type="button" data-action="view-attachment" data-entry="${escapeHtml(entry.id)}" data-att="${escapeHtml(att.id)}" class="relative aspect-square w-full bg-black/40 overflow-hidden focus:outline-none">
-        ${mediaBox}
-        <span class="absolute top-2 left-2 text-[9px] font-mono font-semibold px-2 py-0.5 rounded-full bg-black/70 backdrop-blur-md text-zinc-200 border border-white/10">${badge}</span>
-        ${showChannelBadge && ch ? `<span class="absolute bottom-2 left-2 max-w-[85%] truncate text-[9px] font-mono px-2 py-0.5 rounded-full bg-black/70 backdrop-blur-md accent-text border border-white/10">#${escapeHtml(ch.name)}</span>` : ""}
+    return `<article class="glass-card tilt-card stealth-peek entry-card-anim group/att rounded-2xl overflow-hidden flex flex-col" style="animation-delay:${Math.min(idx, 10) * 35}ms">
+      <button type="button" data-action="view-attachment" data-entry="${escapeHtml(entry.id)}" data-att="${escapeHtml(att.id)}" class="relative w-full block focus:outline-none">
+        ${previewBox}
+        <span class="absolute top-2 left-2 text-[9px] font-mono font-semibold px-2 py-0.5 rounded-full bg-black/80 ${isDrive ? "accent-text" : "text-sky-200"} border border-white/15">${badge}</span>
+        ${showChannelBadge && ch ? `<span class="absolute bottom-2 left-2 max-w-[85%] truncate text-[9px] font-mono px-2 py-0.5 rounded-full bg-black/80 accent-text border border-white/15">#${escapeHtml(ch.name)}</span>` : ""}
       </button>
       <div class="p-3 space-y-2 flex-1 flex flex-col justify-between">
         <div class="min-w-0">
@@ -677,10 +675,56 @@ export function renderGalleryGrid(filtered) {
     </article>`;
   }).join("");
 
+  attachSpotlightAndTilt(gallery, true);
   bindEntryCardActions(gallery);
+  observeVisiblePreviewSlots(gallery);
+}
+
+function attachSpotlightAndTilt(container, enableTilt = false) {
+  if (!container) return;
+  container.querySelectorAll("article.glass-card").forEach((card) => {
+    let rect = null;
+    let rafId = 0;
+    let lastX = 0;
+    let lastY = 0;
+
+    card.addEventListener("pointerenter", (e) => {
+      if (e.pointerType !== "mouse") return;
+      rect = card.getBoundingClientRect();
+    }, { passive: true });
+
+    card.addEventListener("pointermove", (e) => {
+      if (e.pointerType !== "mouse") return;
+      if (!rect) rect = card.getBoundingClientRect();
+      lastX = e.clientX - rect.left;
+      lastY = e.clientY - rect.top;
+      if (rafId) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        card.style.setProperty("--mx", `${lastX.toFixed(1)}px`);
+        card.style.setProperty("--my", `${lastY.toFixed(1)}px`);
+        if (enableTilt && rect && rect.width > 0 && rect.height > 0) {
+          const nx = (lastX / rect.width) - 0.5;
+          const ny = (lastY / rect.height) - 0.5;
+          card.style.setProperty("--rx", `${(-ny * 5).toFixed(2)}deg`);
+          card.style.setProperty("--ry", `${(nx * 5).toFixed(2)}deg`);
+        }
+      });
+    }, { passive: true });
+
+    card.addEventListener("pointerleave", () => {
+      rect = null;
+      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+      if (enableTilt) {
+        card.style.setProperty("--rx", "0deg");
+        card.style.setProperty("--ry", "0deg");
+      }
+    }, { passive: true });
+  });
 }
 
 export function renderEntries(animateCards = true) {
+  stopPreviewHydration();
   revokeAllInlineAudioUrls();
   const grid = document.getElementById("entries-grid");
   const chatWrap = document.getElementById("chat-stream-wrap");
@@ -751,6 +795,7 @@ export function renderEntries(animateCards = true) {
       renderAttachmentRowHtml,
       bindEntryCardActions
     });
+    observeVisiblePreviewSlots(document.getElementById("chat-stream"));
     refreshVisibleTotpWidgets();
     return;
   }
@@ -762,7 +807,9 @@ export function renderEntries(animateCards = true) {
   grid.innerHTML = sortedCards.map((entry, cardIdx) => {
     const ch = resolveChannelForEntry(entry);
     const fieldsHtml = renderFieldsRowsHtml(entry);
-    const attachmentsHtml = (entry.attachments || []).map((att) => renderAttachmentRowHtml(entry.id, att)).join("");
+    const attList = entry.attachments || [];
+    const attachmentsHtml = attList.map((att) => renderAttachmentRowHtml(entry.id, att)).join("");
+    const attGridCls = attList.length > 1 ? "grid grid-cols-1 sm:grid-cols-2 gap-2.5" : "space-y-2";
     const tags = normalizeEntryTags(entry);
     const tagsHtml = tags.length > 0
       ? `<div class="flex items-center gap-1.5 flex-wrap">${tags.map((t) => renderTagPillHtml(t, { clickable: !isTrash, active: state.activeTagFilter === t.name })).join("")}</div>`
@@ -799,20 +846,13 @@ export function renderEntries(animateCards = true) {
       </div>
       ${tagsHtml}
       ${fieldsHtml ? `<div class="space-y-2">${fieldsHtml}</div>` : ""}
-      ${attachmentsHtml ? `<div class="space-y-2 ${fieldsHtml ? "pt-2 border-t border-white/[0.06]" : ""}"><div class="text-[10px] uppercase tracking-wider text-zinc-500 font-medium">Anhänge</div>${attachmentsHtml}</div>` : ""}
+      ${attachmentsHtml ? `<div class="space-y-2 ${fieldsHtml ? "pt-2 border-t border-white/[0.06]" : ""}"><div class="text-[10px] uppercase tracking-wider text-zinc-500 font-medium">Anhänge (${attList.length})</div><div class="${attGridCls}">${attachmentsHtml}</div></div>` : ""}
       ${noteHtml}
     </article>`;
   }).join("");
 
-  grid.querySelectorAll("article.glass-card").forEach((card) => {
-    card.addEventListener("pointermove", (e) => {
-      if (e.pointerType !== "mouse") return;
-      const rect = card.getBoundingClientRect();
-      card.style.setProperty("--mx", `${e.clientX - rect.left}px`);
-      card.style.setProperty("--my", `${e.clientY - rect.top}px`);
-    });
-  });
-
+  attachSpotlightAndTilt(grid, false);
   bindEntryCardActions(grid);
+  observeVisiblePreviewSlots(grid);
   refreshVisibleTotpWidgets();
 }

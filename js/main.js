@@ -23,6 +23,7 @@ import {
   fetchVaultBlob,
   pushVaultBlob,
   flushPendingSync,
+  cancelScheduledPersist,
   detachRealtimeSync,
   attachRealtimeSync,
   hydrateUnlockedVault
@@ -42,6 +43,7 @@ import {
   closeConfirmModal,
   addFilesToDraft,
   openEntryModal,
+  openEntryModalWithTemplate,
   closeEntryModal,
   openSettingsModal,
   closeSettingsModal,
@@ -52,7 +54,9 @@ import {
   closeSecurityAuditModal,
   closeRecoveryKitModal,
   closeQrModal,
+  openPdfBuilderModal,
   closePdfBuilderModal,
+  openVoiceRecorderModal,
   closeVoiceRecorderModal,
   stopActiveVoiceRecording,
   closeStorageManagerModal,
@@ -60,6 +64,7 @@ import {
   updateArchitectureSettingsUI,
   initModals
 } from "./ui/modals.js";
+import { stopPreviewHydration } from "./ui/previews.js";
 import {
   revokeViewerObjectUrl,
   closeFileViewer,
@@ -68,6 +73,7 @@ import {
 import {
   selectChannel,
   renderCategories,
+  resetChannelRenderCache,
   openMobileDrawer,
   closeMobileDrawer,
   closeChannelModal,
@@ -292,13 +298,18 @@ function clearVaultMemory(clearDrive = false) {
   const hadActiveClipboard = Boolean(state.clipboardClearAt > 0);
   stopTotpRefreshLoop();
   stopClipboardTimer();
+  cancelScheduledPersist();
+  resetChannelRenderCache();
   if (hadActiveClipboard) clearClipboardNow(true);
+  stopPreviewHydration();
   stopActiveVoiceRecording();
   closePdfBuilderModal();
   closeQrModal();
   closeStorageManagerModal();
   revokeAllInlineAudioUrls();
+  state.previewCache?.clear();
   setStealthBlur(false, true);
+  document.getElementById("quick-create-menu")?.classList.add("hidden");
 
   state.isUnlocked = false;
   state.masterKey = null;
@@ -551,7 +562,10 @@ configureFirebaseCallbacks({
 });
 
 configureDriveCallbacks({
-  onToast: (msg, type) => showToast(msg, type)
+  onToast: (msg, type) => showToast(msg, type),
+  onDriveConnected: () => {
+    if (state.isUnlocked) renderEntries(false);
+  }
 });
 
 initModals({
@@ -746,7 +760,92 @@ document.getElementById("stealth-toggle-btn")?.addEventListener("click", () => {
   if (state.isUnlocked) setStealthBlur(!state.stealthBlur);
 });
 
-document.getElementById("new-entry-btn-desktop")?.addEventListener("click", () => openEntryModal(null));
+// Luminous Split-Pill Quick-Create Menu (+ Neuer Eintrag | ▾)
+const qcMenu = document.getElementById("quick-create-menu");
+const qcToggle = document.getElementById("quick-create-toggle-btn");
+function closeQuickCreateMenu() {
+  qcMenu?.classList.add("hidden");
+  qcToggle?.setAttribute("aria-expanded", "false");
+}
+qcToggle?.addEventListener("click", (e) => {
+  e.stopPropagation();
+  const willOpen = qcMenu?.classList.contains("hidden");
+  qcMenu?.classList.toggle("hidden", !willOpen);
+  qcToggle.setAttribute("aria-expanded", willOpen ? "true" : "false");
+});
+document.addEventListener("click", (e) => {
+  if (!qcMenu || qcMenu.classList.contains("hidden")) return;
+  if (!e.target.closest("#quick-create-menu, #quick-create-toggle-btn")) {
+    closeQuickCreateMenu();
+  }
+});
+qcMenu?.querySelectorAll("button[data-qc]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const mode = btn.dataset.qc;
+    closeQuickCreateMenu();
+    if (mode === "entry") {
+      openEntryModal(null);
+    } else if (mode === "pdf") {
+      openPdfBuilderModal((pdfFile) => openEntryModal(null, [pdfFile]));
+    } else if (mode === "voice") {
+      openVoiceRecorderModal((audioFile) => openEntryModal(null, [audioFile]));
+    }
+  });
+});
+qcMenu?.querySelectorAll("button[data-qc-tpl]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const tpl = btn.dataset.qcTpl;
+    closeQuickCreateMenu();
+    openEntryModalWithTemplate(tpl);
+  });
+});
+
+// Interaktiver 3D-Tilt & Laser-Border-Spotlight (rAF-gedrosselt + gecachte Bounding-Box -> 0 Layout-Reflows!)
+(function initInteractiveTiltSurfaces() {
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  document.querySelectorAll("#auth-card, #lock-card, #overview-cards .tilt-card").forEach((card) => {
+    let rect = null;
+    let rafId = 0;
+    let lastX = 0;
+    let lastY = 0;
+    const maxDeg = card.id === "auth-card" || card.id === "lock-card" ? 4 : 4.8;
+
+    card.addEventListener("pointerenter", (e) => {
+      if (e.pointerType !== "mouse") return;
+      rect = card.getBoundingClientRect();
+    }, { passive: true });
+
+    card.addEventListener("pointermove", (e) => {
+      if (e.pointerType !== "mouse") return;
+      if (!rect) rect = card.getBoundingClientRect();
+      lastX = e.clientX - rect.left;
+      lastY = e.clientY - rect.top;
+      if (rafId) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        if (!rect || !rect.width || !rect.height) return;
+        card.style.setProperty("--mx", `${lastX.toFixed(1)}px`);
+        card.style.setProperty("--my", `${lastY.toFixed(1)}px`);
+        const nx = (lastX / rect.width) - 0.5;
+        const ny = (lastY / rect.height) - 0.5;
+        card.style.setProperty("--rx", `${(-ny * maxDeg).toFixed(2)}deg`);
+        card.style.setProperty("--ry", `${(nx * maxDeg).toFixed(2)}deg`);
+      });
+    }, { passive: true });
+
+    card.addEventListener("pointerleave", () => {
+      rect = null;
+      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+      card.style.setProperty("--rx", "0deg");
+      card.style.setProperty("--ry", "0deg");
+    }, { passive: true });
+  });
+})();
+
+document.getElementById("new-entry-btn-desktop")?.addEventListener("click", () => {
+  closeQuickCreateMenu();
+  openEntryModal(null);
+});
 document.getElementById("new-entry-btn-mobile")?.addEventListener("click", () => openEntryModal(null));
 document.getElementById("empty-add-btn")?.addEventListener("click", () => openEntryModal(null));
 document.getElementById("empty-reset-btn")?.addEventListener("click", () => {
@@ -780,9 +879,14 @@ document.getElementById("mob-nav-vault")?.addEventListener("click", () => {
 document.getElementById("lock-now-btn")?.addEventListener("click", () => lockVault("Tresor gesperrt"));
 document.getElementById("sidebar-lock-btn")?.addEventListener("click", () => lockVault("Tresor gesperrt"));
 
+let searchDebounceTimer = null;
 document.getElementById("search-input")?.addEventListener("input", (e) => {
   state.searchQuery = e.target.value;
-  renderEntries();
+  if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
+  searchDebounceTimer = setTimeout(() => {
+    searchDebounceTimer = null;
+    renderEntries(false);
+  }, 110);
 });
 
 document.addEventListener("keydown", (e) => {
@@ -805,6 +909,7 @@ document.addEventListener("keydown", (e) => {
   }
 
   if (e.key !== "Escape") return;
+  closeQuickCreateMenu();
   if (!document.getElementById("confirm-modal").classList.contains("hidden")) {
     closeConfirmModal(false);
   } else if (!document.getElementById("qr-modal").classList.contains("hidden")) {

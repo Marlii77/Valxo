@@ -331,7 +331,7 @@ export function updateSyncIndicator(mode, detailText = "") {
   const sTime = document.getElementById("settings-sync-time");
 
   const map = {
-    online: { dot: "bg-emerald-300", label: "Synchronisiert", state: "Online · Synchronisiert" },
+    online: { dot: "bg-emerald-300 text-emerald-300 anim-radar-dot", label: "Synchronisiert", state: "Online · Synchronisiert" },
     syncing: { dot: "bg-sky-400 animate-pulse", label: "Synchronisiere...", state: "Synchronisiere..." },
     pending: { dot: "bg-amber-400", label: "Offline gespeichert", state: "Wartet auf Verbindung" },
     offline: { dot: "bg-amber-400", label: "Offline-Modus", state: "Offline (Cache)" },
@@ -435,18 +435,19 @@ export function buildCurrentMainPayload() {
   };
 }
 
-export async function pushVaultBlob(blob) {
+export function pushVaultBlob(blob, { backgroundCloud = false } = {}) {
   const uid = state.user?.uid;
   if (!uid) throw new Error("Nicht angemeldet.");
-  const sizeBytes = enc.encode(JSON.stringify(blob)).length;
+  const serialized = JSON.stringify(blob);
+  const sizeBytes = enc.encode(serialized).length;
   if (sizeBytes > MAX_FIRESTORE_DOC_BYTES) {
     throw new Error(`Tresor-Größe (${formatBytes(sizeBytes)}) überschreitet das Firestore-Limit von 1 MB. Aktiviere in den Einstellungen „Multi-Channel v2“ oder speichere große Dateien auf Drive.`);
   }
 
-  saveLocalCache(uid, blob);
+  safeStorageSet(getCacheKey(uid), serialized);
   state.remoteBlob = blob;
 
-  return enqueueWrite(async () => {
+  const cloudPromise = enqueueWrite(async () => {
     updateSyncIndicator("syncing");
     try {
       await withTimeout(setDoc(getVaultDocRef(uid), blob), 10000, "Speichern in Firebase dauert zu lange.");
@@ -463,9 +464,11 @@ export async function pushVaultBlob(blob) {
       return false;
     }
   });
+
+  return backgroundCloud ? Promise.resolve(true) : cloudPromise;
 }
 
-async function persistVaultV2() {
+async function persistVaultV2({ backgroundCloud = false } = {}) {
   const uid = state.user?.uid;
   if (!uid) throw new Error("Nicht angemeldet.");
 
@@ -499,14 +502,14 @@ async function persistVaultV2() {
       count: item.count,
       updatedAt: item.encDoc.updatedAt
     };
-    await saveChannelCache(uid, item.chId, item.encDoc);
+    saveChannelCache(uid, item.chId, item.encDoc).catch(() => {});
   }
   for (const rmId of removedChannelIds) {
     delete state.channelRevs[rmId];
     delete state.channelBlobs[rmId];
     delete state.channelSignatures[rmId];
     state.pendingChannelIds.delete(rmId);
-    await removeChannelCache(uid, rmId);
+    removeChannelCache(uid, rmId).catch(() => {});
   }
 
   // 3. Root-Manifest (klein, < 50 KB) verschlüsseln
@@ -515,15 +518,16 @@ async function persistVaultV2() {
     state.masterKey,
     state.remoteBlob
   );
-  const manifestBytes = enc.encode(JSON.stringify(manifestBlob)).length;
+  const manifestSerialized = JSON.stringify(manifestBlob);
+  const manifestBytes = enc.encode(manifestSerialized).length;
   if (manifestBytes > MAX_FIRESTORE_DOC_BYTES) {
     throw new Error(`Root-Manifest (${formatBytes(manifestBytes)}) ist unerwartet groß.`);
   }
-  saveLocalCache(uid, manifestBlob);
+  safeStorageSet(getCacheKey(uid), manifestSerialized);
   state.remoteBlob = manifestBlob;
 
   // 4. Write-Ahead in Firestore: Erst geänderte Channel-Docs, dann Root-Manifest
-  return enqueueWrite(async () => {
+  const cloudPromise = enqueueWrite(async () => {
     updateSyncIndicator("syncing");
     let anyFailed = false;
 
@@ -567,19 +571,40 @@ async function persistVaultV2() {
       return false;
     }
   });
+
+  return backgroundCloud ? true : cloudPromise;
 }
 
-export async function persistVault() {
+export async function persistVault(options = {}) {
   if (!state.masterKey || !state.remoteBlob?.salt) throw new Error("Tresor ist gesperrt.");
   if (state.vaultSchemaVersion === 2) {
-    return persistVaultV2();
+    return persistVaultV2(options);
   }
   const blob = await encryptVaultEnvelope(
     buildCurrentMainPayload(),
     state.masterKey,
     state.remoteBlob
   );
-  return pushVaultBlob(blob);
+  return pushVaultBlob(blob, options);
+}
+
+let settingsPersistTimer = null;
+export function cancelScheduledPersist() {
+  if (settingsPersistTimer) {
+    clearTimeout(settingsPersistTimer);
+    settingsPersistTimer = null;
+  }
+}
+
+export function scheduleSettingsPersist(delayMs = 420) {
+  cancelScheduledPersist();
+  settingsPersistTimer = setTimeout(() => {
+    settingsPersistTimer = null;
+    if (!state.isUnlocked || !state.masterKey) return;
+    persistVault({ backgroundCloud: true }).catch((err) => {
+      callbacks.onToast(err?.message || "Einstellung konnte nicht gespeichert werden", "error");
+    });
+  }, delayMs);
 }
 
 export async function flushPendingSync() {

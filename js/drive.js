@@ -28,7 +28,8 @@ import {
 } from "./state.js";
 
 const callbacks = {
-  onToast: () => {}
+  onToast: () => {},
+  onDriveConnected: () => {}
 };
 
 export function configureDriveCallbacks(hooks = {}) {
@@ -204,10 +205,14 @@ export async function connectGoogleDrive() {
           updateDriveStatusUI();
           callbacks.onToast("Google Drive verbunden");
           await fetchDriveQuota();
+          callbacks.onDriveConnected();
           resolve(resp.access_token);
         },
         error_callback: (err) => {
-          const msg = err?.type === "popup_closed" ? "Verbindung abgebrochen" : "Google-Popup konnte nicht geöffnet werden.";
+          const isLocal = location.hostname === "127.0.0.1" || location.hostname === "localhost";
+          const msg = err?.type === "popup_closed"
+            ? (isLocal ? `Drive-Login abgebrochen (Hinweis: ${location.origin} ggf. in Google Cloud als Ursprung freigeben oder über GitHub Pages testen)` : "Verbindung abgebrochen")
+            : "Google-Popup konnte nicht geöffnet werden.";
           callbacks.onToast(msg, "warn");
           reject(new Error(msg));
         }
@@ -473,6 +478,31 @@ export async function uploadEncryptedFileToDrive(file, category, cryptoKey, sign
     chunkCount,
     uploadedAt: Date.now()
   };
+}
+
+export async function fetchDriveFullBytes(driveFileId, signal) {
+  let attempt = 0;
+  while (true) {
+    if (signal?.aborted) throw new DOMException("Abgebrochen", "AbortError");
+    try {
+      const res = await driveApiFetch(
+        `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(driveFileId)}?alt=media`,
+        { signal }
+      );
+      if (res.status === 404) throw new Error("Datei wurde in Google Drive nicht mehr gefunden.");
+      if (res.ok) {
+        return new Uint8Array(await res.arrayBuffer());
+      }
+      throw new Error(`Download fehlgeschlagen (HTTP ${res.status})`);
+    } catch (err) {
+      if (err.name === "AbortError" || err.code === "DRIVE_AUTH_EXPIRED" || err.message.includes("nicht mehr gefunden")) {
+        throw err;
+      }
+      attempt++;
+      if (attempt > 3) throw err;
+      await sleep(600 * Math.pow(2, attempt));
+    }
+  }
 }
 
 export async function fetchDriveRangeBytes(driveFileId, start, end, signal) {

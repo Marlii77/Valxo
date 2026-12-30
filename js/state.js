@@ -72,6 +72,7 @@ export const state = {
   viewerPanX: 0,
   viewerPanY: 0,
   thumbBackfillInFlight: new Set(),
+  previewCache: new Map(),
   inlineAudioUrls: new Map(),
 
   // Google Drive OAuth & Ordner-Cache (nur im Arbeitsspeicher)
@@ -133,6 +134,16 @@ export function getActiveEntries() {
 
 export function getTrashedEntries() {
   return state.entries.filter((e) => isEntryTrashed(e));
+}
+
+export function isDriveAttachment(att) {
+  if (!att) return false;
+  return att.storage === "drive" || att.storage === "gdrive" || Boolean(att.driveFileId);
+}
+
+export function isFirebaseAttachment(att) {
+  if (!att) return false;
+  return !isDriveAttachment(att) && (att.storage === "firebase" || att.storage === "firestore" || Number(att.chunkCount) > 0);
 }
 
 export function getEntryAttachmentBytes(entry) {
@@ -568,55 +579,149 @@ export function renderAttachmentThumbHtml(att) {
   const isVideo = cat === "video";
   const isPdf = cat === "pdf";
   const isAudio = cat === "audio";
+  const cached = state.previewCache?.get(att.id);
+  const thumb = att.thumb || cached?.thumb || null;
 
-  if (att.thumb && typeof att.thumb === "string" && att.thumb.startsWith("data:image/")) {
+  if (thumb && typeof thumb === "string" && thumb.startsWith("data:image/")) {
     return `<div class="thumb-frame">
-      <img src="${att.thumb}" alt="" loading="lazy" decoding="async" />
+      <img src="${thumb}" alt="" loading="lazy" decoding="async" class="${isPdf ? "object-top bg-white" : ""}" />
       ${isVideo ? `<span class="absolute inset-0 bg-black/35 flex items-center justify-center">${ICONS.playTiny}</span>` : ""}
     </div>`;
   }
 
-  const tintClass = isPdf
-    ? "text-rose-300 bg-rose-500/10 border-rose-400/20"
-    : isVideo
-      ? "text-cyan-300 bg-cyan-500/10 border-cyan-400/20"
-      : isAudio
-        ? "text-violet-300 bg-violet-500/12 border-violet-400/25"
-        : "text-emerald-300 bg-emerald-500/10 border-emerald-400/20";
+  const ext = escapeHtml((String(att.name || "").split(".").pop() || "FILE").toUpperCase().slice(0, 4));
+  if (isPdf) {
+    return `<div class="thumb-frame bg-gradient-to-b from-white/95 to-zinc-200/90 border-white/30 flex-col justify-between p-1.5 text-zinc-900">
+      <div class="w-full space-y-0.5"><span class="block h-0.5 w-4/5 bg-rose-500/80 rounded-full"></span><span class="block h-0.5 w-full bg-zinc-400 rounded-full"></span><span class="block h-0.5 w-3/4 bg-zinc-400 rounded-full"></span></div>
+      <span class="text-[7px] font-mono font-bold text-rose-600 leading-none">PDF</span>
+    </div>`;
+  }
 
-  return `<div class="thumb-frame ${tintClass}">${getAttachmentIcon(att.type, att.name)}</div>`;
+  if (isAudio) {
+    return `<div class="thumb-frame bg-gradient-to-br from-violet-500/20 to-cyan-500/10 border-violet-400/25 gap-[2px] px-1">
+      <span class="w-[2px] h-2.5 rounded-full bg-violet-300/80"></span>
+      <span class="w-[2px] h-4 rounded-full bg-emerald-300/90"></span>
+      <span class="w-[2px] h-3 rounded-full bg-violet-300/90"></span>
+      <span class="w-[2px] h-5 rounded-full bg-cyan-300/90"></span>
+      <span class="w-[2px] h-2.5 rounded-full bg-violet-300/80"></span>
+    </div>`;
+  }
+
+  const tintClass = isVideo
+    ? "text-cyan-300 bg-cyan-500/10 border-cyan-400/20"
+    : "text-emerald-300 bg-emerald-500/10 border-emerald-400/20";
+
+  return `<div class="thumb-frame flex-col gap-0.5 ${tintClass}">
+    ${getAttachmentIcon(att.type, att.name)}
+    <span class="text-[7px] font-mono opacity-80 leading-none">${ext}</span>
+  </div>`;
 }
 
-export function drawCroppedThumb(source, srcW, srcH, size = 96) {
+export function renderRichAttachmentPreviewHtml(att, entryId, { canHydrate = false, aspectClass = "aspect-[16/10]" } = {}) {
+  const cat = getAttachmentMediaCategory(att);
+  const isVideo = cat === "video";
+  const isPdf = cat === "pdf";
+  const isAudio = cat === "audio";
+  const cached = state.previewCache?.get(att.id);
+  const thumb = att.thumb || cached?.thumb || null;
+  const waveform = att.waveform || cached?.waveform || null;
+  const textPreview = att.textPreview || cached?.textPreview || null;
+  const ext = escapeHtml((String(att.name || "").split(".").pop() || "DATEI").toUpperCase().slice(0, 5));
+
+  const hydrateAttr = !thumb && !waveform && !textPreview && canHydrate ? 'data-preview-hydrate="1"' : 'data-preview-hydrate="0"';
+  const loadingCls = !thumb && !waveform && !textPreview && canHydrate ? "att-preview-loading" : "";
+
+  let innerHtml = "";
+  if (thumb && typeof thumb === "string" && thumb.startsWith("data:image/")) {
+    const fitCls = isPdf ? "object-cover object-top bg-white" : "object-cover";
+    innerHtml = `<img src="${thumb}" alt="" loading="lazy" decoding="async" class="att-preview-visual w-full h-full ${fitCls} group-hover/att:scale-[1.04] transition-transform duration-300" />
+      ${isVideo ? `<span class="absolute inset-0 bg-black/25 flex items-center justify-center"><span class="w-9 h-9 rounded-full bg-black/70 border border-white/25 flex items-center justify-center shadow-lg">${ICONS.playTiny}</span></span>` : ""}
+      ${isPdf ? `<span class="absolute bottom-1.5 right-1.5 text-[9px] font-mono font-semibold px-1.5 py-0.5 rounded-md bg-rose-500/85 text-white shadow">PDF</span>` : ""}`;
+  } else if (Array.isArray(waveform) && waveform.length > 0) {
+    innerHtml = `<div class="att-preview-visual att-waveform w-full h-full flex items-center justify-center gap-[3px] px-3 py-2 bg-gradient-to-br from-violet-500/12 via-black/35 to-cyan-500/10">
+      ${waveform.map((h) => `<span class="w-[3px] rounded-full bg-gradient-to-t from-violet-400/75 to-emerald-300/90" style="height:${Math.max(16, Math.min(92, h))}%"></span>`).join("")}
+    </div>`;
+  } else if (textPreview) {
+    innerHtml = `<div class="att-preview-visual att-text-snippet w-full h-full p-2.5 bg-[#0c1015] text-[9px] leading-relaxed font-mono text-zinc-300/90 overflow-hidden whitespace-pre-wrap break-words text-left">${escapeHtml(textPreview)}</div>`;
+  } else if (isPdf) {
+    innerHtml = `<div class="att-preview-visual w-full h-full p-3 flex items-center justify-center bg-gradient-to-br from-rose-500/10 via-[#10141a] to-[#0a0d12]">
+      <div class="w-[56%] max-w-[88px] aspect-[3/4] rounded-lg bg-gradient-to-b from-zinc-100 to-zinc-200 shadow-xl p-2 flex flex-col justify-between text-left border border-white/30">
+        <div class="space-y-1">
+          <div class="h-1.5 w-3/4 rounded-full bg-rose-500/85"></div>
+          <div class="h-1 w-full rounded-full bg-zinc-400/80"></div>
+          <div class="h-1 w-5/6 rounded-full bg-zinc-400/70"></div>
+          <div class="h-1 w-full rounded-full bg-zinc-300"></div>
+          <div class="h-1 w-2/3 rounded-full bg-zinc-300"></div>
+        </div>
+        <div class="flex items-center justify-between pt-1 border-t border-zinc-300">
+          <span class="text-[7px] font-mono font-bold text-rose-600">PDF</span>
+          <span class="w-2.5 h-1 rounded-full bg-zinc-400"></span>
+        </div>
+      </div>
+    </div>`;
+  } else if (isAudio) {
+    const bars = [24, 48, 34, 72, 90, 56, 40, 82, 66, 30, 52, 78, 44, 60, 28, 46];
+    innerHtml = `<div class="att-preview-visual att-waveform w-full h-full flex items-center justify-center gap-[3px] px-4 bg-gradient-to-br from-violet-500/14 via-[#10131a] to-cyan-500/10">
+      ${bars.map((h) => `<span class="w-[3px] rounded-full bg-gradient-to-t from-violet-400/70 to-emerald-300/85 opacity-80" style="height:${h}%"></span>`).join("")}
+    </div>`;
+  } else if (isVideo) {
+    innerHtml = `<div class="att-preview-visual w-full h-full flex flex-col items-center justify-center gap-1.5 bg-gradient-to-br from-cyan-500/12 via-[#0f141b] to-[#090c10] relative">
+      <span class="w-10 h-10 rounded-full bg-white/10 border border-white/20 backdrop-blur-md flex items-center justify-center shadow-lg">${ICONS.playTiny}</span>
+      <span class="text-[9px] font-mono text-cyan-200/80 uppercase tracking-wider">${ext} · Video</span>
+    </div>`;
+  } else {
+    innerHtml = `<div class="att-preview-visual w-full h-full p-3 flex items-center justify-center bg-gradient-to-br from-white/[0.04] via-[#10141a] to-[#0a0d11]">
+      <div class="w-[62%] max-w-[106px] rounded-lg bg-[#161b22] border border-white/10 p-2.5 space-y-1.5 shadow-lg text-left">
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-[8px] font-mono font-semibold accent-text">${ext}</span>
+          <span class="w-1.5 h-1.5 rounded-full accent-dot opacity-75"></span>
+        </div>
+        <div class="space-y-1">
+          <div class="h-1 w-full rounded-full bg-white/15"></div>
+          <div class="h-1 w-4/5 rounded-full bg-white/10"></div>
+          <div class="h-1 w-2/3 rounded-full bg-white/10"></div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  return `<div class="relative ${aspectClass} w-full overflow-hidden bg-black/45 ${loadingCls}" data-preview-slot="${escapeHtml(att.id)}" data-preview-entry="${escapeHtml(entryId)}" ${hydrateAttr}>${innerHtml}</div>`;
+}
+
+export function drawCroppedThumb(source, srcW, srcH, dstW = 260, dstH = 176) {
   if (!srcW || !srcH) return null;
   const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
+  canvas.width = dstW;
+  canvas.height = dstH;
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
 
   ctx.fillStyle = "#0e1216";
-  ctx.fillRect(0, 0, size, size);
+  ctx.fillRect(0, 0, dstW, dstH);
 
-  const minSide = Math.min(srcW, srcH);
-  const sx = (srcW - minSide) / 2;
-  const sy = (srcH - minSide) / 2;
-  ctx.drawImage(source, sx, sy, minSide, minSide, 0, 0, size, size);
+  const srcAspect = srcW / srcH;
+  const dstAspect = dstW / dstH;
+  let sx = 0;
+  let sy = 0;
+  let sw = srcW;
+  let sh = srcH;
+  if (srcAspect > dstAspect) {
+    sw = srcH * dstAspect;
+    sx = (srcW - sw) / 2;
+  } else {
+    sh = srcW / dstAspect;
+    sy = (srcH - sh) / 2;
+  }
+  ctx.drawImage(source, sx, sy, sw, sh, 0, 0, dstW, dstH);
 
-  let out = "";
-  try {
-    out = canvas.toDataURL("image/webp", 0.66);
-  } catch {
-    out = "";
+  for (const q of [0.72, 0.56, 0.42]) {
+    let out = "";
+    try { out = canvas.toDataURL("image/webp", q); } catch { out = ""; }
+    if (out.startsWith("data:image/webp") && out.length <= 22000) return out;
+    try { out = canvas.toDataURL("image/jpeg", q); } catch { out = ""; }
+    if (out.startsWith("data:image/jpeg") && out.length <= 22000) return out;
   }
-  if (!out.startsWith("data:image/webp")) {
-    try {
-      out = canvas.toDataURL("image/jpeg", 0.68);
-    } catch {
-      return null;
-    }
-  }
-  return out && out.length <= 14000 ? out : null;
+  return null;
 }
 
 export async function generateThumbnailDataUrl(fileOrBlob, mimeInput = "") {
@@ -636,7 +741,7 @@ export async function generateThumbnailDataUrl(fileOrBlob, mimeInput = "") {
         4000,
         "Bild-Timeout"
       );
-      return drawCroppedThumb(img, img.naturalWidth || img.width, img.naturalHeight || img.height, 96);
+      return drawCroppedThumb(img, img.naturalWidth || img.width, img.naturalHeight || img.height, 260, 176);
     }
 
     if (mime.startsWith("video/")) {
@@ -672,7 +777,7 @@ export async function generateThumbnailDataUrl(fileOrBlob, mimeInput = "") {
         ).catch(() => {});
       }
 
-      return drawCroppedThumb(video, video.videoWidth, video.videoHeight, 96);
+      return drawCroppedThumb(video, video.videoWidth, video.videoHeight, 260, 176);
     }
   } catch {
     return null;

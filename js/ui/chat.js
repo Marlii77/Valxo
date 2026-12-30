@@ -11,6 +11,8 @@ import {
 } from "../config.js";
 import {
   state,
+  isDriveAttachment,
+  isFirebaseAttachment,
   getActiveChannel,
   resolveChannelForEntry,
   getDriveFolderForChannel,
@@ -40,7 +42,7 @@ import {
   deleteDriveFile,
   uploadEncryptedFileToDrive
 } from "../drive.js";
-import { processImageFile } from "../media.js";
+import { processImageFile, generateRichAttachmentPreview } from "../media.js";
 import {
   showToast,
   openPwGenModal,
@@ -191,7 +193,9 @@ export async function addFilesToChatDraft(fileList, { overrideCompression = null
       type: mime,
       size: file.size,
       target: file.size > MAX_FIREBASE_FILE_SIZE ? "drive" : (isDriveConnected() ? "drive" : "firebase"),
-      thumb: null
+      thumb: null,
+      waveform: null,
+      textPreview: null
     };
     state.chatDraftAttachments.push(item);
     if (mime.startsWith("image/") || mime.startsWith("video/")) {
@@ -200,6 +204,17 @@ export async function addFilesToChatDraft(fileList, { overrideCompression = null
         const found = state.chatDraftAttachments.find((a) => a.id === item.id);
         if (found) {
           found.thumb = thumb;
+          renderChatDraftAttachments();
+        }
+      });
+    } else {
+      generateRichAttachmentPreview(file, mime, file.name).then((rich) => {
+        if (!rich) return;
+        const found = state.chatDraftAttachments.find((a) => a.id === item.id);
+        if (found) {
+          if (rich.thumb) found.thumb = rich.thumb;
+          if (rich.waveform) found.waveform = rich.waveform;
+          if (rich.textPreview) found.textPreview = rich.textPreview;
           renderChatDraftAttachments();
         }
       });
@@ -286,13 +301,22 @@ export async function sendChatMessage() {
         : await uploadEncryptedFileToFirestore(item.file, state.masterKey, state.user.uid, signal, onProgress);
 
       let thumbData = item.thumb;
+      let waveformData = item.waveform || null;
+      let textPrevData = item.textPreview || null;
       if (!thumbData && (item.type.startsWith("image/") || item.type.startsWith("video/"))) {
         thumbData = await generateThumbnailDataUrl(item.file, item.type);
+      } else if (!thumbData && !waveformData && !textPrevData) {
+        const rich = await generateRichAttachmentPreview(item.file, item.type, item.name);
+        if (rich?.thumb) thumbData = rich.thumb;
+        if (rich?.waveform) waveformData = rich.waveform;
+        if (rich?.textPreview) textPrevData = rich.textPreview;
       }
       const thumbScopeChId = state.vaultSchemaVersion === 2 ? targetChannel.id : null;
       if (thumbData && (getTotalInlineThumbBytes(thumbScopeChId) + thumbData.length) < MAX_TOTAL_INLINE_THUMB_BYTES) {
         meta.thumb = thumbData;
       }
+      if (waveformData) meta.waveform = waveformData;
+      if (textPrevData) meta.textPreview = textPrevData;
       uploaded.push(meta);
     }
 
@@ -321,7 +345,7 @@ export async function sendChatMessage() {
     }
 
     state.entries.unshift(newEntry);
-    await persistVault();
+    await persistVault({ backgroundCloud: true });
 
     textEl.value = "";
     textEl.style.height = "auto";
@@ -331,13 +355,13 @@ export async function sendChatMessage() {
     state.chatDraftAttachments = [];
     renderChatDraftAttachments();
     if (state.chatSecretOpen) toggleChatSecretBox(false);
-    if (uploaded.some((a) => a.storage === "drive")) fetchDriveQuota();
+    if (uploaded.some((a) => isDriveAttachment(a))) fetchDriveQuota();
 
-    hooks.renderEntries(true);
+    hooks.renderEntries(false);
   } catch (err) {
     for (const up of uploaded) {
-      if (up.storage === "drive" && up.driveFileId) await deleteDriveFile(up.driveFileId);
-      else if (up.storage === "firebase") await deleteEncryptedFileChunks(up, state.user.uid);
+      if (isDriveAttachment(up) && up.driveFileId) await deleteDriveFile(up.driveFileId);
+      else if (isFirebaseAttachment(up)) await deleteEncryptedFileChunks(up, state.user.uid);
     }
     if (err?.name === "AbortError") showToast("Senden abgebrochen", "warn");
     else showToast(err?.message || "Nachricht konnte nicht gesendet werden", "error");

@@ -310,16 +310,24 @@ export async function decryptChannelDoc(channelId, docBlob, dataKey) {
 // -------------------------------------------------------------------------
 // VLX2 Blockformat (Google Drive, 8 MiB Blöcke, 36-Byte-Header, AES-GCM AAD)
 // -------------------------------------------------------------------------
-export function buildVlx2Aad(chunkIndex, isLast, fileTag) {
+export function buildVlx2Aad(chunkIndex, isLast, fileTag, legacyLayout = false) {
   const aad = new Uint8Array(9 + fileTag.length);
   aad[0] = 0x56; // V
   aad[1] = 0x4c; // L
   aad[2] = 0x58; // X
   aad[3] = 0x32; // 2
   const view = new DataView(aad.buffer);
-  view.setUint32(4, chunkIndex, false);
-  aad[8] = isLast ? 1 : 0;
-  aad.set(fileTag, 9);
+  if (legacyLayout) {
+    // Legacy-VLX2 (40B Header): ["VLX2"(4)] [fileTag(16)] [chunkIndex(4)] [isFinal(1)]
+    aad.set(fileTag, 4);
+    view.setUint32(20, chunkIndex, false);
+    aad[24] = isLast ? 1 : 0;
+  } else {
+    // Standard-VLX2 (36B Header): ["VLX2"(4)] [chunkIndex(4)] [isLast(1)] [fileTag(16)]
+    view.setUint32(4, chunkIndex, false);
+    aad[8] = isLast ? 1 : 0;
+    aad.set(fileTag, 9);
+  }
   return aad;
 }
 
@@ -348,6 +356,37 @@ export function parseVlx2Header(headerBytes) {
     throw new Error("Dateiformat nicht erkannt (kein VLX2-Header).");
   }
   const view = new DataView(headerBytes.buffer, headerBytes.byteOffset, headerBytes.byteLength);
+
+  // Automatische Erkennung Legacy-VLX2 (40-Byte-Header: Byte 4 = Version 0x02, Bytes 5..7 = 0x00)
+  if (
+    headerBytes.length >= 40 &&
+    headerBytes[4] === 2 &&
+    headerBytes[5] === 0 &&
+    headerBytes[6] === 0 &&
+    headerBytes[7] === 0
+  ) {
+    const legChunkSize = view.getUint32(8, false);
+    const legHi = view.getUint32(12, false);
+    const legLo = view.getUint32(16, false);
+    const legPlainSize = legHi * 0x100000000 + legLo;
+    const legChunkCount = view.getUint32(20, false);
+    const expectedChunks = legPlainSize === 0 ? 0 : Math.ceil(legPlainSize / Math.max(1, legChunkSize));
+    if (
+      legChunkSize >= 64 * 1024 &&
+      legChunkSize <= 64 * 1024 * 1024 &&
+      legChunkCount === expectedChunks
+    ) {
+      return {
+        chunkSize: legChunkSize,
+        chunkCount: legChunkCount,
+        plainSize: legPlainSize,
+        fileTag: headerBytes.slice(24, 40),
+        headerSize: 40,
+        legacyLayout: true
+      };
+    }
+  }
+
   const chunkSize = view.getUint32(4, false);
   const chunkCount = view.getUint32(8, false);
   const hi = view.getUint32(12, false);
@@ -357,7 +396,7 @@ export function parseVlx2Header(headerBytes) {
   if (chunkSize <= 0 || chunkSize > 64 * 1024 * 1024) {
     throw new Error("Ungültige Blockgröße im VLX2-Header.");
   }
-  return { chunkSize, chunkCount, plainSize, fileTag };
+  return { chunkSize, chunkCount, plainSize, fileTag, headerSize: VLX2_HEADER_SIZE, legacyLayout: false };
 }
 
 export async function encryptVlx2Block(cryptoKey, plainBytes, chunkIndex, isLast, fileTag) {
@@ -375,14 +414,14 @@ export async function encryptVlx2Block(cryptoKey, plainBytes, chunkIndex, isLast
   return out;
 }
 
-export async function decryptVlx2Block(cryptoKey, encBytes, chunkIndex, isLast, fileTag) {
+export async function decryptVlx2Block(cryptoKey, encBytes, chunkIndex, isLast, fileTag, legacyLayout = false) {
   ensureWebCryptoAvailable();
   if (encBytes.length < VLX2_BLOCK_OVERHEAD) {
     throw new Error(`Block ${chunkIndex} ist beschädigt oder zu kurz.`);
   }
   const iv = encBytes.subarray(0, 12);
   const cipher = encBytes.subarray(12);
-  const aad = buildVlx2Aad(chunkIndex, isLast, fileTag);
+  const aad = buildVlx2Aad(chunkIndex, isLast, fileTag, legacyLayout);
   const plainBuf = await crypto.subtle.decrypt(
     { name: "AES-GCM", iv, additionalData: aad },
     cryptoKey,

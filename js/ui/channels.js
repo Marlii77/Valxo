@@ -24,6 +24,34 @@ const hooks = {
   openSettingsModal: () => {}
 };
 
+const prefersReducedMotion = () =>
+  typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function animateStatNumber(el, targetVal) {
+  if (!el) return;
+  const target = Math.max(0, Math.round(Number(targetVal) || 0));
+  const current = Math.max(0, parseInt(el.dataset.statVal ?? el.textContent ?? "0", 10) || 0);
+  el.dataset.statVal = String(target);
+  if (current === target || prefersReducedMotion()) {
+    el.textContent = String(target);
+    return;
+  }
+  const start = performance.now();
+  const duration = Math.min(520, 220 + Math.abs(target - current) * 14);
+  const step = (now) => {
+    const t = Math.min(1, (now - start) / duration);
+    const eased = 1 - Math.pow(1 - t, 3);
+    const val = Math.round(current + (target - current) * eased);
+    el.textContent = String(val);
+    if (t < 1 && el.dataset.statVal === String(target)) {
+      requestAnimationFrame(step);
+    } else {
+      el.textContent = String(target);
+    }
+  };
+  requestAnimationFrame(step);
+}
+
 export function updateOverviewStats() {
   const entriesEl = document.getElementById("stat-entries");
   const filesEl = document.getElementById("stat-files");
@@ -41,8 +69,8 @@ export function updateOverviewStats() {
     });
   });
 
-  entriesEl.textContent = String(activeEntries.length);
-  filesEl.textContent = String(totalFiles);
+  animateStatNumber(entriesEl, activeEntries.length);
+  animateStatNumber(filesEl, totalFiles);
   filesSizeEl.textContent = formatBytes(totalFileBytes);
 
   if (expiringBtn) {
@@ -205,6 +233,14 @@ function bindChannelNavEvents(container) {
   });
 }
 
+let lastSidebarNavHtml = "";
+let lastPillsHtml = "";
+
+export function resetChannelRenderCache() {
+  lastSidebarNavHtml = "";
+  lastPillsHtml = "";
+}
+
 export function renderCategories() {
   const isTrash = state.activeChannelId === "trash";
   const activeCh = getActiveChannel();
@@ -244,20 +280,23 @@ export function renderCategories() {
   const sortSel = document.getElementById("sort-select");
   if (sortSel) sortSel.value = state.sortBy;
 
-  // Desktop Sidebar + Mobile Drawer rendern
+  // Desktop Sidebar + Mobile Drawer nur neu rendern, wenn sich das HTML geändert hat!
   const navHtml = buildGroupedChannelsHtml();
-  const sidebar = document.getElementById("sidebar-categories");
-  const drawer = document.getElementById("drawer-channels");
-  if (sidebar) {
-    sidebar.innerHTML = navHtml;
-    bindChannelNavEvents(sidebar);
-  }
-  if (drawer) {
-    drawer.innerHTML = navHtml;
-    bindChannelNavEvents(drawer);
+  if (navHtml !== lastSidebarNavHtml) {
+    lastSidebarNavHtml = navHtml;
+    const sidebar = document.getElementById("sidebar-categories");
+    const drawer = document.getElementById("drawer-channels");
+    if (sidebar) {
+      sidebar.innerHTML = navHtml;
+      bindChannelNavEvents(sidebar);
+    }
+    if (drawer) {
+      drawer.innerHTML = navHtml;
+      bindChannelNavEvents(drawer);
+    }
   }
 
-  // Mobile Quick-Pills (Übersicht + alle Channels + Papierkorb falls gefüllt + "+"-Button)
+  // Mobile Quick-Pills ebenfalls nur bei Änderung neu aufbauen
   const pills = document.getElementById("category-pills");
   if (pills) {
     const trashedCount = getTrashedEntries().length;
@@ -266,7 +305,7 @@ export function renderCategories() {
       ...state.channels.map((ch) => ({ id: ch.id, label: ch.name, isAll: false, isTrash: false })),
       ...(trashedCount > 0 || isTrash ? [{ id: "trash", label: `Papierkorb (${trashedCount})`, isAll: false, isTrash: true }] : [])
     ];
-    pills.innerHTML = pillItems.map((item) => {
+    const pillsHtml = pillItems.map((item) => {
       const active = state.activeChannelId === item.id;
       const cls = item.isTrash
         ? (active ? "bg-rose-500 text-white border-rose-400 font-semibold" : "bg-rose-500/10 text-rose-300 border-rose-500/25")
@@ -274,10 +313,14 @@ export function renderCategories() {
       return `<button type="button" data-channel-id="${escapeHtml(item.id)}" class="shrink-0 flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium border transition-all ${cls}">${item.isAll || item.isTrash ? "" : `<span class="${active ? "opacity-70" : "accent-text opacity-75"} font-mono">#</span>`}<span>${escapeHtml(item.label)}</span></button>`;
     }).join("") + `<button type="button" id="pill-new-channel-btn" class="shrink-0 flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium border border-dashed border-white/20 text-zinc-300 hover:text-white transition-colors">+ Channel</button>`;
 
-    pills.querySelectorAll("button[data-channel-id]").forEach((btn) => {
-      btn.addEventListener("click", () => selectChannel(btn.dataset.channelId));
-    });
-    document.getElementById("pill-new-channel-btn")?.addEventListener("click", () => openChannelModal(null));
+    if (pillsHtml !== lastPillsHtml) {
+      lastPillsHtml = pillsHtml;
+      pills.innerHTML = pillsHtml;
+      pills.querySelectorAll("button[data-channel-id]").forEach((btn) => {
+        btn.addEventListener("click", () => selectChannel(btn.dataset.channelId));
+      });
+      document.getElementById("pill-new-channel-btn")?.addEventListener("click", () => openChannelModal(null));
+    }
   }
 }
 

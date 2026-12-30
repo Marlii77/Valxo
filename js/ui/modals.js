@@ -48,11 +48,14 @@ import {
   processImageFile,
   isAudioRecordingSupported,
   pickSupportedAudioMime,
-  createVoiceRecorder
+  createVoiceRecorder,
+  generateRichAttachmentPreview
 } from "../media.js";
 import {
   state,
   applyTheme,
+  isDriveAttachment,
+  isFirebaseAttachment,
   getActiveEntries,
   getTrashedEntries,
   getChannelById,
@@ -86,6 +89,7 @@ import {
   fetchVaultSnapshot,
   pushVaultBlob,
   persistVault,
+  scheduleSettingsPersist,
   flushPendingSync,
   buildCurrentMainPayload,
   hydrateUnlockedVault,
@@ -949,7 +953,7 @@ function renderStorageManagerBody() {
     const trashed = Boolean(entry.deletedAt);
     for (const att of entry.attachments || []) {
       const sz = Number(att.size) || 0;
-      if (att.storage === "drive") {
+      if (isDriveAttachment(att)) {
         driveCount++;
         driveBytes += sz;
       } else {
@@ -976,7 +980,7 @@ function renderStorageManagerBody() {
     ? topFiles.map(({ entry, att, ch, trashed }) => `<button type="button" data-storage-jump="${escapeHtml(entry.id)}" class="w-full text-left rounded-xl bg-black/35 hover:bg-white/[0.06] border border-white/[0.07] px-3 py-2 flex items-center justify-between gap-2 transition-colors">
         <div class="min-w-0 flex-1">
           <div class="text-xs font-medium text-white truncate">${escapeHtml(att.name)}</div>
-          <div class="text-[10px] font-mono text-zinc-400 truncate mt-0.5">${att.storage === "drive" ? "Drive" : "Firebase"} · #${escapeHtml(ch?.name || "vault")}${trashed ? " · Papierkorb" : ""}</div>
+          <div class="text-[10px] font-mono text-zinc-400 truncate mt-0.5">${isDriveAttachment(att) ? "Drive" : "Firebase"} · #${escapeHtml(ch?.name || "vault")}${trashed ? " · Papierkorb" : ""}</div>
         </div>
         <span class="text-xs font-mono accent-text shrink-0">${formatBytes(att.size)}</span>
       </button>`).join("")
@@ -1230,7 +1234,8 @@ function applyEntryTemplate(templateId) {
 
 function renderEntryTemplatesBar() {
   const bar = document.getElementById("entry-templates-bar");
-  if (!bar) return;
+  if (!bar || bar.dataset.built === "1") return;
+  bar.dataset.built = "1";
   bar.innerHTML = ENTRY_TEMPLATES.map((tpl) =>
     `<button type="button" data-template-id="${escapeHtml(tpl.id)}" class="shrink-0 px-3 py-1.5 rounded-full text-[11px] font-medium bg-white/[0.045] hover:bg-white/[0.11] text-zinc-200 border border-white/[0.09] hover:border-white/20 transition-colors">${escapeHtml(tpl.label)}</button>`
   ).join("");
@@ -1240,21 +1245,35 @@ function renderEntryTemplatesBar() {
   });
 }
 
+function updateTagColorPickerSelection() {
+  const wrap = document.getElementById("entry-tag-colors");
+  if (!wrap) return;
+  wrap.querySelectorAll("button[data-tag-color]").forEach((btn) => {
+    const selected = btn.dataset.tagColor === state.draftTagColor;
+    btn.className = `w-5 h-5 rounded-full flex items-center justify-center border transition-transform ${selected ? "border-white scale-110" : "border-white/15 opacity-65 hover:opacity-100"}`;
+  });
+}
+
 function renderTagColorPicker() {
   const wrap = document.getElementById("entry-tag-colors");
   if (!wrap) return;
+  if (wrap.dataset.built === "1") {
+    updateTagColorPickerSelection();
+    return;
+  }
+  wrap.dataset.built = "1";
   wrap.innerHTML = TAG_COLOR_KEYS.map((key) => {
     const meta = TAG_COLORS[key];
-    const selected = state.draftTagColor === key;
-    return `<button type="button" data-tag-color="${key}" title="Farbe: ${meta.label}" aria-label="Tag-Farbe ${meta.label}" class="w-5 h-5 rounded-full flex items-center justify-center border transition-transform ${selected ? "border-white scale-110" : "border-white/15 opacity-65 hover:opacity-100"}"><span class="w-3 h-3 rounded-full ${meta.dot}"></span></button>`;
+    return `<button type="button" data-tag-color="${key}" title="Farbe: ${meta.label}" aria-label="Tag-Farbe ${meta.label}" class="w-5 h-5 rounded-full flex items-center justify-center border transition-transform border-white/15 opacity-65 hover:opacity-100"><span class="w-3 h-3 rounded-full ${meta.dot}"></span></button>`;
   }).join("");
 
   wrap.querySelectorAll("button[data-tag-color]").forEach((btn) => {
     btn.addEventListener("click", () => {
       state.draftTagColor = btn.dataset.tagColor;
-      renderTagColorPicker();
+      updateTagColorPickerSelection();
     });
   });
+  updateTagColorPickerSelection();
 }
 
 function populateTagSuggestions() {
@@ -1494,7 +1513,7 @@ export function renderAttachmentsEditor() {
   container.innerHTML = state.draftAttachments.map((att, idx) => {
     const isNew = Boolean(att.isNew);
     const canChooseTarget = isNew && att.size <= MAX_FIREBASE_FILE_SIZE;
-    const target = isNew ? att.target : att.storage;
+    const target = isNew ? att.target : (isDriveAttachment(att) ? "drive" : "firebase");
 
     const targetHtml = canChooseTarget
       ? `<div class="inline-flex rounded-lg bg-black/40 border border-white/10 p-0.5 shrink-0">
@@ -1541,27 +1560,40 @@ export function renderAttachmentsEditor() {
   });
 }
 
-export function renderPhotoCompressionPicker() {
+function updatePhotoCompressionActive() {
   const wrap = document.getElementById("entry-photo-compression");
   if (!wrap) return;
   const active = state.settings.photoCompression || "original";
-  wrap.innerHTML = PHOTO_COMPRESSION_PRESETS.map((p) => {
-    const isAct = p.id === active;
-    return `<button type="button" data-photo-comp="${p.id}" title="${escapeHtml(p.desc)}" class="flex-1 py-1.5 px-2 rounded-lg text-[10px] font-medium transition-colors truncate ${isAct ? "accent-pill-active" : "text-zinc-400 hover:text-white"}">${escapeHtml(p.label)}</button>`;
-  }).join("");
+  wrap.querySelectorAll("button[data-photo-comp]").forEach((btn) => {
+    const isAct = btn.dataset.photoComp === active;
+    btn.className = `flex-1 py-1.5 px-2 rounded-lg text-[10px] font-medium transition-colors truncate ${isAct ? "accent-pill-active" : "text-zinc-400 hover:text-white"}`;
+  });
+}
+
+export function renderPhotoCompressionPicker() {
+  const wrap = document.getElementById("entry-photo-compression");
+  if (!wrap) return;
+  if (wrap.dataset.built === "1") {
+    updatePhotoCompressionActive();
+    return;
+  }
+  wrap.dataset.built = "1";
+  wrap.innerHTML = PHOTO_COMPRESSION_PRESETS.map((p) =>
+    `<button type="button" data-photo-comp="${p.id}" title="${escapeHtml(p.desc)}" class="flex-1 py-1.5 px-2 rounded-lg text-[10px] font-medium transition-colors truncate text-zinc-400 hover:text-white">${escapeHtml(p.label)}</button>`
+  ).join("");
 
   wrap.querySelectorAll("button[data-photo-comp]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const next = btn.dataset.photoComp || "original";
+      if (state.settings.photoCompression === next) return;
       state.settings.photoCompression = next;
       const settingsSel = document.getElementById("settings-photo-compression");
       if (settingsSel) settingsSel.value = next;
-      renderPhotoCompressionPicker();
-      if (state.isUnlocked) {
-        persistVault().catch(() => {});
-      }
+      updatePhotoCompressionActive();
+      if (state.isUnlocked) scheduleSettingsPersist(400);
     });
   });
+  updatePhotoCompressionActive();
 }
 
 export async function addFilesToDraft(fileList, { overrideCompression = null } = {}) {
@@ -1602,6 +1634,8 @@ export async function addFilesToDraft(fileList, { overrideCompression = null } =
       size: file.size,
       target: defaultTarget,
       thumb: null,
+      waveform: null,
+      textPreview: null,
       isNew: true
     };
     state.draftAttachments.push(draftItem);
@@ -1612,6 +1646,17 @@ export async function addFilesToDraft(fileList, { overrideCompression = null } =
         const found = state.draftAttachments.find((a) => a.id === draftItem.id);
         if (found) {
           found.thumb = thumbUrl;
+          renderAttachmentsEditor();
+        }
+      });
+    } else {
+      generateRichAttachmentPreview(file, mime, file.name).then((rich) => {
+        if (!rich) return;
+        const found = state.draftAttachments.find((a) => a.id === draftItem.id);
+        if (found) {
+          if (rich.thumb) found.thumb = rich.thumb;
+          if (rich.waveform) found.waveform = rich.waveform;
+          if (rich.textPreview) found.textPreview = rich.textPreview;
           renderAttachmentsEditor();
         }
       });
@@ -1635,6 +1680,11 @@ export function populateEntryChannelSelect(selectedChannelId) {
     ? selectedChannelId
     : (getActiveChannel()?.id || state.channels[0]?.id || "");
   sel.value = targetId;
+}
+
+export function openEntryModalWithTemplate(templateId) {
+  openEntryModal(null);
+  if (templateId) applyEntryTemplate(templateId);
 }
 
 export function openEntryModal(entry = null, prefillFiles = null) {
@@ -1707,37 +1757,49 @@ export function closeEntryModal() {
 // =========================================================================
 // SETTINGS MODAL, THEMES & BIOMETRIE-STATUS (Paket 1.8 & 2.7)
 // =========================================================================
-export function renderThemePicker() {
+function updateThemePickerSelection() {
   const grid = document.getElementById("settings-themes-grid");
   if (!grid) return;
   const activeTheme = state.settings.theme || "mint";
-  grid.innerHTML = THEMES.map((t) => {
-    const active = activeTheme === t.id;
-    return `<button type="button" data-theme-pick="${t.id}" class="theme-swatch-card ${active ? "active" : ""} glass-card rounded-2xl p-3 text-left flex items-center gap-3">
+  grid.querySelectorAll("button[data-theme-pick]").forEach((btn) => {
+    const active = btn.dataset.themePick === activeTheme;
+    btn.classList.toggle("active", active);
+    btn.querySelector("[data-theme-check]")?.classList.toggle("hidden", !active);
+  });
+}
+
+export function renderThemePicker() {
+  const grid = document.getElementById("settings-themes-grid");
+  if (!grid) return;
+  if (grid.dataset.built === "1") {
+    updateThemePickerSelection();
+    return;
+  }
+  grid.dataset.built = "1";
+  grid.innerHTML = THEMES.map((t) =>
+    `<button type="button" data-theme-pick="${t.id}" class="theme-swatch-card glass-card rounded-2xl p-3 text-left flex items-center gap-3">
       <span class="w-8 h-8 rounded-xl shrink-0 border border-white/15 flex items-center justify-center shadow-inner" style="background: radial-gradient(circle at 30% 30%, ${t.primary}, ${t.strong});">
-        ${active ? `<svg class="w-4 h-4 text-[#08110e]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>` : ""}
+        <svg data-theme-check="1" class="hidden w-4 h-4 text-[#08110e]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
       </span>
       <span class="min-w-0">
         <span class="block text-xs font-semibold text-white truncate">${escapeHtml(t.name)}</span>
         <span class="block text-[10px] text-zinc-400 truncate">${escapeHtml(t.desc)}</span>
       </span>
-    </button>`;
-  }).join("");
+    </button>`
+  ).join("");
 
   grid.querySelectorAll("button[data-theme-pick]").forEach((btn) => {
-    btn.addEventListener("click", async () => {
+    btn.addEventListener("click", () => {
       const nextTheme = btn.dataset.themePick;
+      if (state.settings.theme === nextTheme) return;
       state.settings.theme = nextTheme;
       applyTheme(nextTheme);
-      renderThemePicker();
-      try {
-        await persistVault();
-        showToast("Theme gewechselt");
-      } catch (err) {
-        showToast(err?.message || "Theme konnte nicht gespeichert werden", "error");
-      }
+      updateThemePickerSelection();
+      scheduleSettingsPersist(420);
+      showToast("Theme gewechselt");
     });
   });
+  updateThemePickerSelection();
 }
 
 export function updateSecuritySettingsUI() {
@@ -2592,20 +2654,29 @@ export function initModals(callbacks = {}) {
           : await uploadEncryptedFileToFirestore(item.file, state.masterKey, state.user.uid, signal, onProgress);
 
         let thumbData = item.thumb;
+        let waveformData = item.waveform || null;
+        let textPrevData = item.textPreview || null;
         if (!thumbData && (item.type.startsWith("image/") || item.type.startsWith("video/"))) {
           thumbData = await generateThumbnailDataUrl(item.file, item.type);
+        } else if (!thumbData && !waveformData && !textPrevData) {
+          const rich = await generateRichAttachmentPreview(item.file, item.type, item.name);
+          if (rich?.thumb) thumbData = rich.thumb;
+          if (rich?.waveform) waveformData = rich.waveform;
+          if (rich?.textPreview) textPrevData = rich.textPreview;
         }
         const thumbScopeChannelId = state.vaultSchemaVersion === 2 ? targetChannel.id : null;
         if (thumbData && (getTotalInlineThumbBytes(thumbScopeChannelId) + thumbData.length) < MAX_TOTAL_INLINE_THUMB_BYTES) {
           meta.thumb = thumbData;
         }
+        if (waveformData) meta.waveform = waveformData;
+        if (textPrevData) meta.textPreview = textPrevData;
         uploadedThisRun.push(meta);
       }
 
       const oldEntry = state.entries.find((en) => en.id === id);
       if (oldEntry && oldEntry.channelId !== targetChannel.id && isDriveConnected()) {
         for (const att of existingItems) {
-          if (att.storage === "drive" && att.driveFileId) {
+          if (isDriveAttachment(att) && att.driveFileId) {
             const movedFolder = await moveDriveFileToCategory(att.driveFileId, driveFolder);
             if (movedFolder) att.driveFolder = movedFolder;
           }
@@ -2661,24 +2732,31 @@ export function initModals(callbacks = {}) {
       if (existingIndex >= 0) state.entries[existingIndex] = entryObj;
       else state.entries.unshift(entryObj);
 
-      await persistVault();
+      // Sofort lokal verschlüsseln & cachen; Cloud-Sync läuft ohne UI-Freeze im Hintergrund!
+      await persistVault({ backgroundCloud: true });
 
-      const seenRemoved = new Set();
-      for (const rem of state.removedAttachments) {
-        if (!rem?.id || seenRemoved.has(rem.id)) continue;
-        seenRemoved.add(rem.id);
-        if (rem.storage === "drive" && rem.driveFileId) await deleteDriveFile(rem.driveFileId);
-        else if (rem.storage === "firebase") await deleteEncryptedFileChunks(rem, state.user.uid);
+      const removedSnapshot = state.removedAttachments.slice();
+      const uidSnap = state.user.uid;
+      if (removedSnapshot.length > 0) {
+        (async () => {
+          const seenRemoved = new Set();
+          for (const rem of removedSnapshot) {
+            if (!rem?.id || seenRemoved.has(rem.id)) continue;
+            seenRemoved.add(rem.id);
+            if (isDriveAttachment(rem) && rem.driveFileId) await deleteDriveFile(rem.driveFileId);
+            else if (isFirebaseAttachment(rem)) await deleteEncryptedFileChunks(rem, uidSnap);
+          }
+        })().catch(() => {});
       }
 
-      if (uploadedThisRun.some((a) => a.storage === "drive")) fetchDriveQuota();
-      hooks.renderEntries();
+      if (uploadedThisRun.some((a) => isDriveAttachment(a))) fetchDriveQuota();
       closeEntryModal();
+      hooks.renderEntries(false);
       showToast(existingIndex >= 0 ? "Eintrag aktualisiert" : "Eintrag gespeichert");
     } catch (err) {
       for (const up of uploadedThisRun) {
-        if (up.storage === "drive" && up.driveFileId) await deleteDriveFile(up.driveFileId);
-        else if (up.storage === "firebase") await deleteEncryptedFileChunks(up, state.user.uid);
+        if (isDriveAttachment(up) && up.driveFileId) await deleteDriveFile(up.driveFileId);
+        else if (isFirebaseAttachment(up)) await deleteEncryptedFileChunks(up, state.user.uid);
       }
       if (err?.name === "AbortError") {
         showToast("Upload abgebrochen", "warn");
@@ -2713,8 +2791,8 @@ export function initModals(callbacks = {}) {
       for (const att of allAtts) {
         if (!att?.id || seenIds.has(att.id)) continue;
         seenIds.add(att.id);
-        if (att.storage === "drive" && att.driveFileId) await deleteDriveFile(att.driveFileId);
-        else if (att.storage === "firebase") await deleteEncryptedFileChunks(att, state.user.uid);
+        if (isDriveAttachment(att) && att.driveFileId) await deleteDriveFile(att.driveFileId);
+        else if (isFirebaseAttachment(att)) await deleteEncryptedFileChunks(att, state.user.uid);
       }
       state.entries = state.entries.filter((e) => e.id !== id);
       await persistVault();
@@ -2735,10 +2813,10 @@ export function initModals(callbacks = {}) {
     entry.deletedAt = Date.now();
     entry.pinned = false;
     entry.updatedAt = Date.now();
-    await persistVault();
-    hooks.renderEntries();
     closeEntryModal();
+    hooks.renderEntries(false);
     showToast("In Papierkorb verschoben");
+    persistVault({ backgroundCloud: true }).catch((err) => showToast(err?.message || "Sync fehlgeschlagen", "error"));
   });
 
   document.getElementById("close-entry-modal")?.addEventListener("click", closeEntryModal);
@@ -2765,49 +2843,34 @@ export function initModals(callbacks = {}) {
     }
   });
 
-  document.getElementById("autolock-select")?.addEventListener("change", async (e) => {
+  document.getElementById("autolock-select")?.addEventListener("change", (e) => {
     const val = Number(e.target.value);
     state.settings.autoLockMinutes = Number.isFinite(val) ? val : 5;
-    try {
-      await persistVault();
-      hooks.checkAutoLock();
-      showToast("Auto-Lock aktualisiert");
-    } catch (err) {
-      showToast(err?.message || "Einstellung konnte nicht gespeichert werden", "error");
-    }
+    hooks.checkAutoLock();
+    scheduleSettingsPersist(350);
+    showToast("Auto-Lock aktualisiert");
   });
 
-  document.getElementById("expiry-warn-select")?.addEventListener("change", async (e) => {
+  document.getElementById("expiry-warn-select")?.addEventListener("change", (e) => {
     const val = Number(e.target.value);
     state.settings.expiryWarnDays = [30, 60, 90].includes(val) ? val : 60;
-    try {
-      await persistVault();
-      hooks.renderEntries(false);
-      showToast(`Vorwarnzeit auf ${state.settings.expiryWarnDays} Tage gesetzt`);
-    } catch (err) {
-      showToast(err?.message || "Einstellung konnte nicht gespeichert werden", "error");
-    }
+    hooks.renderEntries(false);
+    scheduleSettingsPersist(350);
+    showToast(`Vorwarnzeit auf ${state.settings.expiryWarnDays} Tage gesetzt`);
   });
 
-  document.getElementById("stealth-autoblur-toggle")?.addEventListener("change", async (e) => {
+  document.getElementById("stealth-autoblur-toggle")?.addEventListener("change", (e) => {
     state.settings.stealthAutoBlur = Boolean(e.target.checked);
-    try {
-      await persistVault();
-      showToast(state.settings.stealthAutoBlur ? "Auto-Stealth aktiviert" : "Auto-Stealth deaktiviert");
-    } catch (err) {
-      showToast(err?.message || "Einstellung konnte nicht gespeichert werden", "error");
-    }
+    scheduleSettingsPersist(350);
+    showToast(state.settings.stealthAutoBlur ? "Auto-Stealth aktiviert" : "Auto-Stealth deaktiviert");
   });
 
-  document.getElementById("settings-photo-compression")?.addEventListener("change", async (e) => {
+  document.getElementById("settings-photo-compression")?.addEventListener("change", (e) => {
     const val = e.target.value;
     state.settings.photoCompression = ["original", "optimized", "document"].includes(val) ? val : "original";
-    try {
-      await persistVault();
-      showToast("Foto-Komprimierung aktualisiert");
-    } catch (err) {
-      showToast(err?.message || "Einstellung konnte nicht gespeichert werden", "error");
-    }
+    updatePhotoCompressionActive();
+    scheduleSettingsPersist(350);
+    showToast("Foto-Komprimierung aktualisiert");
   });
 
   document.getElementById("manual-sync-btn")?.addEventListener("click", async () => {

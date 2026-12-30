@@ -15,6 +15,7 @@ import {
 } from "../crypto.js";
 import {
   state,
+  isDriveAttachment,
   getDriveFolderForChannel,
   formatBytes,
   formatEta,
@@ -33,8 +34,10 @@ import {
 import {
   isDriveConnected,
   connectGoogleDrive,
+  fetchDriveFullBytes,
   fetchDriveRangeBytes
 } from "../drive.js";
+import { generateRichAttachmentPreview } from "../media.js";
 import { showToast } from "./modals.js";
 
 const hooks = {
@@ -145,24 +148,45 @@ export function closeFileViewer() {
 }
 
 async function backfillAttachmentThumbnail(att, blob) {
-  if (!att?.id || att.thumb || !state.isUnlocked || state.thumbBackfillInFlight.has(att.id)) return;
+  if (!att?.id || !state.isUnlocked || state.thumbBackfillInFlight.has(att.id)) return;
   const mime = inferMimeType(att.name, att.type).toLowerCase();
-  if (!mime.startsWith("image/") && !mime.startsWith("video/")) return;
+  const isImgOrVid = mime.startsWith("image/") || mime.startsWith("video/");
+  if (att.thumb && isImgOrVid) return;
+  if (att.thumb || att.waveform || att.textPreview) return;
+
   const ownerEntry = state.entries.find((e) => (e.attachments || []).some((a) => a.id === att.id));
   const thumbScopeChId = state.vaultSchemaVersion === 2 ? (ownerEntry?.channelId || null) : null;
-  if (getTotalInlineThumbBytes(thumbScopeChId) >= MAX_TOTAL_INLINE_THUMB_BYTES) return;
 
   state.thumbBackfillInFlight.add(att.id);
   try {
-    const thumb = await generateThumbnailDataUrl(blob, mime);
-    if (!thumb) return;
+    let previewData = null;
+    if (isImgOrVid) {
+      if (getTotalInlineThumbBytes(thumbScopeChId) >= MAX_TOTAL_INLINE_THUMB_BYTES) return;
+      const thumb = await generateThumbnailDataUrl(blob, mime);
+      if (thumb) previewData = { thumb };
+    } else {
+      previewData = await generateRichAttachmentPreview(blob, mime, att.name);
+    }
+    if (!previewData) return;
+
+    state.previewCache.set(att.id, previewData);
 
     let changed = false;
     for (const entry of state.entries) {
       const target = (entry.attachments || []).find((a) => a.id === att.id);
-      if (target && !target.thumb) {
-        target.thumb = thumb;
-        changed = true;
+      if (target) {
+        if (previewData.thumb && !target.thumb && (getTotalInlineThumbBytes(thumbScopeChId) + previewData.thumb.length) < MAX_TOTAL_INLINE_THUMB_BYTES) {
+          target.thumb = previewData.thumb;
+          changed = true;
+        }
+        if (previewData.waveform && !target.waveform) {
+          target.waveform = previewData.waveform;
+          changed = true;
+        }
+        if (previewData.textPreview && !target.textPreview) {
+          target.textPreview = previewData.textPreview;
+          changed = true;
+        }
         break;
       }
     }
@@ -171,18 +195,19 @@ async function backfillAttachmentThumbnail(att, blob) {
       await persistVault();
     }
   } catch {
-    // Stumm ignorieren, Thumbnail ist rein optional
+    // Stumm ignorieren, Vorschau ist rein optional
   } finally {
     state.thumbBackfillInFlight.delete(att.id);
   }
 }
 
-async function loadVlx2DriveBlob(att, signal, writableStream = null, progressPrefix = "Lade & entschlüssle", onProgress = null) {
+async function loadVlx2DriveBlob(att, signal, writableStream = null, progressPrefix = "Lade & entschlüssle", onProgress = null, prefetchedHeader = null) {
   try {
-    const headerBytes = await fetchDriveRangeBytes(att.driveFileId, 0, VLX2_HEADER_SIZE - 1, signal);
-    const { chunkSize, chunkCount, plainSize, fileTag } = parseVlx2Header(headerBytes);
+    // 40 Bytes abfragen, damit sowohl 36B-Standard-VLX2 als auch 40B-Legacy-VLX2 erkannt werden
+    const headerBytes = prefetchedHeader || await fetchDriveRangeBytes(att.driveFileId, 0, Math.max(VLX2_HEADER_SIZE, 40) - 1, signal);
+    const { chunkSize, chunkCount, plainSize, fileTag, headerSize, legacyLayout } = parseVlx2Header(headerBytes);
     const parts = writableStream ? null : [];
-    let offset = VLX2_HEADER_SIZE;
+    let offset = headerSize || VLX2_HEADER_SIZE;
     let loadedPlain = 0;
     const startedAt = Date.now();
 
@@ -194,7 +219,7 @@ async function loadVlx2DriveBlob(att, signal, writableStream = null, progressPre
       const encBlock = await fetchDriveRangeBytes(att.driveFileId, offset, offset + encLen - 1, signal);
       offset += encLen;
 
-      const plainBlock = await decryptVlx2Block(state.masterKey, encBlock, i, isLast, fileTag);
+      const plainBlock = await decryptVlx2Block(state.masterKey, encBlock, i, isLast, fileTag, Boolean(legacyLayout));
       if (writableStream) {
         await writableStream.write(plainBlock);
       } else {
@@ -235,12 +260,17 @@ async function loadVlx2DriveBlob(att, signal, writableStream = null, progressPre
 }
 
 export async function decryptAttachmentToBlob(att, signal, progressPrefix = "Lade & entschlüssle", onProgress = null) {
-  if (att.storage === "drive") {
-    if (att.format === "VLX2") {
-      return loadVlx2DriveBlob(att, signal, null, progressPrefix, onProgress);
+  if (isDriveAttachment(att)) {
+    // Magic-Header prüfen: unterstützt VLX2 (36B + 40B Legacy) & VLX1 nahtlos
+    const headBytes = await fetchDriveRangeBytes(att.driveFileId, 0, 39, signal);
+    const isVlx2Magic = headBytes.length >= 36
+      && headBytes[0] === 0x56 && headBytes[1] === 0x4c
+      && headBytes[2] === 0x58 && headBytes[3] === 0x32;
+    if (isVlx2Magic) {
+      return loadVlx2DriveBlob(att, signal, null, progressPrefix, onProgress, headBytes);
     }
-    // Legacy-VLX1 Fallback
-    const fullBytes = await fetchDriveRangeBytes(att.driveFileId, 0, Math.max(0, (att.encryptedSize || att.size + 100) - 1), signal);
+    // Legacy-VLX1 Fallback (ohne Abhängigkeit von att.encryptedSize)
+    const fullBytes = await fetchDriveFullBytes(att.driveFileId, signal);
     const plainBuf = await decryptVlx1Bytes(state.masterKey, fullBytes);
     return new Blob([plainBuf], { type: inferMimeType(att.name, att.type) });
   }
@@ -351,14 +381,14 @@ async function loadAndRenderAttachment(att, forceRam = false) {
   document.getElementById("viewer-progress-bar").style.width = "0%";
   document.getElementById("viewer-loading-meta").textContent = "";
 
-  if (att.storage === "drive" && !isDriveConnected()) {
+  if (isDriveAttachment(att) && !isDriveConnected()) {
     document.getElementById("viewer-error-text").textContent = "Deine Google-Drive-Sitzung ist abgelaufen oder noch nicht verbunden.";
     document.getElementById("viewer-connect-drive-btn").classList.remove("hidden");
     setViewerState("error");
     return;
   }
 
-  if (!forceRam && att.storage === "drive" && att.size > LARGE_FILE_STREAM_THRESHOLD) {
+  if (!forceRam && isDriveAttachment(att) && att.size > LARGE_FILE_STREAM_THRESHOLD) {
     const hasPicker = typeof window.showSaveFilePicker === "function";
     document.getElementById("viewer-stream-save-btn").classList.toggle("hidden", !hasPicker);
     document.getElementById("viewer-large-desc").textContent = hasPicker
@@ -405,7 +435,7 @@ async function loadAndRenderAttachment(att, forceRam = false) {
 
 function updateViewerHeader(att) {
   document.getElementById("viewer-title").textContent = att.name;
-  const storeLabel = att.storage === "drive" ? "Google Drive" : "Firebase";
+  const storeLabel = isDriveAttachment(att) ? "Google Drive" : "Firebase";
   const fmtLabel = att.format ? ` · ${att.format}` : "";
   document.getElementById("viewer-meta").textContent = `${storeLabel} · ${formatBytes(att.size)}${fmtLabel} · ${inferMimeType(att.name, att.type)}`;
   updateViewerNavUI();
@@ -433,7 +463,7 @@ export async function downloadAttachmentDirect(att, category = "Sonstiges") {
   updateViewerNavUI();
 
   document.getElementById("viewer-title").textContent = att.name;
-  const storeLabel = att.storage === "drive" ? "Google Drive" : "Firebase";
+  const storeLabel = isDriveAttachment(att) ? "Google Drive" : "Firebase";
   const fmtLabel = att.format ? ` · ${att.format}` : "";
   document.getElementById("viewer-meta").textContent = `Direkt-Download · ${storeLabel} · ${formatBytes(att.size)}${fmtLabel}`;
   document.getElementById("viewer-connect-drive-btn").classList.add("hidden");
@@ -441,7 +471,7 @@ export async function downloadAttachmentDirect(att, category = "Sonstiges") {
   document.getElementById("viewer-loading-meta").textContent = "";
   document.getElementById("viewer-modal").classList.remove("hidden");
 
-  if (att.storage === "drive" && !isDriveConnected()) {
+  if (isDriveAttachment(att) && !isDriveConnected()) {
     document.getElementById("viewer-error-text").textContent = "Verbinde Google Drive, um den Direkt-Download sofort zu starten.";
     document.getElementById("viewer-connect-drive-btn").classList.remove("hidden");
     setViewerState("error");
@@ -449,7 +479,7 @@ export async function downloadAttachmentDirect(att, category = "Sonstiges") {
   }
 
   // Große VLX2-Dateien direkt auf die Festplatte streamen (RAM-schonend)
-  if (att.storage === "drive" && att.format === "VLX2" && att.size > LARGE_FILE_STREAM_THRESHOLD) {
+  if (isDriveAttachment(att) && att.format === "VLX2" && att.size > LARGE_FILE_STREAM_THRESHOLD) {
     if (typeof window.showSaveFilePicker === "function") {
       try {
         const fileHandle = await window.showSaveFilePicker({ suggestedName: att.name });

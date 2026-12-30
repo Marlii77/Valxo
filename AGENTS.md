@@ -31,9 +31,10 @@ Valxo/
     ├── ui/
     │   ├── modals.js          # Toasts, Auto-Clipboard-Wipe, Entry-/Settings-/QR-/PDF-/Voice-/Storage-/Migration-Modals
     │   ├── viewer.js          # File-Viewer (VLX2-Streaming, Galerie-Swipe, Image-Zoom, VLX1, CHUNK1)
+    │   ├── previews.js        # Lazy clientseitige Datei-Vorschau-Hydration (Bilder, Videos, PDFs, Audio-Waveform, Text)
     │   ├── channels.js        # Sidebar, Mobile-Drawer, Quick-Pills, Papierkorb, Channel-Modal, View-Switcher
     │   ├── chat.js            # Chat-Stream, Pin-Filter, Composer (Kamera/PDF/Voice/Passwort), Drag&Drop
-    │   └── cards.js           # Karten-Grid, globale Medien-Galerie + Filter, TOTP-Live-Widgets, Inline-Audio, QR
+    │   └── cards.js           # Karten-Grid, visuelle Datei-Vorschau-Kacheln, globale Medien-Galerie, TOTP, Inline-Audio, QR
     └── main.js                # Boot-Watchdog, Auth/Biometrie-Unlock, Auto-Lock, Stealth-Blur & Global Drag&Drop
 ```
 
@@ -44,8 +45,9 @@ Valxo/
 - `webauthn.js` → `crypto.js`, `state.js`
 - `firebase.js`, `drive.js` → `config.js`, `crypto.js`, `state.js` (UI-Rückmeldungen nur über `configure*Callbacks`)
 - `ui/modals.js` → Kernmodule + `totp.js`, `security.js`, `webauthn.js`, `qr.js`, `pdf.js`, `media.js`
-- `ui/viewer.js`, `ui/channels.js`, `ui/chat.js` → Kernmodule + `ui/modals.js` (`chat.js` + `media.js`)
-- `ui/cards.js` → Kernmodule + `totp.js`, `ui/modals.js`, `ui/viewer.js`, `ui/channels.js`, `ui/chat.js`
+- `ui/viewer.js`, `ui/channels.js`, `ui/chat.js` → Kernmodule + `ui/modals.js` (`chat.js` + `media.js`, `viewer.js` + `media.js`)
+- `ui/previews.js` → Kernmodule + `media.js`, `ui/viewer.js`
+- `ui/cards.js` → Kernmodule + `totp.js`, `ui/modals.js`, `ui/viewer.js`, `ui/previews.js`, `ui/channels.js`, `ui/chat.js`
 - `main.js` → verdrahtet alle Module beim Start
 
 ---
