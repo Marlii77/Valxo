@@ -1,6 +1,6 @@
 # AGENTS.md — Valxo Projekt-Dokumentation
 
-Valxo ist eine **Zero-Knowledge PWA** (gehostet über GitHub Pages unter `https://marlii77.github.io/Valxo/`) mit Firebase Auth/Firestore-Sync, Google-Drive-Dateispeicher (bis 100 GB pro Datei im VLX2-Blockformat) und einer Discord-artigen Channel-Oberfläche mit 3 Ansichten (**Chat | Karten | Galerie**).
+Valxo ist eine **Zero-Knowledge PWA** (gehostet über GitHub Pages unter `https://marlii77.github.io/Valxo/`) mit Firebase Auth/Firestore-Sync (Schema v1 Einzeldokument & Schema v2 Pro-Channel-Skalierung), Google-Drive-Dateispeicher (bis 100 GB pro Datei im VLX2-Blockformat) und einer Discord-artigen Channel-Oberfläche mit 3 Ansichten (**Chat | Karten | Galerie**).
 
 ---
 
@@ -12,35 +12,40 @@ Das Projekt verwendet **reine native ES-Module** und Tailwind via CDN, damit Git
 Valxo/
 ├── index.html                 # HTML-Shell, PWA-Meta-Tags, Modals & Entrypoint (./js/main.js)
 ├── manifest.json              # Web App Manifest (standalone Vollbild für iOS/Android)
-├── css/styles.css             # Dark-Carbon & Mint Design-Tokens, Glassmorphism, Animationen
-├── icons/
-│   ├── icon.svg               # Vektor-Logo (Hexagon-Stern)
-│   ├── apple-touch-icon.png   # 180×180 vollflächiges PNG für iOS Homescreen
-│   ├── icon-192.png           # 192×192 PWA-Icon
-│   ├── icon-512.png           # 512×512 PWA-Icon
-│   └── icon-maskable-512.png  # 512×512 Maskable-Icon (80%-Safe-Zone)
+├── firestore.rules            # Referenz-Security-Rules für data/, channels/ und chunks/
+├── ROADMAP.md                 # Abgeschlossene 4-Pakete-Roadmap
+├── css/styles.css             # Dark-Carbon & 4 Themes (Mint/Cyan/Amber/Mono), Stealth, Print-Kit
+├── icons/                     # SVG + 180/192/512/maskable PNG PWA-Icons
 └── js/
-    ├── config.js              # Firebase/Drive-Konfig, Krypto-/Block-Konstanten, DEFAULT_CHANNELS, ICONS
-    ├── crypto.js              # Web Crypto API (PBKDF2, AES-256-GCM, VLX2, Legacy VLX1, CHUNK1)
-    ├── state.js               # Zentraler App-State, localStorage-Safe-Wrapper, Format-/Thumb-Utils
-    ├── firebase.js            # Firebase App/Auth/Firestore, Write-Queue, CHUNK1, Realtime-Sync
-    ├── drive.js               # Google Drive OAuth 2.0 (GSI), Ordner-Cache, VLX2 Upload & Range-Download
+    ├── config.js              # Firebase/Drive-Konfig, Krypto-/Block-Konstanten, Templates, Themes, ICONS
+    ├── crypto.js              # Web Crypto (PBKDF2, AES-256-GCM, v1/v2 DEK, Channel-AAD, VLX2, VLX1, CHUNK1)
+    ├── totp.js                # Offline 2FA-TOTP (Base32, otpauth://, RFC 6238 HMAC-SHA1/256/512)
+    ├── security.js            # Passwort-/PIN-/Passphrase-Generator, Entropie & Offline-Sicherheits-Check
+    ├── webauthn.js            # Optionales Biometrie-Entsperren (Face ID / Windows Hello per WebAuthn-PRF)
+    ├── qr.js                  # Offline QR-Model-2-Encoder (ISO 18004, SVG/PNG, WLAN, SEPA GiroCode)
+    ├── pdf.js                 # Offline Multi-Foto -> PDF 1.4 Generator (/DCTDecode JPEG)
+    ├── media.js               # Foto-Komprimierung, Dokument S/W-Kontrast & MediaRecorder Sprachnotizen
+    ├── state.js               # Zentraler App-State, Storage-Wrapper, Tags, Ablaufdaten, Checklisten, Thumbs
+    ├── firebase.js            # Firebase Auth/Firestore, Schema v1+v2 Dual-Read, Migration, IndexedDB-Cache, CHUNK1
+    ├── drive.js               # Google Drive OAuth 2.0 (GSI), Ordner-Cache, VLX2 Upload/Range-Download, Inventar
     ├── ui/
-    │   ├── modals.js          # Toasts, Clipboard, Confirm-, Entry- & Settings-/Backup-Modal
-    │   ├── viewer.js          # File-Viewer (VLX2-Streaming, showSaveFilePicker >250 MB, VLX1, CHUNK1)
-    │   ├── channels.js        # Sidebar, Mobile-Drawer, Quick-Pills, Channel-Modal, View-Switcher
-    │   ├── chat.js            # Chat-Stream, Pin-Filter, Sticky-Composer, Passwort-Schnellkarte, Drag&Drop
-    │   └── cards.js           # Karten-Grid, Galerie-Grid, gemeinsame Eintrags-Aktionen & renderEntries()
-    └── main.js                # Boot-Watchdog, Auth/Unlock-Flow, Auto-Lock-Timer & Modul-Verdrahtung
+    │   ├── modals.js          # Toasts, Auto-Clipboard-Wipe, Entry-/Settings-/QR-/PDF-/Voice-/Storage-/Migration-Modals
+    │   ├── viewer.js          # File-Viewer (VLX2-Streaming, Galerie-Swipe, Image-Zoom, VLX1, CHUNK1)
+    │   ├── channels.js        # Sidebar, Mobile-Drawer, Quick-Pills, Papierkorb, Channel-Modal, View-Switcher
+    │   ├── chat.js            # Chat-Stream, Pin-Filter, Composer (Kamera/PDF/Voice/Passwort), Drag&Drop
+    │   └── cards.js           # Karten-Grid, globale Medien-Galerie + Filter, TOTP-Live-Widgets, Inline-Audio, QR
+    └── main.js                # Boot-Watchdog, Auth/Biometrie-Unlock, Auto-Lock, Stealth-Blur & Global Drag&Drop
 ```
 
 ### Strikter Abhängigkeits-DAG (keine zirkulären Imports!)
-- `config.js` → *(keine)*
+- `config.js`, `totp.js`, `qr.js`, `pdf.js`, `media.js` → *(keine)*
 - `crypto.js`, `state.js` → `config.js`
+- `security.js` → *(Web Crypto)*
+- `webauthn.js` → `crypto.js`, `state.js`
 - `firebase.js`, `drive.js` → `config.js`, `crypto.js`, `state.js` (UI-Rückmeldungen nur über `configure*Callbacks`)
-- `ui/modals.js` → Kernmodule (erhält `renderEntries`, `lockVault` etc. über `initModals`)
-- `ui/viewer.js`, `ui/channels.js`, `ui/chat.js` → Kernmodule + `ui/modals.js`
-- `ui/cards.js` → Kernmodule + `ui/modals.js`, `ui/viewer.js`, `ui/channels.js`, `ui/chat.js`
+- `ui/modals.js` → Kernmodule + `totp.js`, `security.js`, `webauthn.js`, `qr.js`, `pdf.js`, `media.js`
+- `ui/viewer.js`, `ui/channels.js`, `ui/chat.js` → Kernmodule + `ui/modals.js` (`chat.js` + `media.js`)
+- `ui/cards.js` → Kernmodule + `totp.js`, `ui/modals.js`, `ui/viewer.js`, `ui/channels.js`, `ui/chat.js`
 - `main.js` → verdrahtet alle Module beim Start
 
 ---
@@ -50,65 +55,36 @@ Valxo/
 **Nichts davon darf jemals gebrochen werden:**
 
 1. **Zero-Knowledge & RAM-Hygiene**
-   - Master-Passwort, abgeleiteter `CryptoKey`, Klartext-Einträge und Google-Drive-Access-Token liegen **ausschließlich im RAM** (`state`). Niemals in `localStorage`, `sessionStorage` oder Firestore im Klartext ablegen.
-   - `clearVaultMemory()` in `js/main.js` muss beim Sperren/Abmelden alle sensiblen State-Felder, laufende `AbortController`, Object-URLs und DOM-Container leeren.
+   - Master-Passwort, abgeleiteter `CryptoKey` / DEK, Klartext-Einträge, TOTP-Secrets, Sprachnotizen und Google-Drive-Access-Token liegen **ausschließlich im RAM** (`state`). Niemals Klartext in `localStorage`, `sessionStorage`, IndexedDB, Firestore oder Drive ablegen.
+   - `clearVaultMemory()` in `js/main.js` leert beim Sperren/Abmelden alle sensiblen State-Felder, laufende `AbortController`, TOTP-/Clipboard-Timer, Mikrofon-Streams, Object-URLs (Viewer, Inline-Audio, PDF-Builder) und DOM-Container.
    - Auto-Lock basiert auf Echtzeit-Zeitstempeln (`Date.now() - state.lastActivityAt`, iOS-Standby-sicher) und pausiert während aktiver Transfers (`state.activeTransfers > 0`).
-2. **Firestore-Pfade & Limits (`spark-plan-eb503`)**
-   - Haupt-Tresor: `vaults/{uid}/data/main` — Sicherheitslimit `MAX_FIRESTORE_DOC_BYTES = 950_000` Bytes (< 1 MB).
+2. **Firestore-Pfade, Limits & Security Rules (`spark-plan-eb503`)**
+   - Haupt-Tresor / Root-Manifest: `vaults/{uid}/data/main` — Sicherheitslimit `MAX_FIRESTORE_DOC_BYTES = 950_000` Bytes (< 1 MB).
+   - Pro-Channel-Dokumente (Schema v2): `vaults/{uid}/channels/{channelId}` — je 950 KB pro Channel, verschlüsselt mit AES-256-GCM + AAD `VLX-CH-V2:<channelId>`.
    - Datei-Chunks (≤ 10 MB): `vaults/{uid}/chunks/{attId}_{i}` (480 KiB Klartext pro Chunk, Format `CHUNK1`). Beim Lesen weiterhin `d.data || d.ciphertext` unterstützen.
-   - Offline-Cache-Keys: `valxo_cache_${uid}` und `valxo_pending_${uid}` (speichern ausschließlich den verschlüsselten Blob).
-   - Inline-Mini-Vorschaubilder (`att.thumb`): Maximalbudget `MAX_TOTAL_INLINE_THUMB_BYTES = 420_000` Bytes gesamt im Tresor-Dokument.
+   - Offline-Cache-Keys: `valxo_cache_${uid}`, `valxo_pending_${uid}`, `valxo_ch_cache_${uid}_${chId}`, `valxo_ch_pending_${uid}` sowie IndexedDB `valxo_offline_v2` (speichern ausschließlich verschlüsselte Ciphertext-Blobs).
+   - Security Rules siehe [firestore.rules](file:///c:/Users/Mathe/OneDrive/Desktop/Valxo/firestore.rules) (`request.auth != null && request.auth.uid == uid` für `data/`, `channels/` und `chunks/`).
 3. **Krypto-Formate (100 % abwärtskompatibel)**
-   - **Vault-Blob (`v: 1`)**: `{ v: 1, iterations: 200000, salt (16B b64), iv (12B b64), ciphertext (AES-256-GCM b64), updatedAt }`. PBKDF2-SHA256, 200.000 Iterationen.
-   - **Entschlüsseltes Payload**: `{ entries: [...], channels: [...], settings: { autoLockMinutes } }`. Alte Vaults ohne `channels` (oder als reines Array) werden in `applyDecryptedPayload()` automatisch auf `DEFAULT_CHANNELS` gemappt.
-   - **Entries**: Neue Felder immer **optional** mit sinnvollen Defaults ergänzen, bestehende Keys (`id`, `kind`, `channelId`, `category`, `title`, `fields`, `attachments`, `note`, `pinned`, `createdAt`, `updatedAt`) beibehalten.
-   - **VLX2 (Google Drive, bis 100 GB)**:
-     - 36-Byte Big-Endian Header: Magic `VLX2` (4B) + `chunkSize` 8 MiB (4B) + `chunkCount` (4B) + `plainSize` 64-bit (`hi`/`lo`, 8B) + `fileTag` (16B).
-     - Blöcke: `12B IV` + `AES-256-GCM(plain, iv, AAD)` (28B Overhead).
-     - AAD (25B): `VLX2` (4B) + Big-Endian `chunkIndex` (4B) + `isLast ? 1 : 0` (1B) + `fileTag` (16B).
-     - Resumable Upload in `drive.js` muss 256-KiB-Ausrichtung (`DRIVE_ALIGN_UNIT`) und HTTP `308`-Resume einhalten.
+   - **Vault-Blob `v: 1` (Legacy)**: `{ v: 1, iterations: 200000, salt, iv, ciphertext, updatedAt }`. PBKDF2-SHA256, 200.000 Iterationen.
+   - **Vault-Blob `v: 2` (DEK Envelope)**: `{ v: 2, iterations: 200000, salt, kekIv, wrappedDek, iv, ciphertext, updatedAt }` mit DEK-Wrap-AAD `VLX-DEK-V2`. `decryptWithPassword()` liest transparent `v: 1` & `v: 2`.
+   - **Schema v1 vs. Schema v2**: `hydrateUnlockedVault()` erkennt automatisch `schemaVersion: 1` (alle Einträge in `data/main`) und `schemaVersion: 2` (Root-Manifest in `data/main`, Einträge pro Channel in `channels/{channelId}`). Migration erfolgt atomar per *Write → 100 % Read-Back Verify → Manifest Switch*.
+   - **VLX2 (Google Drive, bis 100 GB)**: 36-Byte Big-Endian Header (`VLX2` + 8 MiB `chunkSize` + `chunkCount` + 64-bit `plainSize` + 16B `fileTag`), Blöcke `12B IV + AES-256-GCM(plain, iv, 25B AAD)`, 256-KiB-Ausrichtung (`DRIVE_ALIGN_UNIT`) + HTTP-308-Resume.
    - **Legacy VLX1 (Drive Read-Fallback)**: Optionales 4B-Präfix `VLX1` + 12B IV + AES-GCM-Ciphertext (`decryptVlx1Bytes`).
 4. **Google Drive Scope & Ordner**
-   - Minimaler Scope `https://www.googleapis.com/auth/drive.file`, Ordnerstruktur `Valxo / <Channel>` über `getDriveFolderForChannel()`.
+   - Minimaler Scope `https://www.googleapis.com/auth/drive.file`, Ordnerstruktur `Valxo / <Channel>`.
 
 ---
 
 ## 3. Design- & PWA-Richtlinien
 
-- **Farben**: Dark Carbon (`#090b0d` Hintergrund, `#0d1013` Sidebar, `#121519` Karten), Mint-Akzente (`#c9f8e6` primärer CTA, `#73e8c4` Glow/Progress), Cyan/Teal (`.btn-open`).
+- **Farben**: Dark Carbon (`#090b0d`), 4 umschaltbare Themes über `data-theme` auf `<html>` (`mint`, `cyan`, `amber`, `mono`).
 - **Typografie**: `Inter` (UI) + `JetBrains Mono` (Codes, Passwörter, Größen, Timer).
-- **Mobile / iOS PWA**: Immer `100dvh`, `.pt-safe` / `.pb-safe` (`env(safe-area-inset-*)`) und `.modal-sheet` nutzen, damit iOS-Notch und Home-Indicator niemals Buttons verdecken. Keine nativen `alert()` / `confirm()` — immer `showToast()` und `openConfirmModal()` verwenden.
+- **Mobile / iOS PWA**: Immer `100dvh`, `.pt-safe` / `.pb-safe` (`env(safe-area-inset-*)`), `.modal-sheet` und **keine RegExp-Lookbehinds** (`(?<`) für ältere iOS-Safari-Versionen. Keine nativen `alert()` / `confirm()` — immer `showToast()` und `openConfirmModal()`.
 - **XSS-Schutz**: Alle Nutzerdaten in Template-Strings zwingend über `escapeHtml()` (oder `formatChatTextWithSpoilers()`) escapen.
 
 ---
 
-## 4. Leitfaden für geplante Features
-
-### 1. 2FA-TOTP (Authenticator-Codes im Tresor)
-- **Datenmodell**: Optionales Feld-Attribut `type: "totp"` (oder `totp: { secret, digits: 6, period: 30, algorithm: "SHA-1" }`) innerhalb von `entry.fields[]` — alte Clients zeigen es dann einfach als normales Geheimfeld an.
-- **Umsetzung**: Neues Modul `js/totp.js` (Base32-Decoder + `crypto.subtle` HMAC-SHA1/SHA256 nach RFC 6238, `otpauth://`-URI-Parser). Rendering als Live-6-Stellen-Code + 30s-Fortschrittsring + 1-Klick-Kopie in `js/ui/cards.js` / `js/ui/modals.js`. Timer in `main.js` beim Sperren sauber stoppen.
-
-### 2. Master-Passwort-Wechsel per DEK (Envelope Encryption)
-- **Wichtig für Drive/Firestore-Dateien**: Bestehende Dateien in VLX2/VLX1/CHUNK1 wurden direkt mit dem bisherigen `masterKey` verschlüsselt!
-- **Abwärtskompatibles Upgrade (`v: 2`)**:
-  - Beim Wechsel oder Upgrade wird der bisherige `masterKey` (falls `extractable: true` für das einmalige Re-Wrap neu abgeleitet) bzw. ein neuer 256-bit **DEK** als Daten-Schlüssel genutzt.
-  - **Sicherer Weg ohne Re-Upload von GB-Dateien**: Den alten PBKDF2-Key beim einmaligen Upgrade als **Legacy-DEK** in das `v: 2`-Envelope übernehmen (d. h. DEK = Raw-Bytes des bisherigen Keys, gewrappt mit neuem KEK via `AES-KW` oder `AES-GCM` + neuem `salt` + `iterations: 200000`). Ergebnis: Master-Passwort-Wechsel dauert < 1 Sekunde und **alle** 100-GB-VLX2-Dateien bleiben ohne Neuverschlüsselung lesbar!
-  - Blob-Format `v: 2`: `{ v: 2, iterations: 200000, salt, kekIv, wrappedDek, iv, ciphertext, updatedAt }`. `decryptWithPassword()` unterstützt `v === 1` (direkt) und `v === 2` (KEK → unwrap DEK → decrypt).
-
-### 3. Stealth-Blur (Schulterblick-Schutz)
-- **Umsetzung**: Boolean `state.stealthBlur` + `settings.stealthAutoBlur` (optional in `state.settings`).
-- CSS-Klasse `body.stealth-blur` in `css/styles.css` verpixelt `.field-val`, `.chat-msg-card`, `.thumb-frame img` und Galerie-Thumbnails (`filter: blur(8px)`), mit Hover/Tap-to-Peek oder Toggle-Button in der Topbar + Tastenkürzel (z. B. `Ctrl/Cmd + Shift + B`) sowie optionalem Auto-Blur bei `window` `blur` / `visibilitychange`.
-
-### 4. Ablaufdaten (Ausweise, Verträge, Lizenzen)
-- **Datenmodell**: Optionales `expiresAt` (ISO-Datum `"YYYY-MM-DD"` oder Timestamp) direkt am `entry`-Objekt (kompatibel zu bestehenden Einträgen).
-- **UI**: Optionales Datumsfeld im `entry-modal`, farbige Badge auf Karten/Chat-Nachrichten (z. B. Amber ≤ 30 Tage, Rose abgelaufen) und optionaler Schnellfilter / Zähler in den Overview-Karten.
-
-### 5. Kamera-Scan (Dokumente direkt abfotografieren & verschlüsseln)
-- **Umsetzung**: Direkt im Entry-Modal & Chat-Composer ein Kamera-Button mit `<input type="file" accept="image/*" capture="environment">` (funktioniert nativ auf iOS/Android ohne zusätzliche Permissions) oder optionaler `getUserMedia`-Overlay-Vorschau mit Canvas-Kompression/Kontrast-Optimierung. Das erzeugte JPEG/WebP-`File` fließt direkt in `addFilesToDraft()` / `addFilesToChatDraft()` und wird wie gewohnt lokal verschlüsselt (Drive VLX2 oder Firestore CHUNK1).
-
----
-
-## 5. Lokale Entwicklung & Prüf-Checkliste
+## 4. Lokale Entwicklung & Prüf-Checkliste
 
 1. **Lokalen Server starten** (Web Crypto API benötigt `https://`, `localhost` oder `127.0.0.1`):
    ```bash
@@ -118,4 +94,4 @@ Valxo/
 3. **Vor jedem Push auf `main` prüfen**:
    - 0 Konsolenfehler & 0 fehlgeschlagene Netzwerk-Requests (`200 OK` für `manifest.json`, `css/styles.css`, `icons/*`, `js/**/*.js`).
    - Desktop-Viewport (`1440×900`) und iPhone-Viewport (`390×844`) ohne horizontalen Überlauf testen.
-   - Keine Änderungen an `PBKDF2_ITERATIONS`, VLX2-Header/AAD, VLX1-Fallback oder CHUNK1 ohne explizite Migrations-Tests.
+   - Keine Änderungen an `PBKDF2_ITERATIONS`, VLX2-Header/AAD, VLX1-Fallback, CHUNK1 oder DEK-Wrap-AAD ohne explizite Migrations-Tests.

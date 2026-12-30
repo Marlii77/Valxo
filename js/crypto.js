@@ -1,6 +1,6 @@
 // =========================================================================
-// WEB CRYPTO API (AES-256-GCM + PBKDF2-SHA256 + VLX2 / Legacy VLX1 / CHUNK1)
-// 100 % abwärtskompatibel zu bestehenden Valxo-Tresoren und -Anhängen.
+// WEB CRYPTO API (AES-256-GCM + PBKDF2-SHA256 + v2 DEK + VLX2 / VLX1 / CHUNK1)
+// 100 % abwärtskompatibel zu bestehenden v1-Tresoren und allen Dateiformaten.
 // =========================================================================
 
 import {
@@ -11,6 +11,8 @@ import {
 
 export const enc = new TextEncoder();
 export const dec = new TextDecoder();
+
+const DEK_WRAP_AAD = enc.encode("VLX-DEK-V2");
 
 export function ensureWebCryptoAvailable() {
   if (!window.crypto || !window.crypto.subtle) {
@@ -36,7 +38,7 @@ export function base64ToBytes(b64) {
   return out;
 }
 
-export async function deriveKeyFromPassword(password, saltBytes, iterations = PBKDF2_ITERATIONS) {
+export async function deriveKeyFromPassword(password, saltBytes, iterations = PBKDF2_ITERATIONS, extractable = false) {
   ensureWebCryptoAvailable();
   const keyMaterial = await crypto.subtle.importKey(
     "raw",
@@ -54,11 +56,49 @@ export async function deriveKeyFromPassword(password, saltBytes, iterations = PB
     },
     keyMaterial,
     { name: "AES-GCM", length: 256 },
-    false,
+    extractable,
     ["encrypt", "decrypt"]
   );
 }
 
+export async function importAesGcmKey(rawBytes, extractable = false) {
+  ensureWebCryptoAvailable();
+  return crypto.subtle.importKey(
+    "raw",
+    rawBytes,
+    { name: "AES-GCM", length: 256 },
+    extractable,
+    ["encrypt", "decrypt"]
+  );
+}
+
+export async function wrapRawDekWithKek(rawDekBytes, kek) {
+  ensureWebCryptoAvailable();
+  const kekIv = crypto.getRandomValues(new Uint8Array(12));
+  const wrappedBuf = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv: kekIv, additionalData: DEK_WRAP_AAD },
+    kek,
+    rawDekBytes
+  );
+  return {
+    kekIv: bytesToBase64(kekIv),
+    wrappedDek: bytesToBase64(new Uint8Array(wrappedBuf))
+  };
+}
+
+export async function unwrapRawDekWithKek(kekIvB64, wrappedDekB64, kek) {
+  ensureWebCryptoAvailable();
+  const kekIv = base64ToBytes(kekIvB64);
+  const wrappedBytes = base64ToBytes(wrappedDekB64);
+  const plainBuf = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: kekIv, additionalData: DEK_WRAP_AAD },
+    kek,
+    wrappedBytes
+  );
+  return new Uint8Array(plainBuf);
+}
+
+// Legacy v1 Direkt-Verschlüsselung (erhalten für bestehende v1-Tresore)
 export async function encryptPayload(dataObj, cryptoKey, saltBase64, iterations = PBKDF2_ITERATIONS) {
   ensureWebCryptoAvailable();
   const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -74,6 +114,61 @@ export async function encryptPayload(dataObj, cryptoKey, saltBase64, iterations 
   };
 }
 
+// Envelope-aware Verschlüsselung (schreibt v2 mit DEK-Metadaten oder v1 je nach aktuellem Blob)
+export async function encryptVaultEnvelope(dataObj, dataKey, currentBlob) {
+  ensureWebCryptoAvailable();
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const plainBytes = enc.encode(JSON.stringify(dataObj));
+  const cipherBuf = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, dataKey, plainBytes);
+  const iterations = Number(currentBlob?.iterations) || PBKDF2_ITERATIONS;
+
+  if (Number(currentBlob?.v) === 2 && currentBlob?.kekIv && currentBlob?.wrappedDek) {
+    return {
+      v: 2,
+      iterations,
+      salt: currentBlob.salt,
+      kekIv: currentBlob.kekIv,
+      wrappedDek: currentBlob.wrappedDek,
+      iv: bytesToBase64(iv),
+      ciphertext: bytesToBase64(new Uint8Array(cipherBuf)),
+      updatedAt: Date.now()
+    };
+  }
+
+  return {
+    v: 1,
+    iterations,
+    salt: currentBlob.salt,
+    iv: bytesToBase64(iv),
+    ciphertext: bytesToBase64(new Uint8Array(cipherBuf)),
+    updatedAt: Date.now()
+  };
+}
+
+// Erstellt einen brandneuen v2-Tresor mit zufälligem 256-Bit DEK
+export async function createNewV2Vault(dataObj, password, iterations = PBKDF2_ITERATIONS) {
+  ensureWebCryptoAvailable();
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const saltB64 = bytesToBase64(salt);
+  const kek = await deriveKeyFromPassword(password, salt, iterations, false);
+  const rawDek = crypto.getRandomValues(new Uint8Array(32));
+
+  try {
+    const dekKey = await importAesGcmKey(rawDek, false);
+    const { kekIv, wrappedDek } = await wrapRawDekWithKek(rawDek, kek);
+    const blob = await encryptVaultEnvelope(dataObj, dekKey, {
+      v: 2,
+      iterations,
+      salt: saltB64,
+      kekIv,
+      wrappedDek
+    });
+    return { key: dekKey, blob };
+  } finally {
+    rawDek.fill(0);
+  }
+}
+
 export async function decryptWithKey(blob, cryptoKey) {
   ensureWebCryptoAvailable();
   const iv = base64ToBytes(blob.iv);
@@ -82,12 +177,134 @@ export async function decryptWithKey(blob, cryptoKey) {
   return JSON.parse(dec.decode(plainBuf));
 }
 
+// Unterstützt transparent v1 (direkter PBKDF2-Key) und v2 (KEK -> unwrap DEK -> decrypt)
 export async function decryptWithPassword(blob, password) {
   const salt = base64ToBytes(blob.salt);
   const iterations = Number(blob.iterations) || PBKDF2_ITERATIONS;
-  const key = await deriveKeyFromPassword(password, salt, iterations);
+
+  if (Number(blob?.v) === 2 && blob?.kekIv && blob?.wrappedDek) {
+    const kek = await deriveKeyFromPassword(password, salt, iterations, false);
+    const rawDek = await unwrapRawDekWithKek(blob.kekIv, blob.wrappedDek, kek);
+    try {
+      const dekKey = await importAesGcmKey(rawDek, false);
+      const payload = await decryptWithKey(blob, dekKey);
+      return { key: dekKey, payload };
+    } finally {
+      rawDek.fill(0);
+    }
+  }
+
+  const key = await deriveKeyFromPassword(password, salt, iterations, false);
   const payload = await decryptWithKey(blob, key);
   return { key, payload };
+}
+
+// Extrahiert den aktuellen DEK einmalig nach Verifikation des aktuellen Master-Passworts
+// (bei v1 wird der bestehende PBKDF2-Key als Legacy-DEK übernommen -> 0 Re-Uploads von Drive-Dateien!)
+export async function extractVerifiedRawDek(currentBlob, currentPassword) {
+  ensureWebCryptoAvailable();
+  if (!currentBlob?.salt || !currentBlob?.iv || !currentBlob?.ciphertext) {
+    throw new Error("Ungültiger Tresor-Zustand.");
+  }
+  const salt = base64ToBytes(currentBlob.salt);
+  const iterations = Number(currentBlob.iterations) || PBKDF2_ITERATIONS;
+
+  if (Number(currentBlob.v) === 2 && currentBlob.kekIv && currentBlob.wrappedDek) {
+    const kek = await deriveKeyFromPassword(currentPassword, salt, iterations, false);
+    const rawDek = await unwrapRawDekWithKek(currentBlob.kekIv, currentBlob.wrappedDek, kek);
+    // Verifizieren, dass der DEK tatsächlich den Tresor entschlüsselt
+    const dekKey = await importAesGcmKey(rawDek, false);
+    await decryptWithKey(currentBlob, dekKey);
+    return { rawDek, dekKey };
+  }
+
+  // v1-Tresor: PBKDF2-Key temporär als extractable ableiten, verifizieren & Raw-Bytes exportieren
+  const legacyKeyExtractable = await deriveKeyFromPassword(currentPassword, salt, iterations, true);
+  await decryptWithKey(currentBlob, legacyKeyExtractable);
+  const rawDek = new Uint8Array(await crypto.subtle.exportKey("raw", legacyKeyExtractable));
+  const dekKey = await importAesGcmKey(rawDek, false);
+  return { rawDek, dekKey };
+}
+
+// Master-Passwort-Wechsel in < 1 Sekunde per DEK-Re-Wrapping (v1 -> v2 oder v2 -> v2)
+export async function rewrapVaultWithNewPassword(currentBlob, payloadObj, currentPassword, newPassword) {
+  ensureWebCryptoAvailable();
+  const { rawDek, dekKey } = await extractVerifiedRawDek(currentBlob, currentPassword);
+
+  try {
+    const newSalt = crypto.getRandomValues(new Uint8Array(16));
+    const newSaltB64 = bytesToBase64(newSalt);
+    const newKek = await deriveKeyFromPassword(newPassword, newSalt, PBKDF2_ITERATIONS, false);
+    const { kekIv, wrappedDek } = await wrapRawDekWithKek(rawDek, newKek);
+
+    const newBlob = await encryptVaultEnvelope(payloadObj, dekKey, {
+      v: 2,
+      iterations: PBKDF2_ITERATIONS,
+      salt: newSaltB64,
+      kekIv,
+      wrappedDek
+    });
+    return { key: dekKey, blob: newBlob };
+  } finally {
+    rawDek.fill(0);
+  }
+}
+
+// -------------------------------------------------------------------------
+// Pro-Channel Verschlüsselung (Paket 4: AAD-Bindung an channelId gegen
+// Cross-Channel-Substitution, AES-256-GCM mit dem Tresor-DEK)
+// -------------------------------------------------------------------------
+export function buildChannelAad(channelId) {
+  return enc.encode(`VLX-CH-V2:${String(channelId || "")}`);
+}
+
+export async function encryptChannelDoc(channelId, entries, dataKey, rev = 1) {
+  ensureWebCryptoAvailable();
+  if (!channelId) throw new Error("Channel-ID fehlt.");
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const aad = buildChannelAad(channelId);
+  const updatedAt = Date.now();
+  const payload = {
+    schemaVersion: 2,
+    channelId,
+    rev: Number(rev) || 1,
+    entries: Array.isArray(entries) ? entries : [],
+    updatedAt
+  };
+  const plainBytes = enc.encode(JSON.stringify(payload));
+  const cipherBuf = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv, additionalData: aad },
+    dataKey,
+    plainBytes
+  );
+  return {
+    v: 2,
+    channelId,
+    rev: Number(rev) || 1,
+    iv: bytesToBase64(iv),
+    ciphertext: bytesToBase64(new Uint8Array(cipherBuf)),
+    updatedAt
+  };
+}
+
+export async function decryptChannelDoc(channelId, docBlob, dataKey) {
+  ensureWebCryptoAvailable();
+  if (!docBlob?.iv || !docBlob?.ciphertext) {
+    throw new Error(`Beschädigtes Channel-Dokument (${channelId}).`);
+  }
+  const iv = base64ToBytes(docBlob.iv);
+  const cipherBytes = base64ToBytes(docBlob.ciphertext);
+  const aad = buildChannelAad(channelId);
+  const plainBuf = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv, additionalData: aad },
+    dataKey,
+    cipherBytes
+  );
+  const parsed = JSON.parse(dec.decode(plainBuf));
+  if (parsed?.channelId && parsed.channelId !== channelId) {
+    throw new Error("Channel-ID-Prüfung fehlgeschlagen (AAD-Konflikt).");
+  }
+  return parsed;
 }
 
 // -------------------------------------------------------------------------

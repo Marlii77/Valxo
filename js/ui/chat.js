@@ -1,5 +1,5 @@
 // =========================================================================
-// CHAT-STREAM-ANSICHT & STICKY CHAT-COMPOSER (Nachrichten, Spoiler, Uploads)
+// CHAT-STREAM-ANSICHT & STICKY CHAT-COMPOSER (Checklisten, Spoiler, Uploads)
 // =========================================================================
 
 import {
@@ -9,12 +9,15 @@ import {
   MAX_TOTAL_INLINE_THUMB_BYTES,
   ICONS
 } from "../config.js";
-import { generateStrongPassword } from "../crypto.js";
 import {
   state,
   getActiveChannel,
   resolveChannelForEntry,
   getDriveFolderForChannel,
+  normalizeEntryTags,
+  getAllTagsWithCounts,
+  renderTagPillHtml,
+  renderExpiryBadgeHtml,
   formatChatTextWithSpoilers,
   formatChatTimestamp,
   escapeHtml,
@@ -37,7 +40,13 @@ import {
   deleteDriveFile,
   uploadEncryptedFileToDrive
 } from "../drive.js";
-import { showToast } from "./modals.js";
+import { processImageFile } from "../media.js";
+import {
+  showToast,
+  openPwGenModal,
+  openPdfBuilderModal,
+  openVoiceRecorderModal
+} from "./modals.js";
 
 const hooks = {
   renderEntries: () => {}
@@ -74,24 +83,29 @@ export function renderChatStream(filtered, scrollToBottom = false, helpers = {})
     const attachmentsHtml = renderAttachmentRowHtml
       ? (entry.attachments || []).map((att) => renderAttachmentRowHtml(entry.id, att)).join("")
       : "";
+    const tags = normalizeEntryTags(entry);
+    const tagsHtml = tags.map((t) => renderTagPillHtml(t, { active: state.activeTagFilter === t.name })).join("");
+    const expiryHtml = renderExpiryBadgeHtml(entry.expiresAt);
     const noteText = String(entry.note || "").trim();
     const showTitle = entry.title && entry.title !== noteText.slice(0, 48);
 
-    return `<article class="chat-msg-card ${entry.pinned ? "is-pinned" : ""} rounded-2xl p-3.5 sm:p-4 space-y-2.5">
+    return `<article data-entry-card="${escapeHtml(entry.id)}" class="chat-msg-card stealth-peek ${entry.pinned ? "is-pinned" : ""} rounded-2xl p-3.5 sm:p-4 space-y-2.5">
       <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 min-w-0 flex-wrap">
-          ${showChannelTag ? `<span class="text-[10px] font-mono font-semibold text-emerald-300 bg-emerald-400/10 border border-emerald-400/20 px-2 py-0.5 rounded-full">#${escapeHtml(ch.name)}</span>` : ""}
-          ${showTitle ? `<span class="text-xs sm:text-sm font-semibold text-white truncate">${escapeHtml(entry.title)}</span>` : ""}
-          ${entry.pinned ? `<span class="text-[10px] font-medium text-emerald-300 bg-emerald-400/10 px-2 py-0.5 rounded-full">Angeheftet</span>` : ""}
+        <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
+          ${showChannelTag ? `<span class="text-[10px] font-mono font-semibold accent-text bg-white/[0.06] border border-white/[0.1] px-2 py-0.5 rounded-full">#${escapeHtml(ch.name)}</span>` : ""}
+          ${showTitle ? `<span class="stealth-target text-xs sm:text-sm font-semibold text-white truncate">${escapeHtml(entry.title)}</span>` : ""}
+          ${entry.pinned ? `<span class="text-[10px] font-medium accent-text bg-white/[0.06] px-2 py-0.5 rounded-full">Angeheftet</span>` : ""}
+          ${expiryHtml}
+          ${tagsHtml}
           <span class="text-[10px] text-zinc-500 font-mono">${formatChatTimestamp(entry.createdAt || entry.updatedAt)}</span>
         </div>
         <div class="flex items-center gap-1 shrink-0">
-          <button type="button" data-action="toggle-pin" data-entry="${escapeHtml(entry.id)}" title="${entry.pinned ? "Lösen" : "Anheften"}" class="p-1.5 rounded-lg ${entry.pinned ? "text-emerald-300 bg-emerald-400/15" : "text-zinc-500 hover:text-emerald-300 hover:bg-white/[0.07]"} transition-colors">${ICONS.pin}</button>
+          <button type="button" data-action="toggle-pin" data-entry="${escapeHtml(entry.id)}" title="${entry.pinned ? "Lösen" : "Anheften"}" class="p-1.5 rounded-lg ${entry.pinned ? "accent-text bg-white/[0.09]" : "text-zinc-500 hover:text-white hover:bg-white/[0.07]"} transition-colors">${ICONS.pin}</button>
           <button type="button" data-action="edit-entry" data-entry="${escapeHtml(entry.id)}" title="Bearbeiten" class="p-1.5 rounded-lg text-zinc-500 hover:text-white hover:bg-white/[0.07] transition-colors">${ICONS.edit}</button>
-          <button type="button" data-action="delete-quick" data-entry="${escapeHtml(entry.id)}" title="Löschen" class="p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors">${ICONS.trash}</button>
+          <button type="button" data-action="delete-quick" data-entry="${escapeHtml(entry.id)}" title="In Papierkorb" class="p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors">${ICONS.trash}</button>
         </div>
       </div>
-      ${noteText ? `<div class="text-sm text-zinc-200 leading-relaxed whitespace-pre-wrap break-words">${formatChatTextWithSpoilers(noteText)}</div>` : ""}
+      ${noteText ? `<div class="stealth-target text-sm text-zinc-200 leading-relaxed whitespace-pre-wrap break-words">${formatChatTextWithSpoilers(noteText, entry.id)}</div>` : ""}
       ${fieldsHtml ? `<div class="space-y-1.5 max-w-xl">${fieldsHtml}</div>` : ""}
       ${attachmentsHtml ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">${attachmentsHtml}</div>` : ""}
     </article>`;
@@ -122,7 +136,7 @@ export function renderChatDraftAttachments() {
         <div class="text-[11px] font-medium text-zinc-100 truncate max-w-[115px]">${escapeHtml(att.name)}</div>
         <div class="flex items-center gap-1.5 mt-0.5">
           <span class="text-[9px] font-mono text-zinc-400">${formatBytes(att.size)}</span>
-          ${canToggle ? `<button type="button" data-chat-target="${idx}" class="text-[9px] font-semibold px-1.5 py-0.5 rounded ${att.target === "drive" ? "bg-[#c9f8e6] text-[#08110e]" : "bg-sky-400 text-[#08110e]"}">${att.target === "drive" ? "Drive" : "Firebase"}</button>` : `<span class="text-[9px] text-emerald-300 font-mono">Drive</span>`}
+          ${canToggle ? `<button type="button" data-chat-target="${idx}" class="text-[9px] font-semibold px-1.5 py-0.5 rounded ${att.target === "drive" ? "accent-pill-active" : "bg-sky-400 text-[#08110e]"}">${att.target === "drive" ? "Drive" : "Firebase"}</button>` : `<span class="text-[9px] accent-text font-mono">Drive</span>`}
         </div>
       </div>
       <button type="button" data-chat-rm="${idx}" class="p-1 text-zinc-400 hover:text-rose-400 shrink-0">&times;</button>
@@ -146,17 +160,29 @@ export function renderChatDraftAttachments() {
   });
 }
 
-export function addFilesToChatDraft(fileList) {
+export async function addFilesToChatDraft(fileList, { overrideCompression = null } = {}) {
   const files = Array.from(fileList || []);
-  for (const file of files) {
+  const preset = overrideCompression || state.settings.photoCompression || "original";
+  let savedBytes = 0;
+  let compressedCount = 0;
+
+  for (const rawFile of files) {
     if (state.chatDraftAttachments.length >= MAX_ATTACHMENTS_PER_ENTRY) {
       showToast(`Maximal ${MAX_ATTACHMENTS_PER_ENTRY} Dateien pro Nachricht`, "warn");
       break;
     }
-    if (file.size > MAX_DRIVE_FILE_SIZE) {
-      showToast(`${file.name} überschreitet 100 GB`, "error");
+    if (rawFile.size > MAX_DRIVE_FILE_SIZE) {
+      showToast(`${rawFile.name} überschreitet 100 GB`, "error");
       continue;
     }
+
+    const processed = await processImageFile(rawFile, preset);
+    const file = processed.file;
+    if (processed.changed) {
+      compressedCount++;
+      savedBytes += Math.max(0, processed.originalSize - processed.compressedSize);
+    }
+
     const mime = inferMimeType(file.name, file.type);
     const item = {
       id: generateId(),
@@ -179,6 +205,10 @@ export function addFilesToChatDraft(fileList) {
       });
     }
   }
+
+  if (compressedCount > 0 && savedBytes > 0) {
+    showToast(`${compressedCount === 1 ? "Foto" : `${compressedCount} Fotos`} optimiert · ${formatBytes(savedBytes)} gespart`);
+  }
   renderChatDraftAttachments();
 }
 
@@ -187,7 +217,7 @@ export function toggleChatSecretBox(forceState = null) {
   document.getElementById("chat-secret-box")?.classList.toggle("hidden", !state.chatSecretOpen);
   const btn = document.getElementById("chat-toggle-secret-btn");
   btn?.classList.toggle("bg-emerald-400/20", state.chatSecretOpen);
-  btn?.classList.toggle("text-emerald-300", state.chatSecretOpen);
+  btn?.classList.toggle("accent-text", state.chatSecretOpen);
   if (state.chatSecretOpen) {
     document.getElementById("chat-secret-title")?.focus();
   }
@@ -259,7 +289,8 @@ export async function sendChatMessage() {
       if (!thumbData && (item.type.startsWith("image/") || item.type.startsWith("video/"))) {
         thumbData = await generateThumbnailDataUrl(item.file, item.type);
       }
-      if (thumbData && (getTotalInlineThumbBytes() + thumbData.length) < MAX_TOTAL_INLINE_THUMB_BYTES) {
+      const thumbScopeChId = state.vaultSchemaVersion === 2 ? targetChannel.id : null;
+      if (thumbData && (getTotalInlineThumbBytes(thumbScopeChId) + thumbData.length) < MAX_TOTAL_INLINE_THUMB_BYTES) {
         meta.thumb = thumbData;
       }
       uploaded.push(meta);
@@ -284,10 +315,14 @@ export async function sendChatMessage() {
       updatedAt: now
     };
 
+    if (state.activeTagFilter) {
+      const color = getAllTagsWithCounts().find((t) => t.name === state.activeTagFilter)?.color || "emerald";
+      newEntry.tags = [{ name: state.activeTagFilter, color }];
+    }
+
     state.entries.unshift(newEntry);
     await persistVault();
 
-    // Composer zurücksetzen
     textEl.value = "";
     textEl.style.height = "auto";
     document.getElementById("chat-secret-title").value = "";
@@ -328,27 +363,31 @@ export function initChat(callbacks = {}) {
   document.getElementById("chat-toggle-secret-btn")?.addEventListener("click", () => toggleChatSecretBox());
   document.getElementById("chat-close-secret-btn")?.addEventListener("click", () => toggleChatSecretBox(false));
   document.getElementById("chat-gen-pass-btn")?.addEventListener("click", () => {
-    document.getElementById("chat-secret-pass").value = generateStrongPassword(16);
-    showToast("Sicheres Passwort generiert");
+    openPwGenModal((generated) => {
+      const inp = document.getElementById("chat-secret-pass");
+      if (inp) inp.value = generated;
+    }, "password");
   });
 
   const chatFileInput = document.getElementById("chat-file-input");
+  const chatCamInput = document.getElementById("camera-scan-chat-input");
   document.getElementById("chat-attach-btn")?.addEventListener("click", () => chatFileInput?.click());
   chatFileInput?.addEventListener("change", (e) => {
     addFilesToChatDraft(e.target.files);
     e.target.value = "";
   });
 
-  // Drag & Drop direkt ins Chat-Fenster
-  const mainContentEl = document.getElementById("main-content");
-  mainContentEl?.addEventListener("dragover", (e) => {
-    if (state.viewMode === "chat") e.preventDefault();
+  // Kamera-Scan, Fotos -> PDF & Sprachnotiz im Chat-Composer (Paket 3.3, 3.4, 3.5)
+  document.getElementById("chat-camera-btn")?.addEventListener("click", () => chatCamInput?.click());
+  chatCamInput?.addEventListener("change", (e) => {
+    addFilesToChatDraft(e.target.files);
+    e.target.value = "";
   });
-  mainContentEl?.addEventListener("drop", (e) => {
-    if (state.viewMode === "chat" && e.dataTransfer?.files?.length) {
-      e.preventDefault();
-      addFilesToChatDraft(e.dataTransfer.files);
-    }
+  document.getElementById("chat-pdf-btn")?.addEventListener("click", () => {
+    openPdfBuilderModal((pdfFile) => addFilesToChatDraft([pdfFile], { overrideCompression: "original" }));
+  });
+  document.getElementById("chat-voice-btn")?.addEventListener("click", () => {
+    openVoiceRecorderModal((audioFile) => addFilesToChatDraft([audioFile], { overrideCompression: "original" }));
   });
 
   document.getElementById("chat-upload-cancel-btn")?.addEventListener("click", () => {

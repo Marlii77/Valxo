@@ -42,6 +42,140 @@ export const DEFAULT_CHANNELS = [
 ];
 
 // =========================================================================
+// DESIGN-THEMES (Paket 1.8)
+// =========================================================================
+export const THEMES = [
+  { id: "mint", name: "Emerald Mint", desc: "Valxo Standard", primary: "#c9f8e6", strong: "#73e8c4" },
+  { id: "cyan", name: "Ice Cyan", desc: "Kühl & klar", primary: "#cffafe", strong: "#38bdf8" },
+  { id: "amber", name: "Amber Gold", desc: "Warm & edel", primary: "#fef3c7", strong: "#fbbf24" },
+  { id: "mono", name: "Pure Monochrome", desc: "Minimalistisch", primary: "#f4f4f5", strong: "#a1a1aa" }
+];
+
+// =========================================================================
+// FARBIGE TAG-PALETTE (Paket 1.2)
+// =========================================================================
+export const TAG_COLORS = {
+  emerald: {
+    label: "Mint",
+    dot: "bg-emerald-300",
+    pill: "bg-emerald-400/12 text-emerald-200 border-emerald-400/25 hover:bg-emerald-400/20",
+    active: "bg-emerald-300 text-[#08110e] border-emerald-300 font-semibold"
+  },
+  cyan: {
+    label: "Cyan",
+    dot: "bg-sky-300",
+    pill: "bg-sky-400/12 text-sky-200 border-sky-400/25 hover:bg-sky-400/20",
+    active: "bg-sky-300 text-[#06131c] border-sky-300 font-semibold"
+  },
+  amber: {
+    label: "Amber",
+    dot: "bg-amber-300",
+    pill: "bg-amber-400/12 text-amber-200 border-amber-400/25 hover:bg-amber-400/20",
+    active: "bg-amber-300 text-[#1a1204] border-amber-300 font-semibold"
+  },
+  rose: {
+    label: "Rose",
+    dot: "bg-rose-400",
+    pill: "bg-rose-500/12 text-rose-200 border-rose-400/25 hover:bg-rose-500/20",
+    active: "bg-rose-400 text-[#1f060c] border-rose-400 font-semibold"
+  },
+  violet: {
+    label: "Violett",
+    dot: "bg-violet-300",
+    pill: "bg-violet-400/12 text-violet-200 border-violet-400/25 hover:bg-violet-400/20",
+    active: "bg-violet-300 text-[#140a24] border-violet-300 font-semibold"
+  },
+  zinc: {
+    label: "Neutral",
+    dot: "bg-zinc-300",
+    pill: "bg-white/[0.06] text-zinc-200 border-white/[0.12] hover:bg-white/[0.12]",
+    active: "bg-zinc-200 text-[#090b0d] border-zinc-200 font-semibold"
+  }
+};
+
+export const TAG_COLOR_KEYS = Object.keys(TAG_COLORS);
+
+// =========================================================================
+// SCHNELL-VORLAGEN / TEMPLATES (Paket 1.1)
+// =========================================================================
+export const ENTRY_TEMPLATES = [
+  {
+    id: "ausweis",
+    label: "Ausweis",
+    titlePlaceholder: "z. B. Personalausweis",
+    suggestedChannelId: "ch-identitaet",
+    suggestedTag: { name: "ausweis", color: "cyan" },
+    hasExpiryHint: true,
+    fields: [
+      { label: "Ausweisnummer", value: "", secret: false },
+      { label: "Ausstellungsbehörde", value: "", secret: false },
+      { label: "Ausgestellt am", value: "", secret: false },
+      { label: "PIN / PUK", value: "", secret: true }
+    ]
+  },
+  {
+    id: "bank",
+    label: "Bankverbindung",
+    titlePlaceholder: "z. B. Girokonto Hauptbank",
+    suggestedChannelId: "ch-finanzen",
+    suggestedTag: { name: "finanzen", color: "emerald" },
+    hasExpiryHint: true,
+    fields: [
+      { label: "IBAN", value: "", secret: false },
+      { label: "BIC", value: "", secret: false },
+      { label: "Bank / Institut", value: "", secret: false },
+      { label: "Kartennummer", value: "", secret: false },
+      { label: "Online-Banking PIN", value: "", secret: true }
+    ]
+  },
+  {
+    id: "vertrag",
+    label: "Vertrag",
+    titlePlaceholder: "z. B. Stromvertrag / Handyvertrag",
+    suggestedChannelId: "ch-vertraege",
+    suggestedTag: { name: "vertrag", color: "amber" },
+    hasExpiryHint: true,
+    fields: [
+      { label: "Anbieter", value: "", secret: false },
+      { label: "Vertragsnummer", value: "", secret: false },
+      { label: "Kündigungsfrist", value: "", secret: false },
+      { label: "Monatliche Kosten", value: "", secret: false },
+      { label: "Kunden-PIN", value: "", secret: true }
+    ]
+  },
+  {
+    id: "auto",
+    label: "Auto",
+    titlePlaceholder: "z. B. VW Golf / KFZ-Daten",
+    suggestedChannelId: "ch-auto",
+    suggestedTag: { name: "auto", color: "violet" },
+    hasExpiryHint: true,
+    fields: [
+      { label: "Kennzeichen", value: "", secret: false },
+      { label: "FIN / Fahrgestellnr.", value: "", secret: false },
+      { label: "Versicherung & Policennr.", value: "", secret: false },
+      { label: "Nächster TÜV / HU", value: "", secret: false },
+      { label: "Werkstatt / Kontakt", value: "", secret: false }
+    ]
+  },
+  {
+    id: "gaming",
+    label: "Gaming-Account",
+    titlePlaceholder: "z. B. Steam / Roblox / PSN",
+    suggestedChannelId: "ch-passwoerter",
+    suggestedTag: { name: "gaming", color: "rose" },
+    hasExpiryHint: false,
+    fields: [
+      { label: "Plattform / Spiel", value: "", secret: false },
+      { label: "Benutzername", value: "", secret: false },
+      { label: "E-Mail", value: "", secret: false },
+      { label: "Passwort", value: "", secret: true },
+      { label: "Backup- / Recovery-Code", value: "", secret: true }
+    ]
+  }
+];
+
+// =========================================================================
 // SVG ICONS (Solid Rounded Geometric Style)
 // =========================================================================
 export const ICONS = {
@@ -57,15 +191,28 @@ export const ICONS = {
   copy: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M8.5 3A2.5 2.5 0 0 0 6 5.5V7h7.5A3.5 3.5 0 0 1 17 10.5V17h1.5a2.5 2.5 0 0 0 2.5-2.5v-9A2.5 2.5 0 0 0 18.5 3h-10Z"/><rect x="3" y="8.5" width="12.5" height="12.5" rx="2.5"/></svg>`,
   edit: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M16.9 3.6a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3l-9.9 9.9a2.5 2.5 0 0 1-1.15.65l-3.4.85a1 1 0 0 1-1.22-1.22l.85-3.4c.1-.43.33-.83.65-1.15L16.9 3.6Z"/><rect x="13" y="19" width="7.5" height="2" rx="1"/></svg>`,
   trash: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M9.2 3A2.2 2.2 0 0 0 7 5.2V6H4.5a1.1 1.1 0 1 0 0 2.2h15a1.1 1.1 0 1 0 0-2.2H17v-.8A2.2 2.2 0 0 0 14.8 3H9.2Zm-3.3 7.2h12.2l-.7 8.4A2.6 2.6 0 0 1 14.8 21H9.2a2.6 2.6 0 0 1-2.6-2.4l-.7-8.4Zm4.6 2.6a.95.95 0 0 0-1.9 0v4.4a.95.95 0 1 0 1.9 0v-4.4Zm4.9 0a.95.95 0 0 0-1.9 0v4.4a.95.95 0 1 0 1.9 0v-4.4Z"/></svg>`,
+  restore: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>`,
+  calendar: `<svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>`,
   fileImage: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M6.5 3.5A3.5 3.5 0 0 0 3 7v10a3.5 3.5 0 0 0 3.5 3.5h11A3.5 3.5 0 0 0 21 17V7a3.5 3.5 0 0 0-3.5-3.5h-11ZM8.5 7.8a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4Zm-2 9.2h11l-3.4-4.6a1.1 1.1 0 0 0-1.75-.05L10.3 15l-1.2-1.4a1.1 1.1 0 0 0-1.7.05L6.5 17Z"/></svg>`,
   fileVideo: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M6.5 4A3.5 3.5 0 0 0 3 7.5v9A3.5 3.5 0 0 0 6.5 20h11a3.5 3.5 0 0 0 3.5-3.5v-9A3.5 3.5 0 0 0 17.5 4h-11Zm3.6 5.2a1 1 0 0 1 1.5-.86l4.6 2.8a1 1 0 0 1 0 1.72l-4.6 2.8a1 1 0 0 1-1.5-.86V9.2Z"/></svg>`,
+  fileAudio: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>`,
   filePdf: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M6.5 3A2.5 2.5 0 0 0 4 5.5v13A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5v-13A2.5 2.5 0 0 0 17.5 3h-11Zm2.3 6.2a1.1 1.1 0 1 0 0 2.2h6.4a1.1 1.1 0 1 0 0-2.2H8.8Zm0 4.4a1.1 1.1 0 1 0 0 2.2h6.4a1.1 1.1 0 1 0 0-2.2H8.8Z"/></svg>`,
   fileGeneric: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M3 7.5A3.5 3.5 0 0 1 6.5 4h2.9a2.5 2.5 0 0 1 1.77.73l1.1 1.1c.28.28.66.44 1.06.44H17.5A3.5 3.5 0 0 1 21 9.77V16.5A3.5 3.5 0 0 1 17.5 20h-11A3.5 3.5 0 0 1 3 16.5v-9Zm6.2 5.1a1.1 1.1 0 1 0 0 2.2h5.6a1.1 1.1 0 1 0 0-2.2H9.2Z"/></svg>`,
+  qr: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><path d="M14 14h3v3h-3z"></path><path d="M20 14v.01"></path><path d="M14 20h3"></path><path d="M20 17v3"></path></svg>`,
+  camera: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>`,
+  mic: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>`,
+  rotateCw: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>`,
+  arrowUp: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>`,
+  arrowDown: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>`,
   drive: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M18.5 19.5H7.2a5.2 5.2 0 0 1-.4-10.38A6.5 6.5 0 0 1 19.3 10.6a4.5 4.5 0 0 1-.8 8.9Z"/></svg>`,
   download: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>`,
   check: `<svg class="w-4 h-4 shrink-0 text-emerald-300 animate-pop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`,
+  checkTiny: `<svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`,
   playTiny: `<svg class="w-3 h-3 text-white drop-shadow" viewBox="0 0 24 24" fill="currentColor"><path d="M7.5 5.4a1.2 1.2 0 0 1 1.82-1.03l10.2 6.6a1.2 1.2 0 0 1 0 2.06l-10.2 6.6A1.2 1.2 0 0 1 7.5 18.6V5.4Z"/></svg>`,
   hash: `<svg class="w-3.5 h-3.5 shrink-0 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="9" x2="20" y2="9"></line><line x1="4" y1="15" x2="20" y2="15"></line><line x1="10" y1="3" x2="8" y2="21"></line><line x1="16" y1="3" x2="14" y2="21"></line></svg>`,
   pin: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M16 3a1 1 0 0 1 .7.3l4 4a1 1 0 0 1-.2 1.56l-3.2 1.92-.98 3.92a1 1 0 0 1-1.68.47L12 12.53l-4.8 4.8a1 1 0 0 1-1.42-1.42l4.8-4.8-2.64-2.64a1 1 0 0 1 .47-1.68l3.92-.98 1.92-3.2A1 1 0 0 1 16 3z"/></svg>`,
-  galleryIcon: `<svg class="w-3.5 h-3.5 shrink-0 opacity-80" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M6.5 3.5A3.5 3.5 0 0 0 3 7v10a3.5 3.5 0 0 0 3.5 3.5h11A3.5 3.5 0 0 0 21 17V7a3.5 3.5 0 0 0-3.5-3.5h-11ZM8.5 7.8a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4Zm-2 9.2h11l-3.4-4.6a1.1 1.1 0 0 0-1.75-.05L10.3 15l-1.2-1.4a1.1 1.1 0 0 0-1.7.05L6.5 17Z"/></svg>`
+  galleryIcon: `<svg class="w-3.5 h-3.5 shrink-0 opacity-80" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M6.5 3.5A3.5 3.5 0 0 0 3 7v10a3.5 3.5 0 0 0 3.5 3.5h11A3.5 3.5 0 0 0 21 17V7a3.5 3.5 0 0 0-3.5-3.5h-11ZM8.5 7.8a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4Zm-2 9.2h11l-3.4-4.6a1.1 1.1 0 0 0-1.75-.05L10.3 15l-1.2-1.4a1.1 1.1 0 0 0-1.7.05L6.5 17Z"/></svg>`,
+  sparkles: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.1 5.9L20 10l-5.9 2.1L12 18l-2.1-5.9L4 10l5.9-2.1L12 2zm7 13l1.05 2.95L23 19l-2.95 1.05L19 23l-1.05-2.95L15 19l2.95-1.05L19 15z"/></svg>`,
+  shield: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M11.35 2.17a1.5 1.5 0 0 1 1.3 0l7 3.3A1.5 1.5 0 0 1 20.5 6.8V12c0 5.02-3.4 8.58-7.95 9.88a1.9 1.9 0 0 1-1.1 0C6.9 20.58 3.5 17.02 3.5 12V6.8a1.5 1.5 0 0 1 .85-1.33l7-3.3Zm3.9 7.58a.95.95 0 0 0-1.34-1.34l-3.06 3.06-1.26-1.26a.95.95 0 1 0-1.34 1.34l1.93 1.93a.95.95 0 0 0 1.34 0l3.73-3.73Z"/></svg>`,
+  totp: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15.5 14"></polyline></svg>`
 };

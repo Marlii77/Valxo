@@ -192,6 +192,22 @@
         <button id="unlock-btn" type="submit" class="btn-primary w-full py-3 rounded-full text-sm font-semibold">
           <span id="unlock-btn-text">Entsperren</span>
         </button>
+
+        <!-- Biometrie-Entsperren (Face ID / Windows Hello per WebAuthn-PRF, Paket 2.7) -->
+        <button id="bio-unlock-btn" type="button" class="hidden btn-ghost w-full py-2.5 rounded-full text-xs font-semibold flex items-center justify-center gap-2 border-emerald-400/25 text-emerald-200 hover:bg-emerald-400/10">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"></path>
+            <path d="M14 13.12c0 2.38 0 6.38-1 8.88"></path>
+            <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"></path>
+            <path d="M2 12a10 10 0 0 1 18-6"></path>
+            <path d="M2 16h.01"></path>
+            <path d="M21.8 16c.2-2 .131-5.354 0-6"></path>
+            <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"></path>
+            <path d="M8.65 22c.21-.66.45-1.32.57-2"></path>
+            <path d="M9 6.8a6 6 0 0 1 9 5.2v2"></path>
+          </svg>
+          <span>Mit Face ID / Windows Hello entsperren</span>
+        </button>
       </form>
 
       <div id="lock-retry-wrap" class="hidden space-y-3">
@@ -333,6 +349,21 @@
               </button>
             </div>
 
+            <!-- Auto-Clipboard-Wipe Countdown Pill (Paket 2.3) -->
+            <div id="clipboard-pill" class="hidden flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-amber-400/12 border border-amber-400/30 text-[10px] sm:text-[11px] text-amber-200 font-mono" title="Zwischenablage wird automatisch geleert">
+              <span id="clipboard-timer">30s</span>
+              <button id="clipboard-clear-btn" type="button" title="Zwischenablage sofort leeren" aria-label="Zwischenablage sofort leeren" class="hover:text-white leading-none font-sans text-xs">&times;</button>
+            </div>
+
+            <!-- Stealth- / Schulterblick-Modus Toggle (Paket 2.2) -->
+            <button id="stealth-toggle-btn" type="button" class="btn-ghost p-2 rounded-xl flex items-center justify-center" title="Stealth-Modus / Schulterblick-Schutz (Strg+Shift+B)" aria-label="Stealth-Modus umschalten" aria-pressed="false">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
+                <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+                <line x1="1" y1="1" x2="23" y2="23"></line>
+              </svg>
+            </button>
+
             <div id="autolock-pill" class="hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.04] border border-white/[0.07] text-[11px] text-zinc-300 font-mono" title="Auto-Lock Countdown">
               <svg class="w-3.5 h-3.5 text-zinc-300" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19Zm.9 4.7a.9.9 0 1 0-1.8 0v5.1c0 .3.15.6.4.77l3.2 2.1a.9.9 0 1 0 1-1.5l-2.8-1.84V7.2Z" /></svg>
               <span id="autolock-timer">05:00</span>
@@ -360,7 +391,10 @@
         <!-- Dashboard Overview Cards (kompakt ausgeblendet im fokussierten Chat-Modus) -->
         <section id="overview-cards" class="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 mb-4">
           <div class="glass-card rounded-2xl p-4 min-w-0">
-            <div class="text-[11px] font-medium text-zinc-400 truncate">Gespeicherte Einträge</div>
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-[11px] font-medium text-zinc-400 truncate">Gespeicherte Einträge</div>
+              <button id="stat-expiring-btn" type="button" class="hidden text-[10px] font-medium px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-200 border border-amber-400/30 hover:bg-amber-500/25 transition-colors shrink-0">0 laufen ab</button>
+            </div>
             <div class="flex items-baseline gap-2 mt-2">
               <span id="stat-entries" class="text-2xl font-semibold tracking-tight text-white">0</span>
               <span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-emerald-400/10 text-emerald-300 border border-emerald-400/20">AES-256</span>
@@ -368,7 +402,10 @@
           </div>
 
           <div class="glass-card rounded-2xl p-4 min-w-0">
-            <div class="text-[11px] font-medium text-zinc-400 truncate">Verschlüsselte Dateien</div>
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-[11px] font-medium text-zinc-400 truncate">Verschlüsselte Dateien</div>
+              <button id="overview-gallery-btn" type="button" class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-zinc-200 border border-white/[0.1] transition-colors shrink-0">Galerie →</button>
+            </div>
             <div class="flex items-baseline gap-2 mt-2 min-w-0">
               <span id="stat-files" class="text-2xl font-semibold tracking-tight text-white">0</span>
               <span id="stat-files-size" class="text-[11px] text-zinc-400 font-mono truncate">0 B</span>
@@ -387,24 +424,47 @@
           </div>
         </section>
 
-        <!-- Search Bar + Count -->
-        <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 mb-3">
+        <!-- Search Bar + Sort + Quick-Search (Strg+K) -->
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 mb-2.5">
           <div class="relative flex-1">
             <svg class="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M10.5 3a7.5 7.5 0 1 0 4.54 13.47l4.24 4.25a1.25 1.25 0 0 0 1.77-1.77l-4.25-4.24A7.5 7.5 0 0 0 10.5 3Zm-5 7.5a5 5 0 1 1 10 0 5 5 0 0 1-10 0Z" /></svg>
             <input
               id="search-input"
               type="search"
-              placeholder="Suche in diesem Channel nach Titel, Text, Passwort-Label, Datei..."
-              class="glass-input w-full rounded-2xl pl-10 pr-4 py-2.5 text-sm"
+              placeholder="Suche nach Titel, Text, #Tag, Passwort-Label, Datei..."
+              class="glass-input w-full rounded-2xl pl-10 pr-20 py-2.5 text-sm"
             />
+            <button id="open-quick-search-btn" type="button" title="Globale Schnellsuche (Strg+K)" aria-label="Globale Schnellsuche öffnen" class="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] text-[10px] font-mono text-zinc-300 hover:text-white transition-colors">
+              Strg+K
+            </button>
           </div>
-          <div class="hidden sm:flex items-center text-xs text-zinc-400 px-2 shrink-0">
-            <span id="entry-count">0 Einträge</span>
+          <div class="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+            <select id="sort-select" aria-label="Sortierung" class="glass-input rounded-xl px-3 py-2 text-xs font-medium text-zinc-200">
+              <option value="newest">Sortieren: Neueste</option>
+              <option value="title-asc">Sortieren: A–Z</option>
+              <option value="size-desc">Sortieren: Größe</option>
+              <option value="expiry-asc">Sortieren: Ablaufdatum</option>
+            </select>
+            <span id="entry-count" class="text-xs text-zinc-400 px-1 shrink-0">0 Einträge</span>
           </div>
         </div>
 
+        <!-- Farbige Tag-Filterleiste + Aktive Filter -->
+        <div id="tag-filter-bar" class="hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2 mb-2"></div>
+
         <!-- Mobile Quick Channel Pills -->
         <div id="category-pills" class="lg:hidden flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 mb-3"></div>
+
+        <!-- Papierkorb-Hinweis-Banner (nur im Papierkorb sichtbar) -->
+        <div id="trash-banner" class="hidden glass-card rounded-2xl px-4 py-3 mb-4 flex flex-wrap items-center justify-between gap-3 border-rose-500/20">
+          <div class="min-w-0">
+            <div class="text-xs font-semibold text-white">Papierkorb (Soft-Delete)</div>
+            <div class="text-[11px] text-zinc-400 mt-0.5">Gelöschte Einträge &amp; verschlüsselte Dateien bleiben hier sicher, bis du sie wiederherstellst oder endgültig entfernst.</div>
+          </div>
+          <button id="empty-trash-btn" type="button" class="px-3.5 py-2 rounded-full text-xs font-semibold text-rose-300 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/25 transition-colors shrink-0">
+            Papierkorb leeren
+          </button>
+        </div>
 
         <!-- VIEW 1: KARTEN-MODUS (Tresor Grid) -->
         <div id="entries-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
@@ -421,7 +481,8 @@
           <div id="chat-stream" class="space-y-3"></div>
         </div>
 
-        <!-- VIEW 3: GALERIE-MODUS (Verschlüsselte Medien & Dateien) -->
+        <!-- VIEW 3: GALERIE-MODUS (Globale & Channel Medien-Galerie mit Typ-Filter, Paket 3.2) -->
+        <div id="gallery-filter-bar" class="hidden flex items-center justify-between gap-3 pb-3 mb-1"></div>
         <div id="gallery-grid" class="hidden grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4"></div>
 
         <!-- Empty State -->
@@ -487,9 +548,18 @@
           </div>
 
           <!-- Haupt-Eingabeleiste -->
-          <div class="flex items-end gap-1.5 sm:gap-2 bg-[#12161b] border border-white/[0.09] focus-within:border-emerald-300/40 rounded-2xl p-1.5 transition-colors">
+          <div class="flex items-end gap-1 sm:gap-1.5 bg-[#12161b] border border-white/[0.09] focus-within:border-emerald-300/40 rounded-2xl p-1.5 transition-colors">
             <button id="chat-attach-btn" type="button" title="Foto, Video, PDF anhängen" aria-label="Datei anhängen" class="w-9 h-9 rounded-xl bg-white/[0.05] hover:bg-white/[0.11] text-zinc-300 hover:text-white flex items-center justify-center shrink-0 transition-colors">
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg>
+            </button>
+            <button id="chat-camera-btn" type="button" title="Kamera-Scan (Dokument/Foto)" aria-label="Kamera-Scan" class="w-9 h-9 rounded-xl bg-white/[0.05] hover:bg-white/[0.11] text-zinc-300 hover:text-emerald-300 flex items-center justify-center shrink-0 transition-colors">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+            </button>
+            <button id="chat-pdf-btn" type="button" title="Mehrere Fotos als 1 PDF erstellen" aria-label="Fotos zu PDF" class="hidden sm:flex w-9 h-9 rounded-xl bg-white/[0.05] hover:bg-rose-500/15 text-zinc-300 hover:text-rose-300 items-center justify-center shrink-0 transition-colors">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M6.5 3A2.5 2.5 0 0 0 4 5.5v13A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5v-13A2.5 2.5 0 0 0 17.5 3h-11Zm2.3 6.2a1.1 1.1 0 1 0 0 2.2h6.4a1.1 1.1 0 1 0 0-2.2H8.8Zm0 4.4a1.1 1.1 0 1 0 0 2.2h6.4a1.1 1.1 0 1 0 0-2.2H8.8Z"/></svg>
+            </button>
+            <button id="chat-voice-btn" type="button" title="Verschlüsselte Sprachnotiz aufnehmen" aria-label="Sprachnotiz aufnehmen" class="w-9 h-9 rounded-xl bg-white/[0.05] hover:bg-violet-500/15 text-zinc-300 hover:text-violet-300 flex items-center justify-center shrink-0 transition-colors">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
             </button>
             <button id="chat-toggle-secret-btn" type="button" title="Passwort-Karte hinzufügen" aria-label="Passwort-Karte hinzufügen" class="w-9 h-9 rounded-xl bg-white/[0.05] hover:bg-emerald-400/15 text-zinc-300 hover:text-emerald-300 flex items-center justify-center shrink-0 transition-colors">
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M15.2 3.5a5.3 5.3 0 0 0-4.96 7.15l-6.3 6.3a1.5 1.5 0 0 0-.44 1.06v1.74A1.25 1.25 0 0 0 4.75 21h1.74c.4 0 .78-.16 1.06-.44l1.1-1.1v-1.71h1.71l1.1-1.1h1.71l1.02-1.02A5.3 5.3 0 1 0 15.2 3.5Zm1.3 4a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z"/></svg>
@@ -629,6 +699,12 @@
       <form id="entry-form" class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 space-y-5 pb-safe">
         <input type="hidden" id="entry-id" />
 
+        <!-- Schnell-Vorlagen (Templates, Paket 1.1) -->
+        <div id="entry-templates-wrap" class="space-y-1.5">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Schnell-Vorlage wählen</div>
+          <div id="entry-templates-bar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+        </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
             <label for="entry-title" class="block text-xs font-medium text-zinc-400 mb-1.5">Titel</label>
@@ -640,17 +716,49 @@
           </div>
         </div>
 
-        <!-- Datenfelder -->
+        <!-- Ablaufdatum & Farbige Tags (Paket 1.2 + 1.3) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="entry-expires-at" class="block text-xs font-medium text-zinc-400 mb-1.5">Ablaufdatum <span class="text-zinc-500 font-normal">(optional)</span></label>
+            <div class="flex items-center gap-1.5">
+              <input id="entry-expires-at" type="date" class="glass-input flex-1 min-w-0 rounded-xl px-3 py-2 text-xs font-mono" />
+              <button id="entry-expires-clear-btn" type="button" title="Ablaufdatum entfernen" aria-label="Ablaufdatum entfernen" class="btn-ghost px-2.5 py-2 rounded-xl text-xs text-zinc-400 hover:text-white shrink-0">&times;</button>
+            </div>
+          </div>
+          <div>
+            <label for="entry-tag-input" class="block text-xs font-medium text-zinc-400 mb-1.5">Tags <span class="text-zinc-500 font-normal">(z. B. #steuer, #2026)</span></label>
+            <div class="flex items-center gap-1.5">
+              <input id="entry-tag-input" type="text" list="entry-tag-suggestions" maxlength="24" placeholder="#wichtig" autocomplete="off" class="glass-input flex-1 min-w-0 rounded-xl px-3 py-2 text-xs font-mono" />
+              <datalist id="entry-tag-suggestions"></datalist>
+              <button id="add-tag-btn" type="button" class="btn-ghost px-3 py-2 rounded-xl text-xs font-semibold shrink-0">+</button>
+            </div>
+          </div>
+        </div>
+        <div class="space-y-2 -mt-2">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div id="entry-tag-colors" class="flex items-center gap-1.5" aria-label="Tag-Farbe"></div>
+            <span class="text-[10px] text-zinc-500">Farbe wählen &amp; Enter drücken</span>
+          </div>
+          <div id="tags-editor-list" class="flex items-center gap-1.5 flex-wrap"></div>
+        </div>
+
+        <!-- Datenfelder (inkl. 2FA-TOTP & Passwort-Generator) -->
         <div>
-          <div class="flex items-center justify-between gap-2 mb-2">
+          <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
             <label class="text-xs font-medium text-zinc-400">Datenfelder</label>
-            <button id="add-field-btn" type="button" class="text-[11px] font-medium text-zinc-200 hover:text-white bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 px-2.5 py-1.5 rounded-lg transition-colors flex items-center gap-1 shrink-0">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <line x1="12" y1="5" x2="12" y2="19"></line>
-                <line x1="5" y1="12" x2="19" y2="12"></line>
-              </svg>
-              <span>Feld hinzufügen</span>
-            </button>
+            <div class="flex items-center gap-1.5">
+              <button id="add-totp-btn" type="button" class="text-[11px] font-medium text-emerald-200 hover:text-white bg-emerald-400/10 hover:bg-emerald-400/20 border border-emerald-400/25 px-2.5 py-1.5 rounded-lg transition-colors flex items-center gap-1 shrink-0">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15.5 14"></polyline></svg>
+                <span>+ 2FA / TOTP</span>
+              </button>
+              <button id="add-field-btn" type="button" class="text-[11px] font-medium text-zinc-200 hover:text-white bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 px-2.5 py-1.5 rounded-lg transition-colors flex items-center gap-1 shrink-0">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="12" y1="5" x2="12" y2="19"></line>
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                <span>Feld hinzufügen</span>
+              </button>
+            </div>
           </div>
           <div id="fields-editor" class="space-y-2.5"></div>
         </div>
@@ -671,6 +779,28 @@
             <button id="entry-drive-connect-btn" type="button" class="text-[11px] font-semibold text-[#08110e] bg-[#c9f8e6] hover:bg-[#dcfff2] px-2.5 py-1 rounded-lg transition-colors shrink-0">
               Verbinden
             </button>
+          </div>
+
+          <!-- Foto-Komprimierung & Medien-Schnellaktionen (Paket 3.3, 3.4, 3.5) -->
+          <div class="space-y-2 mb-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-medium text-zinc-400">Foto-Qualität beim Upload</span>
+            </div>
+            <div id="entry-photo-compression" class="flex items-center gap-1 p-1 rounded-xl bg-black/35 border border-white/[0.08]"></div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button id="entry-camera-btn" type="button" class="btn-ghost py-2 px-2.5 rounded-xl text-[11px] font-medium flex items-center justify-center gap-1.5">
+                <svg class="w-3.5 h-3.5 accent-text shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+                <span class="truncate">Kamera</span>
+              </button>
+              <button id="entry-pdf-btn" type="button" class="btn-ghost py-2 px-2.5 rounded-xl text-[11px] font-medium flex items-center justify-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-rose-300 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M6.5 3A2.5 2.5 0 0 0 4 5.5v13A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5v-13A2.5 2.5 0 0 0 17.5 3h-11Zm2.3 6.2a1.1 1.1 0 1 0 0 2.2h6.4a1.1 1.1 0 1 0 0-2.2H8.8Zm0 4.4a1.1 1.1 0 1 0 0 2.2h6.4a1.1 1.1 0 1 0 0-2.2H8.8Z"/></svg>
+                <span class="truncate">Fotos → PDF</span>
+              </button>
+              <button id="entry-voice-btn" type="button" class="btn-ghost py-2 px-2.5 rounded-xl text-[11px] font-medium flex items-center justify-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-violet-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+                <span class="truncate">Sprachnotiz</span>
+              </button>
+            </div>
           </div>
 
           <div
@@ -697,7 +827,19 @@
 
         <div>
           <label for="entry-note" class="block text-xs font-medium text-zinc-400 mb-1.5">Optionale Notiz</label>
-          <textarea id="entry-note" rows="3" placeholder="Zusätzliche Hinweise, Ablaufdaten, Ansprechpartner..." class="glass-input w-full rounded-xl px-3.5 py-2.5 text-sm resize-none"></textarea>
+          <textarea id="entry-note" rows="3" placeholder="Hinweise, [ ] Checkliste, ||Spoiler||, Links oder Telefonnummern..." class="glass-input w-full rounded-xl px-3.5 py-2.5 text-sm resize-none"></textarea>
+        </div>
+
+        <!-- Eintrags-Verlauf / Versionierung (letzte 5 Stände, Paket 2.6) -->
+        <div id="entry-history-wrap" class="hidden rounded-2xl bg-white/[0.025] border border-white/[0.07] overflow-hidden">
+          <button id="entry-history-toggle-btn" type="button" class="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-medium text-zinc-300 hover:text-white hover:bg-white/[0.04] transition-colors">
+            <span class="flex items-center gap-2">
+              <svg class="w-3.5 h-3.5 text-zinc-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+              <span>Verlauf (<span id="entry-history-count">0</span> frühere Stände)</span>
+            </span>
+            <span class="text-[10px] text-zinc-500">Anzeigen</span>
+          </button>
+          <div id="entry-history-list" class="hidden border-t border-white/[0.06] p-3 space-y-2 max-h-56 overflow-y-auto"></div>
         </div>
 
         <!-- Upload-Fortschritt (mit Speed, ETA & Abbrechen für GB-Uploads) -->
@@ -719,7 +861,7 @@
 
         <div class="flex items-center justify-between gap-2 pt-2">
           <button id="delete-entry-btn" type="button" class="hidden px-3.5 py-2.5 rounded-full text-xs font-medium text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition-colors">
-            Löschen
+            In Papierkorb
           </button>
           <div class="flex items-center gap-2 ml-auto">
             <button id="cancel-entry-btn" type="button" class="btn-ghost px-4 py-2.5 rounded-full text-xs font-medium">Abbrechen</button>
@@ -777,6 +919,20 @@
                 <span>Synchronisieren</span>
               </button>
             </div>
+
+            <!-- Firestore Skalierung (Multi-Channel Schema v2, Paket 4) -->
+            <div class="pt-3 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-semibold text-white">Firestore Architektur</span>
+                  <span id="schema-version-badge" class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/[0.07] text-zinc-300 border border-white/10">Schema v1</span>
+                </div>
+                <div id="schema-version-desc" class="text-[11px] text-zinc-400 mt-0.5">Aktuell 1-MB-Limit gesamt · Skalierbar auf 1 MB pro Channel</div>
+              </div>
+              <button id="open-migration-modal-btn" type="button" class="btn-ghost px-3 py-1.5 rounded-full text-xs font-medium shrink-0">
+                Auf v2 skalieren
+              </button>
+            </div>
           </div>
         </div>
 
@@ -814,28 +970,130 @@
                 Trennen
               </button>
             </div>
+
+            <div class="pt-3 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2.5">
+              <div class="min-w-0">
+                <div class="text-xs font-medium text-white">Speicher-Analyse &amp; Drive-Manager</div>
+                <div class="text-[11px] text-zinc-400 mt-0.5">Limit-Check, größte Dateien &amp; verwaiste Drive-Dateien</div>
+              </div>
+              <button id="open-storage-manager-btn" type="button" class="btn-ghost px-3.5 py-2 rounded-full text-xs font-medium shrink-0">
+                Öffnen
+              </button>
+            </div>
+
+            <div class="pt-3 border-t border-white/[0.06] flex items-center justify-between gap-4">
+              <div class="min-w-0">
+                <div class="text-xs font-medium text-white">Standard Foto-Komprimierung</div>
+                <div class="text-[11px] text-zinc-400 mt-0.5">Vor der Verschlüsselung im Browser</div>
+              </div>
+              <select id="settings-photo-compression" class="glass-input rounded-xl px-3 py-1.5 text-xs font-medium shrink-0">
+                <option value="original">Original</option>
+                <option value="optimized">Optimiert (~400 KB)</option>
+                <option value="document">Dokument S/W</option>
+              </select>
+            </div>
           </div>
           <p class="text-[11px] text-zinc-400 bg-white/[0.03] border border-white/[0.07] rounded-xl px-3.5 py-2.5 mt-2.5 leading-relaxed">
             Valxo nutzt den sicheren Minimal-Zugriff (<span class="font-mono text-zinc-300">drive.file</span>) und legt einen eigenen Ordner <span class="text-zinc-200 font-medium">Valxo</span> mit Unterordnern pro Channel an. Alle Uploads werden vorab per AES-256-GCM verschlüsselt.
           </p>
         </div>
 
-        <!-- Sicherheit & Auto-Lock -->
+        <!-- Design-Themes (Paket 1.8) -->
         <div>
-          <h3 class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-3">Sicherheit</h3>
-          <div class="glass-card rounded-2xl p-4 flex items-center justify-between gap-4">
-            <div class="min-w-0">
-              <div class="text-sm font-medium text-white">Auto-Lock bei Inaktivität</div>
-              <div class="text-xs text-zinc-400 mt-0.5">Löscht Schlüssel aus dem RAM</div>
+          <h3 class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-3">Design-Theme</h3>
+          <div id="settings-themes-grid" class="grid grid-cols-2 gap-2.5"></div>
+        </div>
+
+        <!-- Sicherheit, Auto-Lock & Ablaufdaten -->
+        <div>
+          <h3 class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-3">Sicherheit &amp; Erinnerungen</h3>
+          <div class="glass-card rounded-2xl p-4 space-y-3.5">
+            <div class="flex items-center justify-between gap-4">
+              <div class="min-w-0">
+                <div class="text-sm font-medium text-white">Auto-Lock bei Inaktivität</div>
+                <div class="text-xs text-zinc-400 mt-0.5">Löscht Schlüssel aus dem RAM</div>
+              </div>
+              <select id="autolock-select" class="glass-input rounded-xl px-3 py-2 text-xs font-medium shrink-0">
+                <option value="1">1 Min.</option>
+                <option value="2">2 Min.</option>
+                <option value="5">5 Min.</option>
+                <option value="10">10 Min.</option>
+                <option value="0">Aus</option>
+              </select>
             </div>
-            <select id="autolock-select" class="glass-input rounded-xl px-3 py-2 text-xs font-medium shrink-0">
-              <option value="1">1 Min.</option>
-              <option value="2">2 Min.</option>
-              <option value="5">5 Min.</option>
-              <option value="10">10 Min.</option>
-              <option value="0">Aus</option>
-            </select>
+            <div class="pt-3 border-t border-white/[0.06] flex items-center justify-between gap-4">
+              <div class="min-w-0">
+                <div class="text-sm font-medium text-white">Ablauf-Vorwarnzeit</div>
+                <div class="text-xs text-zinc-400 mt-0.5">Warn-Badge vor Fristende</div>
+              </div>
+              <select id="expiry-warn-select" class="glass-input rounded-xl px-3 py-2 text-xs font-medium shrink-0">
+                <option value="30">30 Tage</option>
+                <option value="60">60 Tage</option>
+                <option value="90">90 Tage</option>
+              </select>
+            </div>
+            <div class="pt-3 border-t border-white/[0.06] flex items-center justify-between gap-4">
+              <div class="min-w-0">
+                <div class="text-sm font-medium text-white">Auto-Stealth bei Fensterwechsel</div>
+                <div class="text-xs text-zinc-400 mt-0.5">Verpixelt Inhalte bei Tab-/App-Wechsel</div>
+              </div>
+              <label class="inline-flex items-center cursor-pointer shrink-0">
+                <input id="stealth-autoblur-toggle" type="checkbox" class="sr-only peer" />
+                <span class="w-10 h-6 rounded-full bg-white/10 border border-white/15 peer-checked:bg-emerald-400/35 peer-checked:border-emerald-300/60 relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:rounded-full after:bg-zinc-200 peer-checked:after:translate-x-4 peer-checked:after:bg-emerald-200 after:transition-transform"></span>
+              </label>
+            </div>
           </div>
+
+          <!-- Master-Passwort (DEK v2), Biometrie, Sicherheits-Check & Recovery-Kit (Paket 2) -->
+          <div class="glass-card rounded-2xl p-4 mt-3 space-y-3.5">
+            <div class="flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-semibold text-white">Master-Passwort</span>
+                  <span id="vault-format-badge" class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/[0.07] text-zinc-300 border border-white/10">v1</span>
+                </div>
+                <div class="text-[11px] text-zinc-400 mt-0.5">Änderbar per DEK ohne Datei-Re-Upload</div>
+              </div>
+              <button id="open-change-pw-btn" type="button" class="btn-ghost px-3 py-1.5 rounded-full text-xs font-medium shrink-0">Ändern</button>
+            </div>
+
+            <div class="pt-3 border-t border-white/[0.06] space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2.5">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span id="bio-status-dot" class="w-2 h-2 rounded-full bg-zinc-500 shrink-0"></span>
+                  <div class="min-w-0">
+                    <div class="text-xs font-semibold text-white">Biometrie (Face ID / Windows Hello)</div>
+                    <div id="bio-status-text" class="text-[11px] text-zinc-400 truncate mt-0.5">Auf diesem Gerät nicht eingerichtet</div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button id="bio-setup-btn" type="button" class="btn-primary px-3 py-1.5 rounded-full text-[11px] font-semibold">Einrichten</button>
+                  <button id="bio-remove-btn" type="button" class="hidden btn-ghost px-3 py-1.5 rounded-full text-[11px] font-medium text-rose-300">Entfernen</button>
+                </div>
+              </div>
+              <form id="bio-enroll-form" class="hidden rounded-xl bg-black/35 border border-white/[0.08] p-3 space-y-2.5">
+                <div class="text-[11px] text-zinc-300">Bestätige einmal dein Master-Passwort, um den DEK per WebAuthn-PRF lokal zu schützen:</div>
+                <div class="flex items-center gap-2">
+                  <input id="bio-confirm-pw" type="password" autocomplete="current-password" placeholder="Aktuelles Master-Passwort" class="glass-input flex-1 min-w-0 rounded-xl px-3 py-2 text-xs" />
+                  <button id="bio-confirm-submit" type="submit" class="btn-primary px-3.5 py-2 rounded-xl text-xs font-semibold shrink-0">Aktivieren</button>
+                  <button id="bio-confirm-cancel" type="button" class="btn-ghost px-2.5 py-2 rounded-xl text-xs shrink-0">&times;</button>
+                </div>
+                <p id="bio-enroll-error" class="hidden text-[11px] text-rose-300 leading-relaxed"></p>
+              </form>
+            </div>
+
+            <div class="pt-3 border-t border-white/[0.06] grid grid-cols-2 gap-2">
+              <button id="open-security-audit-btn" type="button" class="btn-ghost py-2.5 px-3 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5">
+                <svg class="w-3.5 h-3.5 accent-text shrink-0" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M11.35 2.17a1.5 1.5 0 0 1 1.3 0l7 3.3A1.5 1.5 0 0 1 20.5 6.8V12c0 5.02-3.4 8.58-7.95 9.88a1.9 1.9 0 0 1-1.1 0C6.9 20.58 3.5 17.02 3.5 12V6.8a1.5 1.5 0 0 1 .85-1.33l7-3.3Z"/></svg>
+                <span>Sicherheits-Check</span>
+              </button>
+              <button id="open-recovery-kit-btn" type="button" class="btn-ghost py-2.5 px-3 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-zinc-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+                <span>Notfall-Kit</span>
+              </button>
+            </div>
+          </div>
+
           <p class="text-[11px] text-zinc-400 bg-white/[0.03] border border-white/[0.07] rounded-xl px-3.5 py-2.5 mt-2.5 leading-relaxed">
             Hinweis: Dein Master-Passwort verlässt niemals dein Gerät. Wenn du es vergisst, können die verschlüsselten Daten nicht wiederhergestellt werden.
           </p>
@@ -846,7 +1104,7 @@
           <h3 class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-3">Verschlüsseltes Backup</h3>
           <div class="glass-card rounded-2xl p-4 space-y-3">
             <p class="text-xs text-zinc-400 leading-relaxed">
-              Exportiert den reinen AES-256-GCM-verschlüsselten Blob als JSON-Datei (Dateianhänge liegen separat verschlüsselt in Google Drive bzw. Firestore).
+              Exportiert den reinen AES-256-GCM-verschlüsselten Tresor als JSON-Datei (unterstützt v1-Einzeldokument &amp; v2-Multi-Channel; Dateianhänge liegen separat verschlüsselt in Drive/Firestore).
             </p>
             <div class="grid grid-cols-2 gap-2.5">
               <button id="export-backup-btn" type="button" class="btn-ghost py-2.5 px-3 rounded-full text-xs font-medium flex items-center justify-center gap-2">
@@ -873,24 +1131,42 @@
   </div>
 
   <!-- =========================================
-       MODAL: FILE VIEWER (Mobile-Safe!)
+       MODAL: FILE VIEWER (Galerie-Navigation, Swipe & Image-Zoom, Paket 3.1)
        ========================================= -->
   <div id="viewer-modal" class="hidden fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-md px-0 sm:p-4 modal-overlay">
     <div class="glass modal-sheet w-full max-w-4xl rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden animate-fade-up border-b-0 sm:border-b">
-      <div class="shrink-0 flex items-center justify-between gap-3 px-5 py-4 border-b border-white/[0.08] bg-[#12161a]/95">
-        <div class="min-w-0">
-          <h2 id="viewer-title" class="text-sm font-semibold text-white truncate">Datei</h2>
+      <div class="shrink-0 flex items-center justify-between gap-2.5 px-4 sm:px-5 py-3.5 border-b border-white/[0.08] bg-[#12161a]/95">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2 min-w-0">
+            <h2 id="viewer-title" class="text-sm font-semibold text-white truncate">Datei</h2>
+            <span id="viewer-counter" class="hidden text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/[0.08] text-zinc-200 border border-white/10 shrink-0">1 / 1</span>
+          </div>
           <p id="viewer-meta" class="text-[11px] text-zinc-400 truncate mt-0.5">-</p>
         </div>
-        <button id="close-viewer-modal" type="button" aria-label="Schließen" class="w-9 h-9 rounded-xl bg-white/[0.07] hover:bg-white/[0.14] border border-white/10 flex items-center justify-center text-zinc-200 hover:text-white transition-colors shrink-0">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
-        </button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <!-- Bild-Zoom-Steuerung -->
+          <div id="viewer-zoom-controls" class="hidden flex items-center gap-1 rounded-xl bg-white/[0.05] border border-white/[0.09] p-0.5">
+            <button id="viewer-zoom-out-btn" type="button" title="Verkleinern (-)" aria-label="Verkleinern" class="w-7 h-7 rounded-lg text-zinc-300 hover:text-white hover:bg-white/10 text-sm font-mono flex items-center justify-center">−</button>
+            <button id="viewer-zoom-reset-btn" type="button" title="Zoom zurücksetzen (0)" class="px-1.5 h-7 rounded-lg text-[10px] font-mono text-zinc-200 hover:text-white hover:bg-white/10">100%</button>
+            <button id="viewer-zoom-in-btn" type="button" title="Vergrößern (+)" aria-label="Vergrößern" class="w-7 h-7 rounded-lg text-zinc-300 hover:text-white hover:bg-white/10 text-sm font-mono flex items-center justify-center">+</button>
+          </div>
+          <button id="close-viewer-modal" type="button" aria-label="Schließen" class="w-9 h-9 rounded-xl bg-white/[0.07] hover:bg-white/[0.14] border border-white/10 flex items-center justify-center text-zinc-200 hover:text-white transition-colors shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
       </div>
 
-      <div class="flex-1 min-h-[240px] overflow-auto overscroll-contain p-4 sm:p-5 flex flex-col items-center justify-center bg-black/35">
+      <div id="viewer-stage" class="relative flex-1 min-h-[260px] overflow-hidden p-4 sm:p-5 flex flex-col items-center justify-center bg-black/40">
+        <!-- Galerie-Pfeile (links/rechts) -->
+        <button id="viewer-prev-btn" type="button" title="Vorherige Datei (←)" aria-label="Vorherige Datei" class="hidden viewer-nav-btn absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        </button>
+        <button id="viewer-next-btn" type="button" title="Nächste Datei (→)" aria-label="Nächste Datei" class="hidden viewer-nav-btn absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </button>
         <!-- Loading / Decryption State -->
         <div id="viewer-loading" class="w-full max-w-sm text-center space-y-3 py-8">
           <div class="w-10 h-10 rounded-2xl bg-white/[0.06] border border-white/10 flex items-center justify-center mx-auto">
@@ -976,6 +1252,497 @@
   </div>
 
   <!-- =========================================
+       MODAL: GLOBALE SCHNELLSUCHE (Strg+K / Cmd+K)
+       ========================================= -->
+  <div id="quick-search-modal" class="hidden fixed inset-0 z-[65] flex items-start justify-center bg-black/75 backdrop-blur-sm p-3 sm:pt-20 modal-overlay">
+    <div class="glass modal-sheet w-full max-w-xl rounded-3xl flex flex-col overflow-hidden animate-fade-up border border-white/[0.12]">
+      <div class="shrink-0 flex items-center gap-2.5 px-4 py-3.5 border-b border-white/[0.08] bg-[#12161a]/95">
+        <svg class="w-4 h-4 text-zinc-400 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M10.5 3a7.5 7.5 0 1 0 4.54 13.47l4.24 4.25a1.25 1.25 0 0 0 1.77-1.77l-4.25-4.24A7.5 7.5 0 0 0 10.5 3Zm-5 7.5a5 5 0 1 1 10 0 5 5 0 0 1-10 0Z" /></svg>
+        <input id="quick-search-input" type="search" autocomplete="off" placeholder="Alle Channels, Einträge, #Tags &amp; Dateien durchsuchen..." class="flex-1 min-w-0 bg-transparent border-0 text-sm text-white placeholder-zinc-500 focus:outline-none" />
+        <button id="close-quick-search-modal" type="button" class="px-2 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[10px] font-mono text-zinc-300 shrink-0">ESC</button>
+      </div>
+      <div id="quick-search-results" class="flex-1 min-h-0 max-h-[60dvh] overflow-y-auto overscroll-contain p-2.5 space-y-1"></div>
+      <div class="shrink-0 px-4 py-2.5 border-t border-white/[0.06] bg-[#0e1115]/90 flex items-center justify-between text-[10px] text-zinc-500 font-mono">
+        <span>↑↓ navigieren · Enter öffnen</span>
+        <span>Zero-Knowledge Suche im RAM</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================
+       GLOBAL DRAG & DROP OVERLAY (Paket 1.7)
+       ========================================= -->
+  <div id="global-drop-overlay" class="hidden fixed inset-0 z-[80] bg-black/75 backdrop-blur-md flex items-center justify-center p-6 pointer-events-none">
+    <div class="global-drop-box max-w-md w-full rounded-3xl p-8 text-center space-y-3 animate-fade-up">
+      <div class="w-14 h-14 rounded-2xl bg-white/[0.07] border border-white/15 flex items-center justify-center mx-auto accent-text">
+        <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="17 8 12 3 7 8"></polyline>
+          <line x1="12" y1="3" x2="12" y2="15"></line>
+        </svg>
+      </div>
+      <h3 id="global-drop-title" class="text-base font-semibold text-white">Dateien hier ablegen</h3>
+      <p id="global-drop-sub" class="text-xs text-zinc-300 leading-relaxed">
+        Werden lokal per AES-256-GCM verschlüsselt und als Anhang übernommen.
+      </p>
+    </div>
+  </div>
+
+  <!-- =========================================
+       MODAL: MASTER-PASSWORT ÄNDERN (DEK v2, Paket 2.1)
+       ========================================= -->
+  <div id="change-pw-modal" class="hidden fixed inset-0 z-[65] flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm px-0 sm:p-4 modal-overlay">
+    <div class="glass modal-sheet w-full max-w-md rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden animate-fade-up border-b-0 sm:border-b">
+      <div class="shrink-0 flex items-center justify-between gap-3 px-5 py-4 border-b border-white/[0.08] bg-[#12161a]/95">
+        <h2 class="text-base font-semibold text-white truncate">Master-Passwort ändern</h2>
+        <button id="close-change-pw-modal" type="button" aria-label="Schließen" class="w-9 h-9 rounded-xl bg-white/[0.07] hover:bg-white/[0.14] border border-white/10 flex items-center justify-center text-zinc-200 hover:text-white transition-colors shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <form id="change-pw-form" class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 space-y-4 pb-safe">
+        <p class="text-xs text-zinc-400 leading-relaxed bg-white/[0.03] border border-white/[0.07] rounded-xl px-3.5 py-2.5">
+          Valxo nutzt <span class="text-zinc-200 font-medium">DEK-Wrapping (v2)</span>: Dein Daten-Schlüssel wird mit dem neuen Master-Passwort neu eingewickelt – alle bestehenden Google-Drive- und Firestore-Dateien bleiben sofort ohne Re-Upload lesbar.
+        </p>
+        <div>
+          <label for="cpw-current" class="block text-xs font-medium text-zinc-400 mb-1.5">Aktuelles Master-Passwort</label>
+          <input id="cpw-current" type="password" required autocomplete="current-password" placeholder="Aktuelles Passwort eingeben" class="glass-input w-full rounded-xl px-3.5 py-2.5 text-sm" />
+        </div>
+        <div>
+          <label for="cpw-new" class="block text-xs font-medium text-zinc-400 mb-1.5">Neues Master-Passwort (mind. 8 Zeichen)</label>
+          <input id="cpw-new" type="password" required autocomplete="new-password" placeholder="Neues starkes Master-Passwort" class="glass-input w-full rounded-xl px-3.5 py-2.5 text-sm" />
+          <div class="mt-2 space-y-1">
+            <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden"><div id="cpw-strength-bar" class="h-full bg-zinc-600 rounded-full transition-all duration-200" style="width: 0%"></div></div>
+            <div id="cpw-strength-label" class="text-[10px] font-mono text-zinc-500">Mindestens 8 Zeichen</div>
+          </div>
+        </div>
+        <div>
+          <label for="cpw-confirm" class="block text-xs font-medium text-zinc-400 mb-1.5">Neues Master-Passwort bestätigen</label>
+          <input id="cpw-confirm" type="password" required autocomplete="new-password" placeholder="Neues Passwort wiederholen" class="glass-input w-full rounded-xl px-3.5 py-2.5 text-sm" />
+        </div>
+        <p id="cpw-error" class="hidden text-xs text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-xl px-3.5 py-2.5 leading-relaxed"></p>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button id="cancel-change-pw-btn" type="button" class="btn-ghost px-4 py-2.5 rounded-full text-xs font-medium">Abbrechen</button>
+          <button id="submit-change-pw-btn" type="submit" class="btn-primary px-5 py-2.5 rounded-full text-xs font-semibold">Passwort ändern</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================
+       MODAL: PASSWORT- & PIN-GENERATOR (Paket 2.5)
+       ========================================= -->
+  <div id="pwgen-modal" class="hidden fixed inset-0 z-[68] flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm px-0 sm:p-4 modal-overlay">
+    <div class="glass modal-sheet w-full max-w-md rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden animate-fade-up border-b-0 sm:border-b">
+      <div class="shrink-0 flex items-center justify-between gap-3 px-5 py-4 border-b border-white/[0.08] bg-[#12161a]/95">
+        <h2 class="text-base font-semibold text-white truncate">Passwort- &amp; PIN-Generator</h2>
+        <button id="close-pwgen-modal" type="button" aria-label="Schließen" class="w-9 h-9 rounded-xl bg-white/[0.07] hover:bg-white/[0.14] border border-white/10 flex items-center justify-center text-zinc-200 hover:text-white transition-colors shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 space-y-4 pb-safe">
+        <!-- Modus-Auswahl -->
+        <div id="pwgen-modes" class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-black/35 border border-white/[0.08]">
+          <button type="button" data-pwgen-mode="password" class="view-seg-btn active py-2 rounded-xl text-xs font-medium">Passwort</button>
+          <button type="button" data-pwgen-mode="pin" class="view-seg-btn py-2 rounded-xl text-xs font-medium">PIN</button>
+          <button type="button" data-pwgen-mode="passphrase" class="view-seg-btn py-2 rounded-xl text-xs font-medium">Passphrase</button>
+        </div>
+
+        <!-- Vorschau + Stärke -->
+        <div class="rounded-2xl bg-black/45 border border-white/[0.09] p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div id="pwgen-output" class="text-sm sm:text-base font-mono text-white break-all select-all leading-snug">-</div>
+            <button id="pwgen-refresh-btn" type="button" title="Neu generieren" aria-label="Neu generieren" class="btn-ghost p-2 rounded-xl shrink-0">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+            </button>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+            <div id="pwgen-strength-bar" class="h-full bg-emerald-400 rounded-full transition-all duration-200" style="width: 80%"></div>
+          </div>
+          <div class="flex items-center justify-between text-[10px] font-mono">
+            <span id="pwgen-strength-label" class="text-emerald-300">Sehr stark</span>
+            <span id="pwgen-entropy-label" class="text-zinc-400">~100 Bit</span>
+          </div>
+        </div>
+
+        <!-- Längen-/Wörter-Slider -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span id="pwgen-range-title" class="text-zinc-400 font-medium">Länge</span>
+            <span id="pwgen-range-val" class="font-mono text-white font-semibold">18</span>
+          </div>
+          <input id="pwgen-range" type="range" min="8" max="48" value="18" class="w-full accent-emerald-300 cursor-pointer" />
+        </div>
+
+        <!-- Passwort-Optionen -->
+        <div id="pwgen-password-opts" class="grid grid-cols-2 gap-2 text-xs">
+          <label class="flex items-center gap-2 rounded-xl bg-white/[0.03] border border-white/[0.07] px-3 py-2 cursor-pointer">
+            <input id="pwgen-upper" type="checkbox" checked class="accent-emerald-300" /><span>A–Z Groß</span>
+          </label>
+          <label class="flex items-center gap-2 rounded-xl bg-white/[0.03] border border-white/[0.07] px-3 py-2 cursor-pointer">
+            <input id="pwgen-lower" type="checkbox" checked class="accent-emerald-300" /><span>a–z Klein</span>
+          </label>
+          <label class="flex items-center gap-2 rounded-xl bg-white/[0.03] border border-white/[0.07] px-3 py-2 cursor-pointer">
+            <input id="pwgen-digits" type="checkbox" checked class="accent-emerald-300" /><span>0–9 Zahlen</span>
+          </label>
+          <label class="flex items-center gap-2 rounded-xl bg-white/[0.03] border border-white/[0.07] px-3 py-2 cursor-pointer">
+            <input id="pwgen-symbols" type="checkbox" checked class="accent-emerald-300" /><span>!@# Sonderzeichen</span>
+          </label>
+          <label class="col-span-2 flex items-center gap-2 rounded-xl bg-white/[0.03] border border-white/[0.07] px-3 py-2 cursor-pointer">
+            <input id="pwgen-no-amb" type="checkbox" checked class="accent-emerald-300" /><span>Ähnliche Zeichen ausschließen (O, 0, l, 1, I)</span>
+          </label>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button id="pwgen-copy-btn" type="button" class="btn-ghost px-4 py-2.5 rounded-full text-xs font-medium">Kopieren</button>
+          <button id="pwgen-apply-btn" type="button" class="btn-primary px-5 py-2.5 rounded-full text-xs font-semibold">Übernehmen</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================
+       MODAL: OFFLINE-SICHERHEITS-CHECK (Paket 2.5)
+       ========================================= -->
+  <div id="security-audit-modal" class="hidden fixed inset-0 z-[66] flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm px-0 sm:p-4 modal-overlay">
+    <div class="glass modal-sheet w-full max-w-lg rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden animate-fade-up border-b-0 sm:border-b">
+      <div class="shrink-0 flex items-center justify-between gap-3 px-5 py-4 border-b border-white/[0.08] bg-[#12161a]/95">
+        <h2 class="text-base font-semibold text-white truncate">Offline-Sicherheits-Check</h2>
+        <button id="close-security-audit-modal" type="button" aria-label="Schließen" class="w-9 h-9 rounded-xl bg-white/[0.07] hover:bg-white/[0.14] border border-white/10 flex items-center justify-center text-zinc-200 hover:text-white transition-colors shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div id="security-audit-body" class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 space-y-4 pb-safe"></div>
+    </div>
+  </div>
+
+  <!-- =========================================
+       MODAL: DRUCKBARES NOTFALL- & RECOVERY-KIT (Paket 2.8)
+       ========================================= -->
+  <div id="recovery-kit-modal" class="hidden fixed inset-0 z-[67] flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm px-0 sm:p-4 modal-overlay">
+    <div class="glass modal-sheet w-full max-w-2xl rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden animate-fade-up border-b-0 sm:border-b">
+      <div class="no-print shrink-0 flex items-center justify-between gap-3 px-5 py-4 border-b border-white/[0.08] bg-[#12161a]/95">
+        <h2 class="text-base font-semibold text-white truncate">Notfall- &amp; Recovery-Kit</h2>
+        <div class="flex items-center gap-2">
+          <button id="print-recovery-kit-btn" type="button" class="btn-primary px-4 py-2 rounded-full text-xs font-semibold">Drucken / PDF</button>
+          <button id="close-recovery-kit-modal" type="button" aria-label="Schließen" class="w-9 h-9 rounded-xl bg-white/[0.07] hover:bg-white/[0.14] border border-white/10 flex items-center justify-center text-zinc-200 hover:text-white transition-colors shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+        </div>
+      </div>
+      <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 pb-safe bg-zinc-950/60">
+        <div id="recovery-kit-sheet" class="bg-white text-zinc-900 rounded-2xl p-6 sm:p-8 space-y-6 shadow-2xl border border-zinc-200"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================
+       MODAL: OFFLINE QR-CODE (WLAN / SEPA GIROCODE / FELD, Paket 3.6)
+       ========================================= -->
+  <div id="qr-modal" class="hidden fixed inset-0 z-[68] flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm px-0 sm:p-4 modal-overlay">
+    <div class="glass modal-sheet w-full max-w-md rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden animate-fade-up border-b-0 sm:border-b">
+      <div class="shrink-0 flex items-center justify-between gap-3 px-5 py-4 border-b border-white/[0.08] bg-[#12161a]/95">
+        <div class="min-w-0">
+          <h2 class="text-base font-semibold text-white truncate">Offline QR-Code</h2>
+          <p id="qr-modal-subtitle" class="text-[11px] text-zinc-400 truncate mt-0.5">-</p>
+        </div>
+        <button id="close-qr-modal" type="button" aria-label="Schließen" class="w-9 h-9 rounded-xl bg-white/[0.07] hover:bg-white/[0.14] border border-white/10 flex items-center justify-center text-zinc-200 hover:text-white transition-colors shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 space-y-4 pb-safe">
+        <div id="qr-modes" class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-black/35 border border-white/[0.08]">
+          <button type="button" data-qr-mode="raw" class="view-seg-btn active py-2 rounded-xl text-xs font-medium">Wert / Link</button>
+          <button type="button" data-qr-mode="wifi" class="view-seg-btn py-2 rounded-xl text-xs font-medium">WLAN</button>
+          <button type="button" data-qr-mode="sepa" class="view-seg-btn py-2 rounded-xl text-xs font-medium">SEPA IBAN</button>
+        </div>
+
+        <div class="flex flex-col items-center gap-2.5">
+          <div id="qr-svg-box" class="w-56 h-56 rounded-2xl bg-white p-2.5 shadow-2xl border border-white/15 flex items-center justify-center overflow-hidden"></div>
+          <div id="qr-secret-warn" class="hidden text-[10px] text-amber-200 bg-amber-500/12 border border-amber-400/25 rounded-full px-3 py-1">
+            Hinweis: Geheimwert ist im QR-Code scanbar enthalten
+          </div>
+          <p id="qr-error" class="hidden text-xs text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-xl px-3 py-2 text-center w-full"></p>
+          <div id="qr-payload-preview" class="text-[10px] font-mono text-zinc-400 text-center break-all max-w-full line-clamp-2"></div>
+        </div>
+
+        <!-- Panel 1: Rohwert / Link -->
+        <div id="qr-panel-raw" class="space-y-1.5">
+          <label for="qr-raw-input" class="block text-[11px] font-medium text-zinc-400">Inhalt</label>
+          <textarea id="qr-raw-input" rows="2" class="glass-input w-full rounded-xl px-3 py-2 text-xs font-mono resize-none"></textarea>
+        </div>
+
+        <!-- Panel 2: WLAN -->
+        <div id="qr-panel-wifi" class="hidden space-y-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label for="qr-wifi-ssid" class="block text-[11px] font-medium text-zinc-400 mb-1">WLAN-Name (SSID)</label>
+              <input id="qr-wifi-ssid" type="text" placeholder="MeinWLAN" class="glass-input w-full rounded-xl px-3 py-2 text-xs" />
+            </div>
+            <div>
+              <label for="qr-wifi-sec" class="block text-[11px] font-medium text-zinc-400 mb-1">Sicherheit</label>
+              <select id="qr-wifi-sec" class="glass-input w-full rounded-xl px-3 py-2 text-xs">
+                <option value="WPA">WPA / WPA2 / WPA3</option>
+                <option value="WEP">WEP</option>
+                <option value="nopass">Offen (ohne Passwort)</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label for="qr-wifi-pass" class="block text-[11px] font-medium text-zinc-400 mb-1">WLAN-Passwort</label>
+            <input id="qr-wifi-pass" type="text" placeholder="Passwort" class="glass-input w-full rounded-xl px-3 py-2 text-xs font-mono" />
+          </div>
+        </div>
+
+        <!-- Panel 3: SEPA GiroCode -->
+        <div id="qr-panel-sepa" class="hidden space-y-2.5">
+          <div>
+            <label for="qr-sepa-recipient" class="block text-[11px] font-medium text-zinc-400 mb-1">Empfänger</label>
+            <input id="qr-sepa-recipient" type="text" placeholder="Max Mustermann" class="glass-input w-full rounded-xl px-3 py-2 text-xs" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label for="qr-sepa-iban" class="block text-[11px] font-medium text-zinc-400 mb-1">IBAN</label>
+              <input id="qr-sepa-iban" type="text" placeholder="DE89 3704 ..." class="glass-input w-full rounded-xl px-3 py-2 text-xs font-mono" />
+            </div>
+            <div>
+              <label for="qr-sepa-bic" class="block text-[11px] font-medium text-zinc-400 mb-1">BIC (optional)</label>
+              <input id="qr-sepa-bic" type="text" placeholder="COBADEFFXXX" class="glass-input w-full rounded-xl px-3 py-2 text-xs font-mono" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label for="qr-sepa-amount" class="block text-[11px] font-medium text-zinc-400 mb-1">Betrag EUR (optional)</label>
+              <input id="qr-sepa-amount" type="text" inputmode="decimal" placeholder="z. B. 49.90" class="glass-input w-full rounded-xl px-3 py-2 text-xs font-mono" />
+            </div>
+            <div>
+              <label for="qr-sepa-ref" class="block text-[11px] font-medium text-zinc-400 mb-1">Verwendungszweck</label>
+              <input id="qr-sepa-ref" type="text" placeholder="Optional" class="glass-input w-full rounded-xl px-3 py-2 text-xs" />
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <span class="text-[10px] text-zinc-500">100 % offline generiert</span>
+          <div class="flex items-center gap-2">
+            <button id="qr-copy-btn" type="button" class="btn-ghost px-3.5 py-2 rounded-full text-xs font-medium">Kopieren</button>
+            <button id="qr-download-png-btn" type="button" class="btn-primary px-4 py-2 rounded-full text-xs font-semibold">Als PNG</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================
+       MODAL: MULTI-FOTO -> PDF ERSTELLEN (Lokal im Browser, Paket 3.4)
+       ========================================= -->
+  <div id="pdf-builder-modal" class="hidden fixed inset-0 z-[68] flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm px-0 sm:p-4 modal-overlay">
+    <div class="glass modal-sheet w-full max-w-lg rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden animate-fade-up border-b-0 sm:border-b">
+      <div class="shrink-0 flex items-center justify-between gap-3 px-5 py-4 border-b border-white/[0.08] bg-[#12161a]/95">
+        <div class="min-w-0">
+          <h2 class="text-base font-semibold text-white truncate">Fotos → 1 PDF erstellen</h2>
+          <p class="text-[11px] text-zinc-400 mt-0.5">Lokal im Browser · Danach verschlüsselt hochladen</p>
+        </div>
+        <button id="close-pdf-builder-modal" type="button" aria-label="Schließen" class="w-9 h-9 rounded-xl bg-white/[0.07] hover:bg-white/[0.14] border border-white/10 flex items-center justify-center text-zinc-200 hover:text-white transition-colors shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 space-y-4 pb-safe">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="pdf-filename-input" class="block text-xs font-medium text-zinc-400 mb-1">PDF-Dateiname</label>
+            <input id="pdf-filename-input" type="text" value="Dokument.pdf" class="glass-input w-full rounded-xl px-3 py-2 text-xs font-mono" />
+          </div>
+          <label class="flex items-center gap-2.5 rounded-xl bg-white/[0.03] border border-white/[0.08] px-3 py-2 mt-0 sm:mt-5 cursor-pointer">
+            <input id="pdf-bw-toggle" type="checkbox" class="accent-emerald-300" />
+            <span class="text-xs text-zinc-200">Dokument S/W-Kontrast</span>
+          </label>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button id="pdf-add-photos-btn" type="button" class="btn-ghost py-2.5 px-3 rounded-xl text-xs font-medium flex items-center justify-center gap-2">
+            <svg class="w-4 h-4 accent-text shrink-0" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M6.5 3.5A3.5 3.5 0 0 0 3 7v10a3.5 3.5 0 0 0 3.5 3.5h11A3.5 3.5 0 0 0 21 17V7a3.5 3.5 0 0 0-3.5-3.5h-11ZM8.5 7.8a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4Zm-2 9.2h11l-3.4-4.6a1.1 1.1 0 0 0-1.75-.05L10.3 15l-1.2-1.4a1.1 1.1 0 0 0-1.7.05L6.5 17Z"/></svg>
+            <span>Fotos wählen</span>
+          </button>
+          <button id="pdf-add-camera-btn" type="button" class="btn-ghost py-2.5 px-3 rounded-xl text-xs font-medium flex items-center justify-center gap-2">
+            <svg class="w-4 h-4 text-cyan-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+            <span>Seite scannen</span>
+          </button>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between text-[11px] text-zinc-400">
+            <span>Seitenreihenfolge (drehbar &amp; sortierbar)</span>
+            <span id="pdf-page-count" class="font-mono text-zinc-300">0 Seiten</span>
+          </div>
+          <div id="pdf-pages-list" class="space-y-2"></div>
+        </div>
+
+        <div id="pdf-build-status" class="hidden text-xs font-mono accent-text text-center py-1"></div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button id="cancel-pdf-builder-btn" type="button" class="btn-ghost px-4 py-2.5 rounded-full text-xs font-medium">Abbrechen</button>
+          <button id="pdf-build-btn" type="button" disabled class="btn-primary px-5 py-2.5 rounded-full text-xs font-semibold">PDF erstellen &amp; anhängen</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================
+       MODAL: VERSCHLÜSSELTE AUDIO-SPRACHNOTIZ (Paket 3.5)
+       ========================================= -->
+  <div id="voice-recorder-modal" class="hidden fixed inset-0 z-[68] flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm px-0 sm:p-4 modal-overlay">
+    <div class="glass modal-sheet w-full max-w-md rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden animate-fade-up border-b-0 sm:border-b">
+      <div class="shrink-0 flex items-center justify-between gap-3 px-5 py-4 border-b border-white/[0.08] bg-[#12161a]/95">
+        <div class="min-w-0">
+          <h2 class="text-base font-semibold text-white truncate">Audio-Sprachnotiz</h2>
+          <p id="voice-format-label" class="text-[11px] text-zinc-400 truncate mt-0.5">100 % lokal verschlüsselt</p>
+        </div>
+        <button id="close-voice-recorder-modal" type="button" aria-label="Schließen" class="w-9 h-9 rounded-xl bg-white/[0.07] hover:bg-white/[0.14] border border-white/10 flex items-center justify-center text-zinc-200 hover:text-white transition-colors shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 space-y-4 pb-safe">
+        <p id="voice-error" class="hidden text-xs text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-xl px-3.5 py-2.5 leading-relaxed"></p>
+
+        <!-- Zustand 1: Bereit -->
+        <div id="voice-state-idle" class="py-6 text-center space-y-4">
+          <button id="voice-start-btn" type="button" class="w-20 h-20 rounded-full bg-violet-500/20 hover:bg-violet-500/30 border-2 border-violet-400/50 text-violet-200 flex items-center justify-center mx-auto transition-all active:scale-95 shadow-xl shadow-violet-500/15">
+            <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+          </button>
+          <div>
+            <div class="text-sm font-medium text-white">Aufnahme starten</div>
+            <div class="text-xs text-zinc-400 mt-1">Die Sprachnotiz wird erst lokal aufgenommen und danach per AES-256-GCM verschlüsselt.</div>
+          </div>
+        </div>
+
+        <!-- Zustand 2: Aufnahme aktiv -->
+        <div id="voice-state-recording" class="hidden py-6 text-center space-y-4">
+          <div class="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-rose-500/15 border border-rose-500/30">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500 voice-rec-pulse"></span>
+            <span class="text-xs font-semibold text-rose-200">Aufnahme läuft</span>
+          </div>
+          <div id="voice-timer" class="text-3xl font-mono font-semibold text-white tracking-wider">00:00</div>
+          <div class="flex items-center justify-center gap-2.5 pt-2">
+            <button id="voice-cancel-rec-btn" type="button" class="btn-ghost px-4 py-2.5 rounded-full text-xs font-medium">Verwerfen</button>
+            <button id="voice-stop-btn" type="button" class="px-5 py-2.5 rounded-full text-xs font-semibold bg-rose-500 hover:bg-rose-400 text-white transition-colors">Stoppen</button>
+          </div>
+        </div>
+
+        <!-- Zustand 3: Vorschau & Anhängen -->
+        <div id="voice-state-preview" class="hidden space-y-4">
+          <div class="rounded-2xl bg-black/40 border border-violet-400/20 p-4 space-y-2.5">
+            <div id="voice-preview-size" class="text-[11px] font-mono text-violet-200">Bereit</div>
+            <audio id="voice-preview-audio" controls playsinline class="w-full"></audio>
+          </div>
+          <div>
+            <label for="voice-filename-input" class="block text-xs font-medium text-zinc-400 mb-1">Dateiname</label>
+            <input id="voice-filename-input" type="text" class="glass-input w-full rounded-xl px-3 py-2 text-xs font-mono" />
+          </div>
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <button id="voice-retry-btn" type="button" class="btn-ghost px-4 py-2.5 rounded-full text-xs font-medium">Neu aufnehmen</button>
+            <button id="voice-attach-btn" type="button" class="btn-primary px-5 py-2.5 rounded-full text-xs font-semibold">Verschlüsselt anhängen</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================
+       MODAL: SPEICHER-ANALYSE & DRIVE-MANAGER (Paket 3.7)
+       ========================================= -->
+  <div id="storage-manager-modal" class="hidden fixed inset-0 z-[66] flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm px-0 sm:p-4 modal-overlay">
+    <div class="glass modal-sheet w-full max-w-xl rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden animate-fade-up border-b-0 sm:border-b">
+      <div class="shrink-0 flex items-center justify-between gap-3 px-5 py-4 border-b border-white/[0.08] bg-[#12161a]/95">
+        <div class="min-w-0">
+          <h2 class="text-base font-semibold text-white truncate">Speicher-Analyse &amp; Drive-Manager</h2>
+          <p class="text-[11px] text-zinc-400 mt-0.5">Firestore-Limit, Drive-Belegung &amp; verwaiste Dateien</p>
+        </div>
+        <button id="close-storage-manager-modal" type="button" aria-label="Schließen" class="w-9 h-9 rounded-xl bg-white/[0.07] hover:bg-white/[0.14] border border-white/10 flex items-center justify-center text-zinc-200 hover:text-white transition-colors shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 space-y-5 pb-safe">
+        <div id="storage-stats-body" class="space-y-4"></div>
+
+        <!-- Verwaiste Google-Drive-Dateien finden -->
+        <div class="glass-card rounded-2xl p-4 space-y-3 border-amber-400/15">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-white">Verwaiste Google-Drive-Dateien</div>
+              <div class="text-[11px] text-zinc-400 mt-0.5">Prüft <span class="font-mono text-zinc-300">Valxo/*</span> gegen alle aktiven &amp; Papierkorb-Einträge</div>
+            </div>
+            <button id="drive-scan-orphans-btn" type="button" class="btn-primary px-3.5 py-2 rounded-full text-xs font-semibold shrink-0">
+              Verwaiste Dateien suchen
+            </button>
+          </div>
+          <p id="drive-orphans-status" class="hidden text-xs text-zinc-300 bg-black/30 border border-white/[0.07] rounded-xl px-3 py-2 leading-relaxed"></p>
+          <div id="drive-orphans-list" class="space-y-1.5 max-h-56 overflow-y-auto"></div>
+          <div id="drive-orphans-actions" class="hidden flex items-center justify-between gap-2 pt-1">
+            <button id="drive-select-all-orphans-btn" type="button" class="btn-ghost px-3 py-1.5 rounded-full text-[11px] font-medium">Alle an-/abwählen</button>
+            <button id="drive-delete-orphans-btn" type="button" class="px-3.5 py-2 rounded-full text-xs font-semibold text-white bg-rose-500 hover:bg-rose-400 transition-colors">Ausgewählte löschen</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================
+       MODAL: FIRESTORE SKALIERUNG / MULTI-CHANNEL MIGRATION (Paket 4)
+       ========================================= -->
+  <div id="migration-modal" class="hidden fixed inset-0 z-[67] flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm px-0 sm:p-4 modal-overlay">
+    <div class="glass modal-sheet w-full max-w-xl rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden animate-fade-up border-b-0 sm:border-b">
+      <div class="shrink-0 flex items-center justify-between gap-3 px-5 py-4 border-b border-white/[0.08] bg-[#12161a]/95">
+        <div class="min-w-0">
+          <h2 class="text-base font-semibold text-white truncate">Firestore Skalierung (Multi-Channel v2)</h2>
+          <p class="text-[11px] text-zinc-400 mt-0.5">1 MB pro Channel · AAD-Schutz · Selektiver Sync</p>
+        </div>
+        <button id="close-migration-modal" type="button" aria-label="Schließen" class="w-9 h-9 rounded-xl bg-white/[0.07] hover:bg-white/[0.14] border border-white/10 flex items-center justify-center text-zinc-200 hover:text-white transition-colors shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 space-y-4 pb-safe">
+        <div id="migration-status-banner" class="rounded-2xl p-4 border bg-white/[0.04] border-white/[0.1]"></div>
+
+        <!-- Firestore Security Rules Hinweis -->
+        <div class="rounded-2xl bg-black/40 border border-white/[0.08] p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-semibold text-white">Voraussetzung: Firestore Security Rules</div>
+              <div class="text-[11px] text-zinc-400 mt-0.5">In Firebase Console → Firestore Database → Regeln hinterlegen:</div>
+            </div>
+            <button id="migration-copy-rules-btn" type="button" class="btn-ghost px-3 py-1.5 rounded-full text-[11px] font-medium shrink-0">Kopieren</button>
+          </div>
+          <pre id="migration-rules-code" class="text-[10px] font-mono text-emerald-200/90 bg-black/50 border border-white/[0.07] rounded-xl p-3 overflow-x-auto leading-relaxed"></pre>
+        </div>
+
+        <!-- Backup-Option vor Migration -->
+        <label id="migration-backup-opt" class="flex items-start gap-2.5 rounded-xl bg-white/[0.03] border border-white/[0.08] p-3.5 cursor-pointer">
+          <input id="migration-auto-backup-chk" type="checkbox" checked class="accent-emerald-300 mt-0.5 shrink-0" />
+          <span class="text-xs text-zinc-200 leading-relaxed">
+            Vor Beginn automatisch ein verschlüsseltes JSON-Backup lokal herunterladen <span class="text-zinc-400">(empfohlen)</span>
+          </span>
+        </label>
+
+        <!-- Fortschritt -->
+        <div id="migration-progress-wrap" class="hidden rounded-xl bg-white/[0.04] border border-white/[0.08] p-3.5 space-y-2">
+          <div id="migration-progress-text" class="text-xs text-zinc-200 font-medium">Bereite vor...</div>
+          <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+            <div id="migration-progress-bar" class="h-full accent-bg-bar rounded-full transition-all duration-200" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <p id="migration-error" class="hidden text-xs text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-xl px-3.5 py-2.5 leading-relaxed"></p>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button id="start-migration-btn" type="button" class="btn-primary px-5 py-2.5 rounded-full text-xs font-semibold">
+            Jetzt sicher auf v2 migrieren
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================
        CONFIRM MODAL (No native confirm/alert)
        ========================================= -->
   <div id="confirm-modal" class="hidden fixed inset-0 z-[70] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
@@ -992,6 +1759,10 @@
   <input id="backup-file-input" type="file" accept=".json,application/json" class="hidden" />
   <input id="attachment-file-input" type="file" multiple class="hidden" />
   <input id="chat-file-input" type="file" multiple class="hidden" />
+  <input id="camera-scan-entry-input" type="file" accept="image/*" capture="environment" class="hidden" />
+  <input id="camera-scan-chat-input" type="file" accept="image/*" capture="environment" class="hidden" />
+  <input id="pdf-photos-input" type="file" accept="image/*" multiple class="hidden" />
+  <input id="pdf-camera-input" type="file" accept="image/*" capture="environment" class="hidden" />
 
   <!-- =========================================
        MODULAR APPLICATION ENTRYPOINT (Pure ES Modules)

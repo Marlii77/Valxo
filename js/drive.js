@@ -499,3 +499,74 @@ export async function fetchDriveRangeBytes(driveFileId, start, end, signal) {
     }
   }
 }
+
+// =========================================================================
+// DRIVE-MANAGER: INVENTAR ALLER DATEIEN UNTER Valxo/* (Paket 3.7)
+// =========================================================================
+async function listDriveFilesByQuery(q, fields = "nextPageToken,files(id,name,size,modifiedTime,mimeType)") {
+  const out = [];
+  let pageToken = "";
+  let safetyPages = 0;
+  do {
+    const url = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=${encodeURIComponent(fields)}&pageSize=100${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ""}`;
+    const res = await driveApiFetch(url);
+    if (!res.ok) throw new Error(`Drive-Abfrage fehlgeschlagen (${res.status}).`);
+    const data = await res.json();
+    if (Array.isArray(data.files)) out.push(...data.files);
+    pageToken = data.nextPageToken || "";
+    safetyPages++;
+  } while (pageToken && safetyPages < 40);
+  return out;
+}
+
+export async function listAllValxoDriveFiles() {
+  const escapedRoot = GOOGLE_DRIVE_ROOT_FOLDER.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+  const roots = await listDriveFilesByQuery(
+    `mimeType = 'application/vnd.google-apps.folder' and name = '${escapedRoot}' and trashed = false`,
+    "nextPageToken,files(id,name)"
+  );
+  if (roots.length === 0) {
+    return { rootFound: false, foldersCount: 0, files: [] };
+  }
+
+  const rootId = roots[0].id;
+  state.driveRootFolderId = rootId;
+
+  // Unterordner unterhalb von Valxo/ auflisten
+  const subfolders = await listDriveFilesByQuery(
+    `'${rootId}' in parents and mimeType = 'application/vnd.google-apps.folder' and trashed = false`,
+    "nextPageToken,files(id,name)"
+  );
+
+  const foldersToScan = [
+    { id: rootId, name: GOOGLE_DRIVE_ROOT_FOLDER },
+    ...subfolders.map((f) => ({ id: f.id, name: `${GOOGLE_DRIVE_ROOT_FOLDER}/${f.name}` }))
+  ];
+
+  const allFiles = [];
+  const seenIds = new Set();
+
+  for (const folder of foldersToScan) {
+    const filesInFolder = await listDriveFilesByQuery(
+      `'${folder.id}' in parents and mimeType != 'application/vnd.google-apps.folder' and trashed = false`,
+      "nextPageToken,files(id,name,size,modifiedTime,mimeType)"
+    );
+    for (const f of filesInFolder) {
+      if (!f?.id || seenIds.has(f.id)) continue;
+      seenIds.add(f.id);
+      allFiles.push({
+        id: f.id,
+        name: f.name || "Unbenannt",
+        size: Number(f.size) || 0,
+        modifiedTime: f.modifiedTime || "",
+        folderName: folder.name
+      });
+    }
+  }
+
+  return {
+    rootFound: true,
+    foldersCount: subfolders.length,
+    files: allFiles
+  };
+}
