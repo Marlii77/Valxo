@@ -5,6 +5,7 @@
 window.__VALXO_MODULE_OK__ = true;
 
 import { PBKDF2_ITERATIONS, DEFAULT_CHANNELS } from "./config.js";
+import { initAmbientCanvas } from "./ambient.js";
 import {
   ensureWebCryptoAvailable,
   createNewV2Vault,
@@ -86,6 +87,8 @@ import {
   jumpToEntry,
   renderEntries,
   renderEntryFilterBar,
+  closeEntryDetailModal,
+  initEntryDetailModal,
   startTotpRefreshLoop,
   stopTotpRefreshLoop
 } from "./ui/cards.js";
@@ -128,6 +131,7 @@ function showOnlyScreen(screenId) {
   ["boot-screen", "auth-screen", "lock-screen", "app-shell"].forEach((id) => {
     document.getElementById(id)?.classList.toggle("hidden", id !== screenId);
   });
+  document.body.classList.toggle("app-unlocked", screenId === "app-shell");
 }
 
 // =========================================================================
@@ -307,6 +311,7 @@ function clearVaultMemory(clearDrive = false) {
   closePdfBuilderModal();
   closeQrModal();
   closeStorageManagerModal();
+  closeEntryDetailModal();
   revokeAllInlineAudioUrls();
   state.previewCache?.clear();
   setStealthBlur(false, true);
@@ -322,6 +327,7 @@ function clearVaultMemory(clearDrive = false) {
   state.entries = [];
   state.channels = DEFAULT_CHANNELS.map((c) => ({ ...c }));
   state.draftFields = [];
+  state.draftIcon = "auto";
   state.draftTags = [];
   state.draftAttachments = [];
   state.removedAttachments = [];
@@ -343,7 +349,7 @@ function clearVaultMemory(clearDrive = false) {
   state.viewerPanX = 0;
   state.viewerPanY = 0;
 
-  applyTheme("mono");
+  applyTheme("cyan");
 
   if (state.uploadAbortController) {
     try { state.uploadAbortController.abort(); } catch {}
@@ -590,6 +596,8 @@ initChannels({
 });
 
 initChat({ renderEntries });
+initEntryDetailModal();
+initAmbientCanvas();
 
 // Auth-Status-Beobachter mit Sicherheits-Fallback
 onAuthStateChanged(
@@ -714,7 +722,7 @@ document.getElementById("unlock-form")?.addEventListener("submit", async (e) => 
         throw new Error("Die beiden Passwörter stimmen nicht überein.");
       }
       const initialChannels = DEFAULT_CHANNELS.map((c) => ({ ...c }));
-      const initialSettings = { autoLockMinutes: 5, theme: "mono", expiryWarnDays: 60, stealthAutoBlur: false, photoCompression: "original" };
+      const initialSettings = { autoLockMinutes: 5, theme: "cyan", expiryWarnDays: 60, stealthAutoBlur: false, photoCompression: "original" };
       const initialPayload = { entries: [], channels: initialChannels, settings: initialSettings };
       // Neue Tresore starten direkt im zukunftssicheren v2-DEK-Format
       const { key, blob } = await createNewV2Vault(initialPayload, pw, PBKDF2_ITERATIONS);
@@ -802,48 +810,6 @@ qcMenu?.querySelectorAll("button[data-qc-tpl]").forEach((btn) => {
     openEntryModalWithTemplate(tpl);
   });
 });
-
-// Interaktiver 3D-Tilt & Laser-Border-Spotlight (rAF-gedrosselt + gecachte Bounding-Box -> 0 Layout-Reflows!)
-(function initInteractiveTiltSurfaces() {
-  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  document.querySelectorAll("#auth-card, #lock-card, #overview-cards .tilt-card").forEach((card) => {
-    let rect = null;
-    let rafId = 0;
-    let lastX = 0;
-    let lastY = 0;
-    const maxDeg = card.id === "auth-card" || card.id === "lock-card" ? 4 : 4.8;
-
-    card.addEventListener("pointerenter", (e) => {
-      if (e.pointerType !== "mouse") return;
-      rect = card.getBoundingClientRect();
-    }, { passive: true });
-
-    card.addEventListener("pointermove", (e) => {
-      if (e.pointerType !== "mouse") return;
-      if (!rect) rect = card.getBoundingClientRect();
-      lastX = e.clientX - rect.left;
-      lastY = e.clientY - rect.top;
-      if (rafId) return;
-      rafId = requestAnimationFrame(() => {
-        rafId = 0;
-        if (!rect || !rect.width || !rect.height) return;
-        card.style.setProperty("--mx", `${lastX.toFixed(1)}px`);
-        card.style.setProperty("--my", `${lastY.toFixed(1)}px`);
-        const nx = (lastX / rect.width) - 0.5;
-        const ny = (lastY / rect.height) - 0.5;
-        card.style.setProperty("--rx", `${(-ny * maxDeg).toFixed(2)}deg`);
-        card.style.setProperty("--ry", `${(nx * maxDeg).toFixed(2)}deg`);
-      });
-    }, { passive: true });
-
-    card.addEventListener("pointerleave", () => {
-      rect = null;
-      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
-      card.style.setProperty("--rx", "0deg");
-      card.style.setProperty("--ry", "0deg");
-    }, { passive: true });
-  });
-})();
 
 document.getElementById("new-entry-btn-desktop")?.addEventListener("click", () => {
   closeQuickCreateMenu();
@@ -946,6 +912,8 @@ document.addEventListener("keydown", (e) => {
     closeFileViewer();
   } else if (!document.getElementById("entry-modal").classList.contains("hidden")) {
     closeEntryModal();
+  } else if (!document.getElementById("entry-detail-modal").classList.contains("hidden")) {
+    closeEntryDetailModal();
   } else if (!document.getElementById("channel-modal").classList.contains("hidden")) {
     closeChannelModal();
   } else if (!document.getElementById("settings-modal").classList.contains("hidden")) {

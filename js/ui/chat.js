@@ -95,7 +95,7 @@ export function renderChatStream(filtered, scrollToBottom = false, helpers = {})
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
           ${showChannelTag ? `<span class="text-[10px] font-mono font-semibold accent-text bg-white/[0.06] border border-white/[0.1] px-2 py-0.5 rounded-full">#${escapeHtml(ch.name)}</span>` : ""}
-          ${showTitle ? `<span class="stealth-target text-xs sm:text-sm font-semibold text-white truncate">${escapeHtml(entry.title)}</span>` : ""}
+          ${showTitle ? `<span class="stealth-target entry-title-accent text-xs sm:text-sm font-bold truncate">${escapeHtml(entry.title)}</span>` : ""}
           ${entry.pinned ? `<span class="text-[10px] font-medium accent-text bg-white/[0.06] px-2 py-0.5 rounded-full">Angeheftet</span>` : ""}
           ${expiryHtml}
           ${tagsHtml}

@@ -24,15 +24,12 @@ const hooks = {
   openSettingsModal: () => {}
 };
 
-const prefersReducedMotion = () =>
-  typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
 function animateStatNumber(el, targetVal) {
   if (!el) return;
   const target = Math.max(0, Math.round(Number(targetVal) || 0));
   const current = Math.max(0, parseInt(el.dataset.statVal ?? el.textContent ?? "0", 10) || 0);
   el.dataset.statVal = String(target);
-  if (current === target || prefersReducedMotion()) {
+  if (current === target || document.body.classList.contains("reduced-motion")) {
     el.textContent = String(target);
     return;
   }
@@ -150,7 +147,7 @@ function buildGroupedChannelsHtml() {
   const allActive = state.activeChannelId === "all";
   const trashActive = state.activeChannelId === "trash";
 
-  const allBtn = `<button type="button" data-channel-id="all" class="w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium transition-all ${
+  const allBtn = `<button type="button" data-channel-id="all" class="w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium transition-colors ${
     allActive
       ? "sidebar-nav-active"
       : "text-zinc-400 hover:text-white hover:bg-white/[0.04] border border-transparent"
@@ -175,7 +172,7 @@ function buildGroupedChannelsHtml() {
           ? "bg-cyan-300/70"
           : "bg-zinc-500/70";
       return `<div class="group flex items-center gap-1">
-        <button type="button" data-channel-id="${escapeHtml(ch.id)}" class="flex-1 min-w-0 flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-medium transition-all ${
+        <button type="button" data-channel-id="${escapeHtml(ch.id)}" class="flex-1 min-w-0 flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-medium transition-colors ${
           active
             ? "sidebar-nav-active"
             : "text-zinc-400 hover:text-white hover:bg-white/[0.04] border border-transparent"
@@ -189,7 +186,7 @@ function buildGroupedChannelsHtml() {
             <span class="text-[10px] font-mono ${active ? "accent-text" : "text-zinc-500"}">${count}</span>
           </span>
         </button>
-        <button type="button" data-edit-channel="${escapeHtml(ch.id)}" title="Channel bearbeiten" class="opacity-0 group-hover:opacity-100 focus:opacity-100 p-1.5 rounded-lg text-zinc-500 hover:text-white hover:bg-white/[0.08] transition-all shrink-0">
+        <button type="button" data-edit-channel="${escapeHtml(ch.id)}" title="Channel bearbeiten" class="opacity-0 group-hover:opacity-100 focus:opacity-100 p-1.5 rounded-lg text-zinc-500 hover:text-white hover:bg-white/[0.08] transition-opacity shrink-0">
           <svg class="w-3 h-3" viewBox="0 0 24 24" fill="currentColor"><path d="M16.9 3.6a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3l-9.9 9.9a2.5 2.5 0 0 1-1.15.65l-3.4.85a1 1 0 0 1-1.22-1.22l.85-3.4c.1-.43.33-.83.65-1.15L16.9 3.6Z"/></svg>
         </button>
       </div>`;
@@ -205,7 +202,7 @@ function buildGroupedChannelsHtml() {
 
   // Papierkorb-Navigationspunkt (Paket 1.4)
   html += `<div class="pt-2 border-t border-white/[0.06]">
-    <button type="button" data-channel-id="trash" class="w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-all ${
+    <button type="button" data-channel-id="trash" class="w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors ${
       trashActive
         ? "bg-rose-500/15 border border-rose-500/30 text-rose-200"
         : "text-zinc-400 hover:text-rose-200 hover:bg-rose-500/10 border border-transparent"
@@ -312,7 +309,7 @@ export function renderCategories() {
       const cls = item.isTrash
         ? (active ? "bg-rose-500 text-white border-rose-400 font-semibold" : "bg-rose-500/10 text-rose-300 border-rose-500/25")
         : (active ? "accent-pill-active" : "bg-white/[0.04] text-zinc-400 border-white/[0.08] hover:text-white hover:bg-white/[0.08]");
-      return `<button type="button" data-channel-id="${escapeHtml(item.id)}" class="shrink-0 flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium border transition-all ${cls}">${item.isAll || item.isTrash ? "" : `<span class="${active ? "opacity-70" : "accent-text opacity-75"} font-mono">#</span>`}<span>${escapeHtml(item.label)}</span></button>`;
+      return `<button type="button" data-channel-id="${escapeHtml(item.id)}" class="shrink-0 flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${cls}">${item.isAll || item.isTrash ? "" : `<span class="${active ? "opacity-70" : "accent-text opacity-75"} font-mono">#</span>`}<span>${escapeHtml(item.label)}</span></button>`;
     }).join("") + `<button type="button" id="pill-new-channel-btn" class="shrink-0 flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium border border-dashed border-white/20 text-zinc-300 hover:text-white transition-colors">+ Channel</button>`;
 
     if (pillsHtml !== lastPillsHtml) {

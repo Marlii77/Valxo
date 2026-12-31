@@ -14,10 +14,11 @@ Valxo/
 ├── manifest.json              # Web App Manifest (standalone Vollbild für iOS/Android)
 ├── firestore.rules            # Referenz-Security-Rules für data/, channels/ und chunks/
 ├── ROADMAP.md                 # Abgeschlossene 4-Pakete-Roadmap
-├── css/styles.css             # Dark-Carbon & 4 Themes (Mint/Cyan/Amber/Mono), Stealth, Print-Kit
+├── css/styles.css             # Dark-Carbon & 8 Themes (Blue/Mono/Mint/Amber/Purple/Red/Brown/RGB), Stealth, Print-Kit
 ├── icons/                     # SVG + 180/192/512/maskable PNG PWA-Icons
 └── js/
-    ├── config.js              # Firebase/Drive-Konfig, Krypto-/Block-Konstanten, Templates, Themes, ICONS
+    ├── config.js              # Firebase/Drive-Konfig, Krypto-/Block-Konstanten, Templates, 8 Themes, 16 Icons
+    ├── ambient.js             # Login-/Lock-Konstellations-Canvas (0 % GPU-Last nach Login)
     ├── crypto.js              # Web Crypto (PBKDF2, AES-256-GCM, v1/v2 DEK, Channel-AAD, VLX2, VLX1, CHUNK1)
     ├── totp.js                # Offline 2FA-TOTP (Base32, otpauth://, RFC 6238 HMAC-SHA1/256/512)
     ├── security.js            # Passwort-/PIN-/Passphrase-Generator, Entropie & Offline-Sicherheits-Check
@@ -39,7 +40,7 @@ Valxo/
 ```
 
 ### Strikter Abhängigkeits-DAG (keine zirkulären Imports!)
-- `config.js`, `totp.js`, `qr.js`, `pdf.js`, `media.js` → *(keine)*
+- `config.js`, `ambient.js`, `totp.js`, `qr.js`, `pdf.js`, `media.js` → *(keine)*
 - `crypto.js`, `state.js` → `config.js`
 - `security.js` → *(Web Crypto)*
 - `webauthn.js` → `crypto.js`, `state.js`
@@ -79,7 +80,7 @@ Valxo/
 
 ## 3. Design- & PWA-Richtlinien
 
-- **Farben**: Dark Carbon (`#090b0d`), 4 umschaltbare Themes über `data-theme` auf `<html>` (`mint`, `cyan`, `amber`, `mono`).
+- **Farben**: Dark Carbon (`#070709`), 8 umschaltbare Themes über `data-theme` auf `<html>` (`cyan` Standard Electric Blue, `mono`, `mint`, `amber`, `purple`, `red`, `brown`, `rgb` Rainbow Spectrum).
 - **Typografie**: `Inter` (UI) + `JetBrains Mono` (Codes, Passwörter, Größen, Timer).
 - **Mobile / iOS PWA**: Immer `100dvh`, `.pt-safe` / `.pb-safe` (`env(safe-area-inset-*)`), `.modal-sheet` und **keine RegExp-Lookbehinds** (`(?<`) für ältere iOS-Safari-Versionen. Keine nativen `alert()` / `confirm()` — immer `showToast()` und `openConfirmModal()`.
 - **XSS-Schutz**: Alle Nutzerdaten in Template-Strings zwingend über `escapeHtml()` (oder `formatChatTextWithSpoilers()`) escapen.

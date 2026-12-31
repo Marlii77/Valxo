@@ -16,6 +16,8 @@ import {
   resolveChannelForEntry,
   getDriveFolderForChannel,
   getChannelIcon,
+  inferEntryIconId,
+  renderEntryIconSvg,
   normalizeEntryTags,
   getAllTagsWithCounts,
   renderTagPillHtml,
@@ -417,25 +419,53 @@ function sortCardsEntries(list, isTrash = false) {
   });
 }
 
+function getAttachmentTypeIconMeta(att) {
+  const cat = getAttachmentMediaCategory(att);
+  const name = String(att?.name || "").toLowerCase();
+  const mime = String(att?.type || "").toLowerCase();
+  if (cat === "image") return { icon: ICONS.fileImage, cls: "text-zinc-200" };
+  if (cat === "video") return { icon: ICONS.fileVideo, cls: "text-zinc-200" };
+  if (cat === "pdf") return { icon: ICONS.filePdf, cls: "text-rose-300" };
+  if (cat === "audio") return { icon: ICONS.fileAudio, cls: "text-violet-300" };
+  if (mime.startsWith("text/") || /\.(txt|md|json|csv|log|js|ts|html|css|xml|yaml|yml)$/i.test(name)) {
+    return { icon: ICONS.fileText, cls: "text-zinc-300" };
+  }
+  return { icon: ICONS.fileGeneric, cls: "text-zinc-400" };
+}
+
+function getFieldIconMeta(field) {
+  if (field?.type === "totp") return { icon: ICONS.totp, cls: "text-cyan-200" };
+  if (field?.secret) return { icon: ICONS.key, cls: "text-zinc-100" };
+  const label = String(field?.label || "").toLowerCase();
+  if (/e-?mail|mail/i.test(label)) return { icon: ICONS.mailSmall, cls: "text-zinc-300" };
+  if (/benutzer|user|account|login|name|handle/i.test(label)) return { icon: ICONS.userSmall, cls: "text-zinc-300" };
+  if (/web|url|link|seite|domain|app|plattform/i.test(label)) return { icon: ICONS.globeSmall, cls: "text-zinc-300" };
+  if (/iban|bic|bank|konto|karte|preis|kosten/i.test(label)) return { icon: ICONS.cardSmall, cls: "text-zinc-300" };
+  return { icon: ICONS.hash, cls: "text-zinc-400" };
+}
+
 export function renderAttachmentRowHtml(entryId, att) {
   const isDrive = isDriveAttachment(att);
-  const badge = isDrive ? "Drive" : "Firebase";
+  const storageLabel = isDrive ? "Drive" : "Firebase";
   const isAudio = getAttachmentMediaCategory(att) === "audio";
   const canHydrate = canAutoHydrateAttachment(att);
   const hasVisualPreview = Boolean(att.thumb || att.waveform || att.textPreview || state.previewCache?.has(att.id));
   const needsDriveForPreview = isDrive && !isDriveConnected() && !hasVisualPreview;
   const previewHtml = renderRichAttachmentPreviewHtml(att, entryId, { canHydrate, aspectClass: "h-28 sm:h-32" });
+  const typeBadge = getAttachmentTypeIconMeta(att);
 
   return `<div class="att-preview-card att-row group/att stealth-peek w-full flex flex-col min-w-0">
     <button type="button" data-action="view-attachment" data-entry="${escapeHtml(entryId)}" data-att="${escapeHtml(att.id)}" class="relative w-full block focus:outline-none">
       ${previewHtml}
-      <span class="absolute top-2 left-2 text-[9px] font-mono font-semibold px-2 py-0.5 rounded-full bg-black/80 ${isDrive ? "accent-text" : "text-sky-200"} border border-white/15">${badge}</span>
-      <span class="absolute top-2 right-2 text-[9px] font-mono px-2 py-0.5 rounded-full bg-black/78 text-zinc-200 border border-white/10">${formatBytes(att.size)}</span>
       ${needsDriveForPreview ? `<span class="absolute bottom-1.5 left-1.5 right-1.5 text-[9px] text-center font-medium px-2 py-0.5 rounded-full bg-black/80 text-zinc-300 border border-white/10 truncate">Drive verbinden für Vorschau</span>` : ""}
     </button>
-    <div class="p-2 space-y-1.5 bg-black/28 border-t border-white/[0.06] min-w-0">
-      <button type="button" data-action="view-attachment" data-entry="${escapeHtml(entryId)}" data-att="${escapeHtml(att.id)}" class="w-full text-left block focus:outline-none min-w-0">
-        <div class="stealth-target text-[11px] font-medium text-zinc-100 truncate" title="${escapeHtml(att.name)}">${escapeHtml(att.name)}</div>
+    <div class="p-2.5 space-y-2 border-t border-white/[0.06] min-w-0">
+      <button type="button" data-action="view-attachment" data-entry="${escapeHtml(entryId)}" data-att="${escapeHtml(att.id)}" class="w-full text-left flex items-center gap-2 focus:outline-none min-w-0">
+        <span class="w-7 h-7 rounded-lg bg-white/[0.045] border border-white/[0.08] flex items-center justify-center shrink-0 ${typeBadge.cls}">${typeBadge.icon}</span>
+        <span class="min-w-0 flex-1">
+          <span class="stealth-target block text-[11px] font-medium text-zinc-100 truncate" title="${escapeHtml(att.name)}">${escapeHtml(att.name)}</span>
+          <span class="block text-[9px] font-mono text-zinc-500 truncate mt-0.5">${storageLabel} · ${formatBytes(att.size)}</span>
+        </span>
       </button>
       <div class="flex items-center gap-1.5">
         ${isAudio ? `<button type="button" data-action="play-audio-inline" data-entry="${escapeHtml(entryId)}" data-att="${escapeHtml(att.id)}" title="Direkt abspielen" aria-label="Direkt abspielen" class="px-2 py-1 rounded-full text-[10px] font-semibold bg-violet-500/20 hover:bg-violet-500/35 text-violet-200 border border-violet-400/30 transition-colors shrink-0">▶</button>` : ""}
@@ -453,14 +483,16 @@ export function renderAttachmentRowHtml(entryId, att) {
 
 export function renderFieldsRowsHtml(entry) {
   return (entry.fields || []).map((field, idx) => {
+    const iconMeta = getFieldIconMeta(field);
+
     if (field.type === "totp") {
-      return `<div class="totp-live-widget stealth-peek rounded-xl bg-black/40 border border-cyan-400/20 px-3 py-2.5 flex items-center justify-between gap-2 min-w-0" data-totp-entry="${escapeHtml(entry.id)}" data-totp-idx="${idx}">
-        <div class="min-w-0 flex-1">
-          <div class="flex items-center gap-1.5 text-[10px] font-medium text-cyan-200/80 truncate">
-            ${ICONS.totp}
-            <span class="truncate">${escapeHtml(field.label || "2FA Code")}</span>
+      return `<div class="totp-live-widget bento-node stealth-peek px-3 py-2.5 flex items-center justify-between gap-2.5 min-w-0 border-cyan-400/20" data-totp-entry="${escapeHtml(entry.id)}" data-totp-idx="${idx}">
+        <div class="flex items-center gap-2.5 min-w-0 flex-1">
+          <span class="bento-icon-box ${iconMeta.cls}">${iconMeta.icon}</span>
+          <div class="min-w-0 flex-1">
+            <div class="text-[10px] font-semibold uppercase tracking-[0.09em] text-cyan-200/75 truncate">${escapeHtml(field.label || "2FA Code")}</div>
+            <div class="totp-code-val text-base sm:text-lg font-mono font-semibold tracking-widest accent-text leading-tight mt-0.5">••• •••</div>
           </div>
-          <div class="totp-code-val text-base sm:text-lg font-mono font-semibold tracking-widest accent-text mt-0.5">••• •••</div>
         </div>
         <div class="flex items-center gap-2 shrink-0">
           <div class="flex items-center gap-1.5" title="Gültig noch">
@@ -470,17 +502,20 @@ export function renderFieldsRowsHtml(entry) {
             </svg>
             <span class="totp-rem-sec text-[10px] font-mono text-zinc-400 w-6 text-right">30s</span>
           </div>
-          <button type="button" data-action="copy-totp" data-entry="${escapeHtml(entry.id)}" data-idx="${idx}" title="2FA-Code kopieren" aria-label="2FA-Code kopieren" class="p-1.5 rounded-lg text-zinc-300 hover:text-white hover:bg-white/10 transition-colors">${ICONS.copy}</button>
+          <button type="button" data-action="copy-totp" data-entry="${escapeHtml(entry.id)}" data-idx="${idx}" title="2FA-Code kopieren" aria-label="2FA-Code kopieren" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors">${ICONS.copy}</button>
         </div>
       </div>`;
     }
 
     const isSecret = Boolean(field.secret);
     const hasVal = String(field.value || "").trim().length > 0;
-    return `<div class="stealth-peek rounded-xl bg-black/35 border border-white/[0.06] px-3 py-2 flex items-center justify-between gap-2 min-w-0 transition-colors hover:border-white/[0.12]">
-      <div class="min-w-0 flex-1">
-        <div class="text-[10px] font-medium text-zinc-500 truncate">${escapeHtml(field.label || "Feld")}</div>
-        <div class="field-val text-xs sm:text-sm font-mono text-zinc-100 break-all mt-0.5 ${isSecret ? "secret-masked" : ""}" data-entry="${escapeHtml(entry.id)}" data-idx="${idx}" data-revealed="0">${isSecret ? "••••••••" : escapeHtml(field.value || "")}</div>
+    return `<div class="bento-node stealth-peek px-3 py-2.5 flex items-center justify-between gap-2.5 min-w-0">
+      <div class="flex items-center gap-2.5 min-w-0 flex-1">
+        <span class="bento-icon-box ${iconMeta.cls}" title="${isSecret ? "Passwort / Geheim" : "Feld"}">${iconMeta.icon}</span>
+        <div class="min-w-0 flex-1">
+          <div class="text-[10px] font-semibold uppercase tracking-[0.09em] text-zinc-500 truncate">${escapeHtml(field.label || (isSecret ? "Passwort" : "Feld"))}</div>
+          <div class="field-val text-xs sm:text-sm font-mono text-zinc-100 break-all mt-0.5 ${isSecret ? "secret-masked" : ""}" data-entry="${escapeHtml(entry.id)}" data-idx="${idx}" data-revealed="0">${isSecret ? "••••••••" : escapeHtml(field.value || "")}</div>
+        </div>
       </div>
       <div class="flex items-center gap-0.5 shrink-0">
         ${isSecret ? `<button type="button" data-action="toggle-reveal" data-entry="${escapeHtml(entry.id)}" data-idx="${idx}" title="Ein-/Ausblenden" aria-label="Ein-/Ausblenden" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors">${ICONS.eye}</button>` : ""}
@@ -520,6 +555,7 @@ export function bindEntryCardActions(rootEl) {
       const action = btn.dataset.action;
 
       if (action === "filter-tag") {
+        closeEntryDetailModal();
         filterByTag(btn.dataset.tag || "");
         return;
       }
@@ -527,7 +563,9 @@ export function bindEntryCardActions(rootEl) {
       const entry = state.entries.find((e) => e.id === btn.dataset.entry);
       if (!entry) return;
 
-      if (action === "edit-entry") {
+      if (action === "open-entry-detail") {
+        openEntryDetailModal(entry.id);
+      } else if (action === "edit-entry") {
         openEntryModal(entry);
       } else if (action === "toggle-pin") {
         entry.pinned = !entry.pinned;
@@ -782,24 +820,27 @@ export function renderGalleryGrid(filtered) {
 
   gallery.innerHTML = items.map(({ entry, att, ch }, idx) => {
     const isDrive = isDriveAttachment(att);
-    const badge = isDrive ? "Drive" : "Firebase";
+    const storageLabel = isDrive ? "Drive" : "Firebase";
+    const typeBadge = getAttachmentTypeIconMeta(att);
     const previewBox = renderRichAttachmentPreviewHtml(att, entry.id, {
       canHydrate: canAutoHydrateAttachment(att),
       aspectClass: "aspect-[4/3]"
     });
 
-    return `<article class="glass-card tilt-card stealth-peek entry-card-anim group/att rounded-2xl overflow-hidden flex flex-col" style="animation-delay:${Math.min(idx, 10) * 35}ms">
+    return `<article class="glass-card tilt-card stealth-peek entry-card-anim group/att rounded-[22px] overflow-hidden flex flex-col" style="animation-delay:${Math.min(idx, 10) * 35}ms">
       <button type="button" data-action="view-attachment" data-entry="${escapeHtml(entry.id)}" data-att="${escapeHtml(att.id)}" class="relative w-full block focus:outline-none">
         ${previewBox}
-        <span class="absolute top-2 left-2 text-[9px] font-mono font-semibold px-2 py-0.5 rounded-full bg-black/80 ${isDrive ? "accent-text" : "text-sky-200"} border border-white/15">${badge}</span>
-        ${showChannelBadge && ch ? `<span class="absolute bottom-2 left-2 max-w-[85%] truncate text-[9px] font-mono px-2 py-0.5 rounded-full bg-black/80 accent-text border border-white/15">#${escapeHtml(ch.name)}</span>` : ""}
+        ${showChannelBadge && ch ? `<span class="absolute bottom-2 left-2 max-w-[85%] truncate text-[9px] font-mono px-2 py-0.5 rounded-full bg-black/80 text-zinc-200 border border-white/12">#${escapeHtml(ch.name)}</span>` : ""}
       </button>
-      <div class="p-3 space-y-2 flex-1 flex flex-col justify-between">
-        <div class="min-w-0">
-          <div class="stealth-target text-xs font-medium text-white truncate" title="${escapeHtml(att.name)}">${escapeHtml(att.name)}</div>
-          <div class="text-[10px] text-zinc-500 font-mono truncate mt-0.5">${formatBytes(att.size)} · ${escapeHtml(entry.title || "Beitrag")}</div>
+      <div class="p-3 space-y-2.5 flex-1 flex flex-col justify-between">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-7 h-7 rounded-lg bg-white/[0.045] border border-white/[0.08] flex items-center justify-center shrink-0 ${typeBadge.cls}">${typeBadge.icon}</span>
+          <div class="min-w-0 flex-1">
+            <div class="stealth-target text-xs font-semibold text-white truncate" title="${escapeHtml(att.name)}">${escapeHtml(att.name)}</div>
+            <div class="text-[10px] text-zinc-500 font-mono truncate mt-0.5">${storageLabel} · ${formatBytes(att.size)} · ${escapeHtml(entry.title || "Beitrag")}</div>
+          </div>
         </div>
-        <div class="flex items-center gap-1.5 pt-1">
+        <div class="flex items-center gap-1.5 pt-0.5">
           <button type="button" data-action="download-attachment" data-entry="${escapeHtml(entry.id)}" data-att="${escapeHtml(att.id)}" title="Direkt herunterladen" class="btn-quick-dl w-7 h-7 rounded-full flex items-center justify-center shrink-0">${ICONS.download}</button>
           <button type="button" data-action="view-attachment" data-entry="${escapeHtml(entry.id)}" data-att="${escapeHtml(att.id)}" class="btn-open flex-1 text-[10px] font-semibold py-1.5 rounded-full text-center">Öffnen</button>
         </div>
@@ -807,57 +848,271 @@ export function renderGalleryGrid(filtered) {
     </article>`;
   }).join("");
 
-  attachSpotlightAndTilt(gallery, true);
   bindEntryCardActions(gallery);
   observeVisiblePreviewSlots(gallery);
 }
 
-function attachSpotlightAndTilt(container, enableTilt = false) {
-  if (!container) return;
-  container.querySelectorAll("article.glass-card").forEach((card) => {
-    let rect = null;
-    let rafId = 0;
-    let lastX = 0;
-    let lastY = 0;
+// =========================================================================
+// ENTRY DETAIL MODAL (öffnet alle Felder, Text & Dateien erst auf Klick!)
+// =========================================================================
+export function closeEntryDetailModal() {
+  state.activeDetailEntryId = null;
+  const modal = document.getElementById("entry-detail-modal");
+  const body = document.getElementById("entry-detail-body");
+  const wm = document.getElementById("entry-detail-watermark");
+  modal?.classList.add("hidden");
+  if (body) body.innerHTML = "";
+  if (wm) wm.innerHTML = "";
+}
 
-    card.addEventListener("pointerenter", (e) => {
-      if (e.pointerType !== "mouse") return;
-      rect = card.getBoundingClientRect();
-    }, { passive: true });
+function renderEntryDetailContent(entry) {
+  const modal = document.getElementById("entry-detail-modal");
+  const titleEl = document.getElementById("entry-detail-title");
+  const metaEl = document.getElementById("entry-detail-meta");
+  const wmEl = document.getElementById("entry-detail-watermark");
+  const pinBtn = document.getElementById("entry-detail-pin-btn");
+  const editBtn = document.getElementById("entry-detail-edit-btn");
+  const body = document.getElementById("entry-detail-body");
+  if (!modal || !body || !entry) return;
 
-    card.addEventListener("pointermove", (e) => {
-      if (e.pointerType !== "mouse") return;
-      if (!rect) rect = card.getBoundingClientRect();
-      lastX = e.clientX - rect.left;
-      lastY = e.clientY - rect.top;
-      if (rafId) return;
-      rafId = requestAnimationFrame(() => {
-        rafId = 0;
-        card.style.setProperty("--mx", `${lastX.toFixed(1)}px`);
-        card.style.setProperty("--my", `${lastY.toFixed(1)}px`);
-        if (enableTilt && rect && rect.width > 0 && rect.height > 0) {
-          const nx = (lastX / rect.width) - 0.5;
-          const ny = (lastY / rect.height) - 0.5;
-          card.style.setProperty("--rx", `${(-ny * 5).toFixed(2)}deg`);
-          card.style.setProperty("--ry", `${(nx * 5).toFixed(2)}deg`);
-        }
-      });
-    }, { passive: true });
+  const isTrash = isEntryTrashed(entry);
+  const ch = resolveChannelForEntry(entry);
+  const entryIconId = inferEntryIconId(entry, ch);
+  const expiryHtml = renderExpiryBadgeHtml(entry.expiresAt);
 
-    card.addEventListener("pointerleave", () => {
-      rect = null;
-      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
-      if (enableTilt) {
-        card.style.setProperty("--rx", "0deg");
-        card.style.setProperty("--ry", "0deg");
-      }
-    }, { passive: true });
+  if (wmEl) {
+    wmEl.innerHTML = renderEntryIconSvg(entryIconId, "card-watermark-icon w-20 h-20 sm:w-24 sm:h-24");
+  }
+  if (titleEl) {
+    titleEl.textContent = entry.title || "Beitrag";
+  }
+  if (metaEl) {
+    metaEl.innerHTML = `<span>${escapeHtml(ch.name)}</span>
+      ${entry.pinned && !isTrash ? `<span class="text-zinc-600">·</span><span class="accent-text">Angeheftet</span>` : ""}
+      ${expiryHtml}
+      ${isTrash && entry.deletedAt ? `<span class="text-zinc-600">·</span><span class="text-rose-300">Gelöscht ${escapeHtml(formatChatTimestamp(entry.deletedAt))}</span>` : ""}`;
+  }
+  if (pinBtn) {
+    pinBtn.classList.toggle("hidden", isTrash);
+    pinBtn.innerHTML = ICONS.pin;
+    pinBtn.title = entry.pinned ? "Lösen" : "Anheften";
+    pinBtn.className = `w-9 h-9 rounded-xl border flex items-center justify-center transition-colors ${
+      entry.pinned
+        ? "accent-text bg-white/[0.11] border-white/25"
+        : "bg-white/[0.05] hover:bg-white/[0.12] border-white/10 text-zinc-300 hover:text-white"
+    }`;
+  }
+  if (editBtn) {
+    editBtn.classList.toggle("hidden", isTrash);
+  }
+
+  const tags = normalizeEntryTags(entry);
+  const tagsHtml = tags.length > 0
+    ? `<div class="flex items-center gap-1.5 flex-wrap">${tags.map((t) => renderTagPillHtml(t, { clickable: !isTrash, active: state.activeTagFilter === t.name })).join("")}</div>`
+    : "";
+
+  const fieldsHtml = renderFieldsRowsHtml(entry);
+  const noteText = String(entry.note || "").trim();
+  const noteHtml = noteText
+    ? `<div class="bento-node px-3.5 py-3 flex items-start gap-2.5 min-w-0">
+        <span class="bento-icon-box text-zinc-400 mt-0.5" title="Text / Notiz">${ICONS.noteText}</span>
+        <div class="min-w-0 flex-1">
+          <div class="text-[10px] font-semibold uppercase tracking-[0.09em] text-zinc-500">Text / Notiz</div>
+          <div class="stealth-target text-xs sm:text-sm text-zinc-200 leading-relaxed whitespace-pre-wrap break-words mt-1">${formatChatTextWithSpoilers(noteText, isTrash ? "" : entry.id)}</div>
+        </div>
+      </div>`
+    : "";
+
+  const attList = entry.attachments || [];
+  const attachmentsHtml = attList.map((att) => renderAttachmentRowHtml(entry.id, att)).join("");
+  const attGridCls = attList.length > 1 ? "grid grid-cols-1 sm:grid-cols-2 gap-3" : "space-y-2.5";
+
+  const emptyContentHtml = !fieldsHtml && !noteHtml && !attachmentsHtml
+    ? `<div class="rounded-2xl bg-white/[0.025] border border-white/[0.07] p-6 text-center text-xs text-zinc-400">Dieser Eintrag enthält aktuell noch keine weiteren Inhalte. Tippe oben auf „Bearbeiten“, um Text, Passwörter oder Dateien hinzuzufügen.</div>`
+    : "";
+
+  const trashFooterHtml = isTrash
+    ? `<div class="pt-3 border-t border-white/[0.07] flex items-center justify-end gap-2">
+        <button type="button" data-action="restore-entry" data-entry="${escapeHtml(entry.id)}" class="px-4 py-2 rounded-full text-xs font-semibold bg-emerald-400/15 hover:bg-emerald-400/25 text-emerald-200 border border-emerald-400/30 inline-flex items-center gap-1.5 transition-colors">${ICONS.restore}<span>Wiederherstellen</span></button>
+        <button type="button" data-action="purge-entry" data-entry="${escapeHtml(entry.id)}" class="px-4 py-2 rounded-full text-xs font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border border-rose-500/30 inline-flex items-center gap-1.5 transition-colors">${ICONS.trash}<span>Endgültig löschen</span></button>
+      </div>`
+    : "";
+
+  body.innerHTML = `
+    ${tagsHtml}
+    ${fieldsHtml ? `<div class="space-y-2">${fieldsHtml}</div>` : ""}
+    ${noteHtml}
+    ${attachmentsHtml ? `<div class="space-y-2.5"><div class="text-[10px] font-semibold uppercase tracking-[0.11em] text-zinc-500">Dateien · ${attList.length}</div><div class="${attGridCls}">${attachmentsHtml}</div></div>` : ""}
+    ${emptyContentHtml}
+    ${trashFooterHtml}
+  `;
+
+  bindEntryCardActions(body);
+  observeVisiblePreviewSlots(body);
+  refreshVisibleTotpWidgets();
+}
+
+export function openEntryDetailModal(entryId) {
+  const entry = state.entries.find((e) => e.id === entryId);
+  if (!entry) return;
+  state.activeDetailEntryId = entry.id;
+  renderEntryDetailContent(entry);
+  document.getElementById("entry-detail-modal")?.classList.remove("hidden");
+}
+
+let lastMasonryColCount = 0;
+
+function getMasonryColCount() {
+  if (typeof window === "undefined") return 3;
+  if (window.innerWidth >= 1280) return 3;
+  if (window.innerWidth >= 768) return 2;
+  return 1;
+}
+
+function estimateCardWeight(entry, summary, tagsCount, badgesCount) {
+  let w = 210;
+  const titleLen = String(entry?.title || "").length;
+  if (titleLen > 24) w += 28;
+  if (titleLen > 48) w += 24;
+  if (summary.length > 42) w += 22;
+  if (badgesCount > 2) w += 32;
+  if (tagsCount > 0) w += 34;
+  if (entry?.expiresAt) w += 12;
+  if (entry?.deletedAt) w += 18;
+  return w;
+}
+
+export function initEntryDetailModal() {
+  const modal = document.getElementById("entry-detail-modal");
+  document.getElementById("close-entry-detail-modal")?.addEventListener("click", closeEntryDetailModal);
+  modal?.addEventListener("click", (e) => {
+    if (e.target === modal) closeEntryDetailModal();
   });
+  document.getElementById("entry-detail-pin-btn")?.addEventListener("click", () => {
+    const entry = state.entries.find((e) => e.id === state.activeDetailEntryId);
+    if (!entry || isEntryTrashed(entry)) return;
+    entry.pinned = !entry.pinned;
+    renderEntries(false);
+    showToast(entry.pinned ? "Angeheftet" : "Anheftung entfernt");
+    persistVault({ backgroundCloud: true }).catch((err) => showToast(err?.message || "Sync fehlgeschlagen", "error"));
+  });
+  document.getElementById("entry-detail-edit-btn")?.addEventListener("click", () => {
+    const entry = state.entries.find((e) => e.id === state.activeDetailEntryId);
+    if (!entry || isEntryTrashed(entry)) return;
+    openEntryModal(entry);
+  });
+
+  // Masonry-Spalten nur bei echtem Breakpoint-Wechsel neu verteilen (0 unnötige Re-Renders)
+  let resizeTimer = null;
+  window.addEventListener("resize", () => {
+    if (!state.isUnlocked) return;
+    if (state.viewMode !== "cards" && state.activeChannelId !== "trash") return;
+    if (resizeTimer) clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      const nextCols = getMasonryColCount();
+      if (nextCols !== lastMasonryColCount) {
+        renderEntries(false);
+      }
+    }, 120);
+  }, { passive: true });
+}
+
+function buildOverviewCardSummary(entry) {
+  const fields = Array.isArray(entry.fields) ? entry.fields : [];
+  const atts = Array.isArray(entry.attachments) ? entry.attachments : [];
+  const noteText = String(entry.note || "").trim();
+
+  const totpFields = fields.filter((f) => f.type === "totp");
+  const secretFields = fields.filter((f) => f.secret && f.type !== "totp");
+  const openFields = fields.filter((f) => !f.secret && f.type !== "totp");
+
+  // Sichere Kurzbeschreibung (niemals Klartext-Geheimwerte oder Spoiler leaken!)
+  let summary = "";
+  if (noteText) {
+    const safePreview = noteText
+      .replace(/\|\|([^|]+)\|\|/g, "••••")
+      .replace(/^\[[xX ]\]\s*/gm, "• ")
+      .replace(/\s+/g, " ")
+      .trim();
+    summary = safePreview.length > 105 ? `${safePreview.slice(0, 102)}…` : safePreview;
+  } else if (atts.length > 0 && fields.length === 0) {
+    const totalSize = formatBytes(getEntryAttachmentBytes(entry));
+    summary = `${atts.length} verschlüsselte ${atts.length === 1 ? "Datei" : "Dateien"} · ${totalSize}`;
+  } else if (fields.length > 0) {
+    const labels = fields.map((f) => f.label || (f.secret ? "Passwort" : "Feld")).filter(Boolean).slice(0, 3);
+    summary = labels.length > 0 ? labels.join(" · ") : "Verschlüsselte Zugangsdaten";
+  } else {
+    summary = "Verschlüsselter Eintrag";
+  }
+
+  // Kompakte Inhalts-Hinweise mit passenden, unterschiedlichen Icons (Passwort / 2FA / Text / Datei)
+  const badges = [];
+  if (secretFields.length > 0) {
+    badges.push({
+      icon: ICONS.key,
+      label: secretFields.length === 1 ? "1 Passwort" : `${secretFields.length} Passwörter`,
+      cls: "text-zinc-200"
+    });
+  }
+  if (totpFields.length > 0) {
+    badges.push({
+      icon: ICONS.totp,
+      label: totpFields.length === 1 ? "2FA" : `${totpFields.length}× 2FA`,
+      cls: "text-cyan-200"
+    });
+  }
+  if (openFields.length > 0 && secretFields.length === 0 && totpFields.length === 0) {
+    badges.push({
+      icon: ICONS.hash,
+      label: openFields.length === 1 ? "1 Feld" : `${openFields.length} Felder`,
+      cls: "text-zinc-300"
+    });
+  }
+  if (noteText) {
+    badges.push({
+      icon: ICONS.noteText,
+      label: "Text",
+      cls: "text-zinc-300"
+    });
+  }
+  if (atts.length > 0) {
+    const firstBadge = getAttachmentTypeIconMeta(atts[0]);
+    const totalSize = formatBytes(getEntryAttachmentBytes(entry));
+    badges.push({
+      icon: firstBadge.icon,
+      label: `${atts.length === 1 ? "1 Datei" : `${atts.length} Dateien`} · ${totalSize}`,
+      cls: firstBadge.cls
+    });
+  }
+
+  return { summary, badges };
+}
+
+function syncOpenEntryDetailModal() {
+  if (!state.activeDetailEntryId) return;
+  const detailModal = document.getElementById("entry-detail-modal");
+  if (!detailModal || detailModal.classList.contains("hidden")) {
+    state.activeDetailEntryId = null;
+    return;
+  }
+  const activeDetail = state.entries.find((e) => e.id === state.activeDetailEntryId);
+  if (!activeDetail) {
+    closeEntryDetailModal();
+    return;
+  }
+  const inTrashNow = isEntryTrashed(activeDetail);
+  const viewingTrash = state.activeChannelId === "trash";
+  if (inTrashNow !== viewingTrash) {
+    closeEntryDetailModal();
+    return;
+  }
+  renderEntryDetailContent(activeDetail);
 }
 
 export function renderEntries(animateCards = true) {
   stopPreviewHydration();
   revokeAllInlineAudioUrls();
+  syncOpenEntryDetailModal();
   const grid = document.getElementById("entries-grid");
   const chatWrap = document.getElementById("chat-stream-wrap");
   const gallery = document.getElementById("gallery-grid");
@@ -937,59 +1192,105 @@ export function renderEntries(animateCards = true) {
     return;
   }
 
-  // KARTEN- & PAPIERKORB-MODUS
+  // KARTEN- & PAPIERKORB-MODUS (Lückenloses Masonry-Packing + schlichter Dimension-Stil)
   grid.classList.remove("hidden");
   const sortedCards = sortCardsEntries(filtered, isTrash);
 
-  grid.innerHTML = sortedCards.map((entry, cardIdx) => {
+  const renderedCards = sortedCards.map((entry, cardIdx) => {
     const ch = resolveChannelForEntry(entry);
-    const fieldsHtml = renderFieldsRowsHtml(entry);
-    const attList = entry.attachments || [];
-    const attachmentsHtml = attList.map((att) => renderAttachmentRowHtml(entry.id, att)).join("");
-    const attGridCls = attList.length > 1 ? "grid grid-cols-1 sm:grid-cols-2 gap-2.5" : "space-y-2";
+    const entryIconId = inferEntryIconId(entry, ch);
     const tags = normalizeEntryTags(entry);
     const tagsHtml = tags.length > 0
       ? `<div class="flex items-center gap-1.5 flex-wrap">${tags.map((t) => renderTagPillHtml(t, { clickable: !isTrash, active: state.activeTagFilter === t.name })).join("")}</div>`
       : "";
     const expiryHtml = renderExpiryBadgeHtml(entry.expiresAt);
-    const noteText = String(entry.note || "").trim();
-    const noteHtml = noteText
-      ? `<div class="stealth-target text-xs text-zinc-400 leading-relaxed whitespace-pre-wrap break-words border-t border-white/[0.06] pt-3">${formatChatTextWithSpoilers(noteText, isTrash ? "" : entry.id)}</div>`
+    const { summary, badges } = buildOverviewCardSummary(entry);
+
+    const badgesHtml = badges.length > 0
+      ? `<div class="flex items-center gap-1.5 flex-wrap">${badges.map((b) =>
+          `<span class="entry-meta-badge inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-lg bg-white/[0.032] border border-white/[0.068] ${b.cls}">${b.icon}<span>${escapeHtml(b.label)}</span></span>`
+        ).join("")}</div>`
       : "";
 
-    const headerActions = isTrash
+    const cardActions = isTrash
       ? `<div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" data-action="restore-entry" data-entry="${escapeHtml(entry.id)}" title="Wiederherstellen" class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-emerald-400/15 hover:bg-emerald-400/25 text-emerald-200 border border-emerald-400/30 flex items-center gap-1 transition-colors">${ICONS.restore}<span>Retten</span></button>
-          <button type="button" data-action="purge-entry" data-entry="${escapeHtml(entry.id)}" title="Endgültig löschen" aria-label="Endgültig löschen" class="p-2 rounded-xl text-rose-300 bg-rose-500/10 hover:bg-rose-500/25 border border-rose-500/25 transition-colors">${ICONS.trash}</button>
+          <button type="button" data-action="restore-entry" data-entry="${escapeHtml(entry.id)}" title="Wiederherstellen" class="px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-emerald-400/15 hover:bg-emerald-400/25 text-emerald-200 border border-emerald-400/30 flex items-center gap-1 transition-colors">${ICONS.restore}<span>Retten</span></button>
+          <button type="button" data-action="purge-entry" data-entry="${escapeHtml(entry.id)}" title="Endgültig löschen" aria-label="Endgültig löschen" class="p-1.5 rounded-xl text-rose-300 bg-rose-500/10 hover:bg-rose-500/25 border border-rose-500/25 transition-colors">${ICONS.trash}</button>
         </div>`
-      : `<div class="flex items-center gap-1 shrink-0">
-          <button type="button" data-action="toggle-pin" data-entry="${escapeHtml(entry.id)}" title="${entry.pinned ? "Lösen" : "Anheften"}" class="p-2 rounded-xl ${entry.pinned ? "accent-text bg-white/[0.09] border-white/20" : "text-zinc-400 hover:text-white bg-white/[0.04] hover:bg-white/[0.1] border-white/[0.07]"} border transition-colors">${ICONS.pin}</button>
-          <button type="button" data-action="edit-entry" data-entry="${escapeHtml(entry.id)}" title="Bearbeiten" aria-label="Bearbeiten" class="p-2 rounded-xl text-zinc-400 hover:text-white bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.07] transition-colors">${ICONS.edit}</button>
+      : `<div class="flex items-center gap-1 shrink-0 transition-opacity duration-200 ${entry.pinned ? "opacity-90" : "opacity-65 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100"}">
+          <button type="button" data-action="toggle-pin" data-entry="${escapeHtml(entry.id)}" title="${entry.pinned ? "Lösen" : "Anheften"}" class="w-7 h-7 rounded-lg flex items-center justify-center ${entry.pinned ? "accent-text bg-white/[0.09] border-white/20" : "text-zinc-400 hover:text-white bg-white/[0.04] hover:bg-white/[0.1] border-white/[0.08]"} border transition-colors">${ICONS.pin}</button>
+          <button type="button" data-action="edit-entry" data-entry="${escapeHtml(entry.id)}" title="Bearbeiten" aria-label="Bearbeiten" class="w-7 h-7 rounded-lg flex items-center justify-center text-zinc-400 hover:text-white bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.08] transition-colors">${ICONS.edit}</button>
         </div>`;
 
-    const animStyle = animateCards ? `style="animation-delay:${Math.min(cardIdx, 8) * 42}ms"` : "";
-    return `<article data-entry-card="${escapeHtml(entry.id)}" class="glass-card stealth-peek ${entry.pinned && !isTrash ? "border-white/25" : ""} ${isTrash ? "border-rose-500/15 opacity-90" : ""} ${animateCards ? "entry-card-anim" : ""} rounded-2xl p-4 sm:p-5 flex flex-col gap-3.5 min-w-0" ${animStyle}>
-      <div class="flex items-start justify-between gap-2">
-        <div class="min-w-0">
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <span class="inline-flex items-center gap-1 text-[10px] font-medium text-zinc-300 bg-white/[0.06] border border-white/[0.08] px-2.5 py-1 rounded-full">${getChannelIcon(ch)}<span>${escapeHtml(ch.name)}</span></span>
-            ${entry.pinned && !isTrash ? `<span class="inline-flex items-center gap-1 text-[10px] font-medium accent-text bg-white/[0.06] border border-white/[0.12] px-2 py-0.5 rounded-full">Angeheftet</span>` : ""}
-            ${expiryHtml}
-          </div>
-          <h3 class="stealth-target text-sm sm:text-base font-semibold text-white tracking-tight mt-2.5 break-words">${escapeHtml(entry.title || "Beitrag")}</h3>
-          ${isTrash && entry.deletedAt ? `<div class="text-[10px] text-rose-300/80 font-mono mt-1">Gelöscht: ${escapeHtml(formatChatTimestamp(entry.deletedAt))}</div>` : ""}
-        </div>
-        ${headerActions}
-      </div>
-      ${tagsHtml}
-      ${fieldsHtml ? `<div class="space-y-2">${fieldsHtml}</div>` : ""}
-      ${attachmentsHtml ? `<div class="space-y-2 ${fieldsHtml ? "pt-2 border-t border-white/[0.06]" : ""}"><div class="text-[10px] uppercase tracking-wider text-zinc-500 font-medium">Anhänge (${attList.length})</div><div class="${attGridCls}">${attachmentsHtml}</div></div>` : ""}
-      ${noteHtml}
-    </article>`;
-  }).join("");
+    const animStyle = animateCards ? `style="animation-delay:${Math.min(cardIdx, 8) * 38}ms"` : "";
+    const html = `<article data-entry-card="${escapeHtml(entry.id)}" data-open-detail-card="${escapeHtml(entry.id)}" class="glass-card group stealth-peek relative overflow-hidden cursor-pointer ${entry.pinned && !isTrash ? "border-white/20" : ""} ${isTrash ? "border-rose-500/15 opacity-90" : ""} ${animateCards ? "entry-card-anim" : ""} rounded-[24px] p-5 sm:p-6 flex flex-col justify-between gap-4 min-w-0" ${animStyle}>
+      ${renderEntryIconSvg(entryIconId, "card-chunky-icon w-[66px] h-[66px] sm:w-[74px] sm:h-[74px]")}
 
-  attachSpotlightAndTilt(grid, false);
+      <div class="relative z-10 pr-20 min-w-0">
+        <h3 class="stealth-target entry-title-accent text-lg sm:text-[21px] font-bold tracking-[-0.025em] leading-snug break-words">${escapeHtml(entry.title || "Beitrag")}</h3>
+        <div class="flex items-center gap-1.5 flex-wrap mt-1.5">
+          <span class="text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-500">${escapeHtml(ch.name)}</span>
+          ${entry.pinned && !isTrash ? `<span class="text-zinc-600 text-[10px]">·</span><span class="text-[10px] font-semibold uppercase tracking-[0.12em] accent-text">Angeheftet</span>` : ""}
+          ${expiryHtml}
+        </div>
+        ${isTrash && entry.deletedAt ? `<div class="text-[10px] text-rose-300/80 font-mono mt-1">Gelöscht: ${escapeHtml(formatChatTimestamp(entry.deletedAt))}</div>` : ""}
+      </div>
+
+      <div class="relative z-10 space-y-3">
+        <p class="stealth-target text-xs sm:text-[13px] text-zinc-400 leading-relaxed line-clamp-2 break-words pr-14">${escapeHtml(summary)}</p>
+        <div class="flex items-center justify-between gap-2 min-h-[28px]">
+          <div class="min-w-0 flex-1">${badgesHtml}</div>
+          ${cardActions}
+        </div>
+        ${tagsHtml}
+      </div>
+
+      <div class="relative z-10 pt-1">
+        <button type="button" data-action="open-entry-detail" data-entry="${escapeHtml(entry.id)}" class="btn-dimension py-2.5 px-4 text-xs sm:text-[13px] font-semibold">
+          <span>Inhalt öffnen</span>
+          <span class="btn-arrow">→</span>
+        </button>
+      </div>
+    </article>`;
+
+    return {
+      html,
+      weight: estimateCardWeight(entry, summary, tags.length, badges.length)
+    };
+  });
+
+  // Lückenloses Masonry-Spalten-Packing: Karten rücken direkt unter kürzere Kacheln nach oben auf!
+  const colCount = getMasonryColCount();
+  lastMasonryColCount = colCount;
+  if (colCount <= 1) {
+    grid.innerHTML = renderedCards.map((c) => c.html).join("");
+  } else {
+    const cols = Array.from({ length: colCount }, () => []);
+    const heights = new Array(colCount).fill(0);
+    renderedCards.forEach((card, idx) => {
+      let targetCol = idx;
+      if (idx >= colCount) {
+        targetCol = 0;
+        for (let c = 1; c < colCount; c++) {
+          if (heights[c] < heights[targetCol]) targetCol = c;
+        }
+      }
+      cols[targetCol].push(card.html);
+      heights[targetCol] += card.weight;
+    });
+    grid.innerHTML = cols
+      .map((items) => `<div class="masonry-col flex flex-col gap-4 min-w-0">${items.join("")}</div>`)
+      .join("");
+  }
+
+  // Klick auf Kachelfläche öffnet ebenfalls direkt das Detail-Modal (Buttons wie Pin/Edit/Tag bleiben unabhängig)
+  grid.querySelectorAll("article[data-open-detail-card]").forEach((card) => {
+    card.addEventListener("click", (e) => {
+      if (e.target.closest("button, a")) return;
+      if (state.stealthBlur) return;
+      openEntryDetailModal(card.dataset.openDetailCard);
+    });
+  });
+
   bindEntryCardActions(grid);
-  observeVisiblePreviewSlots(grid);
-  refreshVisibleTotpWidgets();
 }

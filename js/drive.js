@@ -63,9 +63,11 @@ export function updateDriveStatusUI() {
   const sConnBtn = document.getElementById("settings-drive-connect-text");
   const sDiscBtn = document.getElementById("settings-drive-disconnect-btn");
 
+  const setCls = (el, cls) => { if (el && el.className !== cls) el.className = cls; };
+
   if (sDot && sState && sMeta) {
     if (connected) {
-      sDot.className = "w-2 h-2 rounded-full bg-emerald-300 shrink-0 mt-0.5";
+      setCls(sDot, "w-2 h-2 rounded-full bg-emerald-300 shrink-0 mt-0.5");
       sState.textContent = "Verbunden";
       sMeta.textContent = `Ordner: ${GOOGLE_DRIVE_ROOT_FOLDER} / <Channel>`;
       sTtl?.classList.remove("hidden");
@@ -81,7 +83,7 @@ export function updateDriveStatusUI() {
         if (sQBar) sQBar.style.width = limit > 0 ? `${Math.min(100, Math.max(1, (used / limit) * 100))}%` : "0%";
       }
     } else {
-      sDot.className = "w-2 h-2 rounded-full bg-zinc-500 shrink-0 mt-0.5";
+      setCls(sDot, "w-2 h-2 rounded-full bg-zinc-500 shrink-0 mt-0.5");
       sState.textContent = "Nicht verbunden";
       sMeta.textContent = `Ordner: ${GOOGLE_DRIVE_ROOT_FOLDER} / <Channel>`;
       sTtl?.classList.add("hidden");
@@ -99,13 +101,13 @@ export function updateDriveStatusUI() {
   const eSub = document.getElementById("attachment-dropzone-sub");
   if (eDot && eLabel && eBtn) {
     if (connected) {
-      eDot.className = "w-1.5 h-1.5 rounded-full bg-emerald-300 shrink-0";
+      setCls(eDot, "w-1.5 h-1.5 rounded-full bg-emerald-300 shrink-0");
       eLabel.textContent = `Drive aktiv · ${GOOGLE_DRIVE_ROOT_FOLDER} / ${folderName}`;
       eBtn.classList.add("hidden");
       if (eLimit) eLimit.textContent = "Drive: 100 GB · Firebase: 10 MB";
       if (eSub) eSub.textContent = `Klicken oder ziehen · VLX2-verschlüsselt in ${GOOGLE_DRIVE_ROOT_FOLDER}/${folderName}`;
     } else {
-      eDot.className = "w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0";
+      setCls(eDot, "w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0");
       eLabel.textContent = "Google Drive nicht verbunden";
       eBtn.classList.remove("hidden");
       if (eLimit) eLimit.textContent = "Drive: 100 GB · Firebase: 10 MB";

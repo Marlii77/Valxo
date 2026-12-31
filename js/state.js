@@ -2,7 +2,7 @@
 // ZENTRALER APP-STATE, STORAGE-HELFER, CHANNEL-, TAG-, ABLAUF- & TEXT-UTILS
 // =========================================================================
 
-import { DEFAULT_CHANNELS, ICONS, TAG_COLORS, THEMES } from "./config.js";
+import { DEFAULT_CHANNELS, ENTRY_ICONS, ICONS, TAG_COLORS, THEMES } from "./config.js";
 
 export const state = {
   user: null,
@@ -19,7 +19,7 @@ export const state = {
   channels: DEFAULT_CHANNELS.map((c) => ({ ...c })),
   settings: {
     autoLockMinutes: 5,
-    theme: "mono",
+    theme: "cyan",
     expiryWarnDays: 60,
     stealthAutoBlur: false,
     photoCompression: "original"
@@ -31,6 +31,7 @@ export const state = {
   sortBy: "newest",         // "newest" | "title-asc" | "size-desc" | "expiry-asc"
   entryTypeFilter: "all",   // "all" | "text" | "password" | "totp" | "files" | "pinned"
   filterBarOpen: false,
+  activeDetailEntryId: null,
   activeTagFilter: "",      // z. B. "steuer" (normalisiert ohne #)
   onlyExpiringFilter: false,
   onlyPinnedInChat: false,
@@ -46,6 +47,7 @@ export const state = {
 
   // Editor-Entwürfe (werden beim Sperren/Schließen geleert)
   draftTemplateId: "text",
+  draftIcon: "auto",
   draftSections: { text: true, fields: false, attachments: false, meta: false, history: false },
   draftFields: [],
   draftTags: [],            // [{ name, color }]
@@ -94,14 +96,150 @@ export const state = {
 };
 
 // =========================================================================
-// THEME-HELFER (Paket 1.8)
+// THEME-HELFER & LEICHTGEWICHTIGE RGB-SPECTRUM-ENGINE (12 Hz, 0 Lag!)
 // =========================================================================
-export function applyTheme(themeId = "mono") {
-  const valid = THEMES.some((t) => t.id === themeId) ? themeId : "mono";
-  if (valid === "mono") {
+const RGB_OVERRIDE_PROPS = [
+  "--accent-mint",
+  "--accent-mint-hover",
+  "--accent-mint-strong",
+  "--accent-mint-deep",
+  "--accent-ink",
+  "--accent-rgb",
+  "--accent-soft-rgb",
+  "--accent-sec-rgb",
+  "--btn-core",
+  "--btn-edge",
+  "--btn-border",
+  "--btn-inner-glow",
+  "--btn-outer-glow",
+  "--btn-outer-glow-hover",
+  "--btn-badge-bg",
+  "--btn-badge-ink",
+  "--lanyard-front-mid",
+  "--lanyard-front-bot",
+  "--lanyard-back-mid",
+  "--lanyard-back-bot"
+];
+
+let rgbRafId = 0;
+let rgbActive = false;
+let rgbHue = 215;
+let rgbLastFrameAt = 0;
+let rgbVisBound = false;
+
+function hslToRgbTriplet(h, s, l) {
+  const hue = ((h % 360) + 360) % 360;
+  const sat = s / 100;
+  const lit = l / 100;
+  const c = (1 - Math.abs(2 * lit - 1)) * sat;
+  const x = c * (1 - Math.abs(((hue / 60) % 2) - 1));
+  const m = lit - c / 2;
+  let r = 0, g = 0, b = 0;
+  if (hue < 60) { r = c; g = x; }
+  else if (hue < 120) { r = x; g = c; }
+  else if (hue < 180) { g = c; b = x; }
+  else if (hue < 240) { g = x; b = c; }
+  else if (hue < 300) { r = x; b = c; }
+  else { r = c; b = x; }
+  return [
+    Math.round((r + m) * 255),
+    Math.round((g + m) * 255),
+    Math.round((b + m) * 255)
+  ];
+}
+
+function applyRgbHueTokens(hue) {
+  const h = ((hue % 360) + 360) % 360;
+  const hSec = (h + 44) % 360;
+  const rootStyle = document.documentElement.style;
+
+  const [ar, ag, ab] = hslToRgbTriplet(h, 94, 58);
+  const [sr, sg, sb] = hslToRgbTriplet(h, 96, 80);
+  const [cr, cg, cb] = hslToRgbTriplet(hSec, 92, 60);
+
+  rootStyle.setProperty("--accent-mint", `hsl(${h.toFixed(1)}, 96%, 82%)`);
+  rootStyle.setProperty("--accent-mint-hover", `hsl(${h.toFixed(1)}, 100%, 92%)`);
+  rootStyle.setProperty("--accent-mint-strong", `hsl(${h.toFixed(1)}, 94%, 64%)`);
+  rootStyle.setProperty("--accent-mint-deep", `hsl(${h.toFixed(1)}, 84%, 44%)`);
+  rootStyle.setProperty("--accent-ink", "#07090e");
+  rootStyle.setProperty("--accent-rgb", `${ar}, ${ag}, ${ab}`);
+  rootStyle.setProperty("--accent-soft-rgb", `${sr}, ${sg}, ${sb}`);
+  rootStyle.setProperty("--accent-sec-rgb", `${cr}, ${cg}, ${cb}`);
+
+  rootStyle.setProperty("--btn-core", `hsl(${h.toFixed(1)}, 86%, 44%)`);
+  rootStyle.setProperty("--btn-edge", `hsl(${hSec.toFixed(1)}, 92%, 54%)`);
+  rootStyle.setProperty("--btn-border", `rgba(${sr}, ${sg}, ${sb}, 0.64)`);
+  rootStyle.setProperty("--btn-inner-glow", `rgba(${sr}, ${sg}, ${sb}, 0.54)`);
+  rootStyle.setProperty("--btn-outer-glow", `rgba(${ar}, ${ag}, ${ab}, 0.48)`);
+  rootStyle.setProperty("--btn-outer-glow-hover", `rgba(${ar}, ${ag}, ${ab}, 0.72)`);
+  rootStyle.setProperty("--btn-badge-bg", "rgba(255, 255, 255, 0.94)");
+  rootStyle.setProperty("--btn-badge-ink", `hsl(${h.toFixed(1)}, 86%, 36%)`);
+
+  rootStyle.setProperty("--lanyard-front-mid", `hsl(${h.toFixed(1)}, 82%, 38%)`);
+  rootStyle.setProperty("--lanyard-front-bot", `hsl(${hSec.toFixed(1)}, 92%, 54%)`);
+  rootStyle.setProperty("--lanyard-back-mid", `hsl(${h.toFixed(1)}, 78%, 20%)`);
+  rootStyle.setProperty("--lanyard-back-bot", `hsl(${h.toFixed(1)}, 80%, 30%)`);
+}
+
+function rgbStep(now) {
+  if (!rgbActive) return;
+  rgbRafId = requestAnimationFrame(rgbStep);
+  if (document.hidden || document.body?.classList.contains("reduced-motion")) {
+    rgbLastFrameAt = now;
+    return;
+  }
+  const elapsed = rgbLastFrameAt ? (now - rgbLastFrameAt) : 85;
+  // Gedrosselt auf ~12 Hz (alle ~85ms) -> seidiger 12s-Regenbogen bei ~1% CPU-Last!
+  if (elapsed < 82) return;
+  rgbLastFrameAt = now;
+  rgbHue = (rgbHue + Math.min(elapsed, 200) * 0.03) % 360;
+  applyRgbHueTokens(rgbHue);
+}
+
+function startRgbThemeCycle() {
+  if (!rgbVisBound && typeof document !== "undefined") {
+    rgbVisBound = true;
+    document.addEventListener("visibilitychange", () => {
+      if (!rgbActive) return;
+      if (document.hidden) {
+        if (rgbRafId) { cancelAnimationFrame(rgbRafId); rgbRafId = 0; }
+      } else if (!rgbRafId) {
+        rgbLastFrameAt = 0;
+        rgbRafId = requestAnimationFrame(rgbStep);
+      }
+    });
+  }
+  rgbActive = true;
+  applyRgbHueTokens(rgbHue);
+  if (!rgbRafId && !document.hidden) {
+    rgbLastFrameAt = 0;
+    rgbRafId = requestAnimationFrame(rgbStep);
+  }
+}
+
+function stopRgbThemeCycle() {
+  rgbActive = false;
+  if (rgbRafId) {
+    cancelAnimationFrame(rgbRafId);
+    rgbRafId = 0;
+  }
+  const rootStyle = document.documentElement.style;
+  for (let i = 0; i < RGB_OVERRIDE_PROPS.length; i++) {
+    rootStyle.removeProperty(RGB_OVERRIDE_PROPS[i]);
+  }
+}
+
+export function applyTheme(themeId = "cyan") {
+  const valid = THEMES.some((t) => t.id === themeId) ? themeId : "cyan";
+  if (valid === "cyan") {
     document.documentElement.removeAttribute("data-theme");
   } else {
     document.documentElement.setAttribute("data-theme", valid);
+  }
+  if (valid === "rgb") {
+    startRgbThemeCycle();
+  } else {
+    stopRgbThemeCycle();
   }
 }
 
@@ -188,6 +326,42 @@ export function getChannelIcon(channel) {
   if (channel.legacyCategory && ICONS[channel.legacyCategory]) return ICONS[channel.legacyCategory];
   if (channel.defaultView === "gallery") return ICONS.galleryIcon;
   return ICONS.hash;
+}
+
+export function inferEntryIconId(entry, channel = null) {
+  if (entry?.icon && ENTRY_ICONS.some((ic) => ic.id === entry.icon)) {
+    return entry.icon;
+  }
+  const fields = Array.isArray(entry?.fields) ? entry.fields : [];
+  const atts = Array.isArray(entry?.attachments) ? entry.attachments : [];
+  const ch = channel || resolveChannelForEntry(entry);
+  const chName = `${ch?.name || ""} ${ch?.legacyCategory || ""}`.toLowerCase();
+
+  if (fields.some((f) => f.type === "totp")) return "shield";
+  if (fields.some((f) => f.secret)) {
+    if (chName.includes("identit")) return "id";
+    if (chName.includes("finanz") || chName.includes("bank")) return "bank";
+    if (chName.includes("gaming") || chName.includes("roblox") || chName.includes("discord")) return "gamepad";
+    return "key";
+  }
+  if (atts.length > 0 && fields.length === 0 && !String(entry?.note || "").trim()) {
+    const allMedia = atts.every((a) => String(a.type || "").startsWith("image/") || String(a.type || "").startsWith("video/"));
+    return allMedia ? "media" : "folder";
+  }
+  if (chName.includes("identit")) return "id";
+  if (chName.includes("finanz") || chName.includes("bank")) return "bank";
+  if (chName.includes("vertr")) return "contract";
+  if (chName.includes("auto")) return "car";
+  if (chName.includes("passw")) return "key";
+  if (chName.includes("gaming") || chName.includes("roblox") || chName.includes("discord")) return "gamepad";
+  if (chName.includes("medien")) return "media";
+  if (chName.includes("dokum")) return "folder";
+  return "note";
+}
+
+export function renderEntryIconSvg(iconId, className = "w-5 h-5") {
+  const found = ENTRY_ICONS.find((ic) => ic.id === iconId) || ENTRY_ICONS[0];
+  return `<svg class="${className}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${found.paths}</svg>`;
 }
 
 // =========================================================================
@@ -665,12 +839,12 @@ export function renderRichAttachmentPreviewHtml(att, entryId, { canHydrate = fal
     </div>`;
   } else if (isAudio) {
     const bars = [24, 48, 34, 72, 90, 56, 40, 82, 66, 30, 52, 78, 44, 60, 28, 46];
-    innerHtml = `<div class="att-preview-visual att-waveform w-full h-full flex items-center justify-center gap-[3px] px-4 bg-gradient-to-br from-violet-500/14 via-[#10131a] to-cyan-500/10">
+    innerHtml = `<div class="att-preview-visual att-waveform w-full h-full flex items-center justify-center gap-[3px] px-4 bg-gradient-to-br from-violet-500/15 via-[#10131a] to-cyan-500/10">
       ${bars.map((h) => `<span class="w-[3px] rounded-full bg-gradient-to-t from-violet-400/70 to-emerald-300/85 opacity-80" style="height:${h}%"></span>`).join("")}
     </div>`;
   } else if (isVideo) {
-    innerHtml = `<div class="att-preview-visual w-full h-full flex flex-col items-center justify-center gap-1.5 bg-gradient-to-br from-cyan-500/12 via-[#0f141b] to-[#090c10] relative">
-      <span class="w-10 h-10 rounded-full bg-white/10 border border-white/20 backdrop-blur-md flex items-center justify-center shadow-lg">${ICONS.playTiny}</span>
+    innerHtml = `<div class="att-preview-visual w-full h-full flex flex-col items-center justify-center gap-1.5 bg-gradient-to-br from-cyan-500/15 via-[#0f141b] to-[#090c10] relative">
+      <span class="w-10 h-10 rounded-full bg-black/55 border border-white/20 flex items-center justify-center">${ICONS.playTiny}</span>
       <span class="text-[9px] font-mono text-cyan-200/80 uppercase tracking-wider">${ext} · Video</span>
     </div>`;
   } else {

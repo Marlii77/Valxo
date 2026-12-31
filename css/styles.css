@@ -1,19 +1,46 @@
 /* =========================================
-   Valxo 2.0 — Luminous Obsidian & Next-Gen Glass Design
-   Standard-Theme: Pure Monochrome (:root) | cyan | mint | amber
+   Valxo 2.0 — Luminous Obsidian & Next-Gen Electric Blue Design
+   Themes: cyan (Standard) | mono | mint | amber | purple | red | brown | rgb
    ========================================= */
 :root,
-:root[data-theme="mono"] {
+:root[data-theme="cyan"] {
   color-scheme: dark;
-  --bg-deep: #07080a;
-  --bg-sidebar: #0b0d10;
-  --surface-card: #111318;
-  --surface-card-hover: #15181f;
-  --surface-elevated: rgba(13, 15, 20, 0.94);
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.17);
+  --bg-deep: #070709;
+  --bg-sidebar: #090a0e;
+  --surface-card: #101116;
+  --surface-card-hover: #14161d;
+  --surface-elevated: rgba(12, 13, 18, 0.96);
+  --border-subtle: rgba(255, 255, 255, 0.085);
+  --border-strong: rgba(255, 255, 255, 0.16);
 
-  /* Theme Accent Tokens (Default: Pure Monochrome) */
+  /* Theme Accent Tokens (Default: Electric Blue) */
+  --accent-mint: #93c5fd;
+  --accent-mint-hover: #dbeafe;
+  --accent-mint-strong: #4d96ff;
+  --accent-mint-deep: #1d4ed8;
+  --accent-ink: #041024;
+  --accent-rgb: 37, 137, 255;
+  --accent-soft-rgb: 147, 197, 253;
+  --accent-sec-rgb: 56, 189, 248;
+
+  /* Luminous Inner-Glow Glass Button Tokens (Electric Blue) */
+  --btn-core: #0d6dff;
+  --btn-edge: #2c8eff;
+  --btn-border: rgba(147, 210, 255, 0.68);
+  --btn-inner-glow: rgba(147, 210, 255, 0.64);
+  --btn-outer-glow: rgba(24, 126, 255, 0.54);
+  --btn-outer-glow-hover: rgba(45, 152, 255, 0.78);
+  --btn-badge-bg: rgba(224, 242, 255, 0.94);
+  --btn-badge-ink: #0b63e6;
+
+  /* Hanging Security Badge Lanyard Tokens (Electric Cobalt Blue) */
+  --lanyard-front-mid: #1a22c9;
+  --lanyard-front-bot: #2e3bff;
+  --lanyard-back-mid: #0d126e;
+  --lanyard-back-bot: #161fa3;
+}
+
+:root[data-theme="mono"] {
   --accent-mint: #f4f4f5;
   --accent-mint-hover: #ffffff;
   --accent-mint-strong: #d4d4d8;
@@ -23,7 +50,6 @@
   --accent-soft-rgb: 244, 244, 245;
   --accent-sec-rgb: 161, 161, 170;
 
-  /* Luminous Inner-Glow Glass Button Tokens (Image 3 Stil) */
   --btn-core: #2c313b;
   --btn-edge: #464e5e;
   --btn-border: rgba(255, 255, 255, 0.42);
@@ -32,26 +58,11 @@
   --btn-outer-glow-hover: rgba(255, 255, 255, 0.34);
   --btn-badge-bg: rgba(255, 255, 255, 0.9);
   --btn-badge-ink: #171a20;
-}
 
-:root[data-theme="cyan"] {
-  --accent-mint: #bae6fd;
-  --accent-mint-hover: #e0f2fe;
-  --accent-mint-strong: #38bdf8;
-  --accent-mint-deep: #0284c7;
-  --accent-ink: #05131e;
-  --accent-rgb: 37, 137, 255;
-  --accent-soft-rgb: 147, 210, 255;
-  --accent-sec-rgb: 14, 165, 233;
-
-  --btn-core: #0d6dff;
-  --btn-edge: #298cff;
-  --btn-border: rgba(147, 210, 255, 0.62);
-  --btn-inner-glow: rgba(147, 210, 255, 0.62);
-  --btn-outer-glow: rgba(24, 126, 255, 0.52);
-  --btn-outer-glow-hover: rgba(37, 146, 255, 0.72);
-  --btn-badge-bg: rgba(224, 242, 255, 0.92);
-  --btn-badge-ink: #0b63e6;
+  --lanyard-front-mid: #3a3e48;
+  --lanyard-front-bot: #6d7382;
+  --lanyard-back-mid: #1c1e24;
+  --lanyard-back-bot: #2b2e37;
 }
 
 :root[data-theme="mint"] {
@@ -72,6 +83,11 @@
   --btn-outer-glow-hover: rgba(34, 211, 153, 0.65);
   --btn-badge-bg: rgba(220, 255, 242, 0.92);
   --btn-badge-ink: #087852;
+
+  --lanyard-front-mid: #0a6e4d;
+  --lanyard-front-bot: #15b27d;
+  --lanyard-back-mid: #073f2c;
+  --lanyard-back-bot: #0b5c40;
 }
 
 :root[data-theme="amber"] {
@@ -92,6 +108,112 @@
   --btn-outer-glow-hover: rgba(251, 191, 36, 0.62);
   --btn-badge-bg: rgba(255, 248, 215, 0.92);
   --btn-badge-ink: #9c5004;
+
+  --lanyard-front-mid: #9a5208;
+  --lanyard-front-bot: #e08b18;
+  --lanyard-back-mid: #572d04;
+  --lanyard-back-bot: #7d4206;
+}
+
+:root[data-theme="purple"] {
+  --accent-mint: #e9d5ff;
+  --accent-mint-hover: #f5f3ff;
+  --accent-mint-strong: #c084fc;
+  --accent-mint-deep: #7e22ce;
+  --accent-ink: #180826;
+  --accent-rgb: 168, 85, 247;
+  --accent-soft-rgb: 216, 180, 254;
+  --accent-sec-rgb: 192, 132, 252;
+
+  --btn-core: #7c3aed;
+  --btn-edge: #a855f7;
+  --btn-border: rgba(233, 213, 255, 0.62);
+  --btn-inner-glow: rgba(216, 180, 254, 0.56);
+  --btn-outer-glow: rgba(147, 51, 234, 0.48);
+  --btn-outer-glow-hover: rgba(168, 85, 247, 0.7);
+  --btn-badge-bg: rgba(243, 232, 255, 0.94);
+  --btn-badge-ink: #6d28d9;
+
+  --lanyard-front-mid: #6d28d9;
+  --lanyard-front-bot: #a855f7;
+  --lanyard-back-mid: #3b0764;
+  --lanyard-back-bot: #581c87;
+}
+
+:root[data-theme="red"] {
+  --accent-mint: #fecaca;
+  --accent-mint-hover: #fef2f2;
+  --accent-mint-strong: #f87171;
+  --accent-mint-deep: #b91c1c;
+  --accent-ink: #240608;
+  --accent-rgb: 239, 68, 68;
+  --accent-soft-rgb: 252, 165, 165;
+  --accent-sec-rgb: 244, 63, 94;
+
+  --btn-core: #c81e2b;
+  --btn-edge: #ef4444;
+  --btn-border: rgba(254, 202, 202, 0.62);
+  --btn-inner-glow: rgba(252, 165, 165, 0.54);
+  --btn-outer-glow: rgba(220, 38, 38, 0.48);
+  --btn-outer-glow-hover: rgba(239, 68, 68, 0.7);
+  --btn-badge-bg: rgba(254, 226, 226, 0.94);
+  --btn-badge-ink: #b91c1c;
+
+  --lanyard-front-mid: #991b1b;
+  --lanyard-front-bot: #ef4444;
+  --lanyard-back-mid: #450a0a;
+  --lanyard-back-bot: #7f1d1d;
+}
+
+:root[data-theme="brown"] {
+  --accent-mint: #e7cdb4;
+  --accent-mint-hover: #f6eadf;
+  --accent-mint-strong: #c89668;
+  --accent-mint-deep: #854d27;
+  --accent-ink: #1a0e05;
+  --accent-rgb: 180, 118, 72;
+  --accent-soft-rgb: 227, 192, 161;
+  --accent-sec-rgb: 154, 94, 52;
+
+  --btn-core: #6e4123;
+  --btn-edge: #9c6038;
+  --btn-border: rgba(231, 205, 180, 0.56);
+  --btn-inner-glow: rgba(227, 192, 161, 0.46);
+  --btn-outer-glow: rgba(154, 94, 52, 0.44);
+  --btn-outer-glow-hover: rgba(180, 118, 72, 0.64);
+  --btn-badge-bg: rgba(246, 234, 223, 0.92);
+  --btn-badge-ink: #5c341a;
+
+  --lanyard-front-mid: #5c341a;
+  --lanyard-front-bot: #9c6038;
+  --lanyard-back-mid: #2c170b;
+  --lanyard-back-bot: #472713;
+}
+
+/* RGB Spectrum Startwerte (werden live per leichtgewichtigem 12Hz-Zyklus in state.js durchrotiert) */
+:root[data-theme="rgb"] {
+  --accent-mint: #fbcfe8;
+  --accent-mint-hover: #fdf2f8;
+  --accent-mint-strong: #f472b6;
+  --accent-mint-deep: #db2777;
+  --accent-ink: #090b0d;
+  --accent-rgb: 236, 72, 153;
+  --accent-soft-rgb: 249, 168, 212;
+  --accent-sec-rgb: 168, 85, 247;
+
+  --btn-core: #db2777;
+  --btn-edge: #ec4899;
+  --btn-border: rgba(255, 255, 255, 0.62);
+  --btn-inner-glow: rgba(249, 168, 212, 0.54);
+  --btn-outer-glow: rgba(236, 72, 153, 0.48);
+  --btn-outer-glow-hover: rgba(244, 114, 182, 0.7);
+  --btn-badge-bg: rgba(255, 255, 255, 0.94);
+  --btn-badge-ink: #111318;
+
+  --lanyard-front-mid: #be185d;
+  --lanyard-front-bot: #ec4899;
+  --lanyard-back-mid: #500724;
+  --lanyard-back-bot: #831843;
 }
 
 * {
@@ -113,8 +235,42 @@ html, body {
 
 .tabular-nums { font-variant-numeric: tabular-nums; }
 
-/* Theme-Utility-Klassen */
+/* Theme-Utility-Klassen & GPU-schonende Text-Effekte (0 Leerlauf-Repaints!) */
 .accent-text { color: var(--accent-mint-strong); }
+
+.entry-title-accent {
+  display: inline-block;
+  max-width: 100%;
+  background: linear-gradient(
+    115deg,
+    var(--accent-mint-hover) 0%,
+    var(--accent-mint) 42%,
+    var(--accent-mint-strong) 100%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+
+.glass-card:hover .entry-title-accent,
+.mint-glow-card:hover .entry-title-accent {
+  transform: translate3d(2px, 0, 0);
+}
+
+.stat-number-glow {
+  background: linear-gradient(
+    120deg,
+    #ffffff 0%,
+    var(--accent-mint) 55%,
+    var(--accent-mint-strong) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
 .accent-bg-bar {
   background: linear-gradient(90deg, var(--accent-mint-deep), var(--accent-mint-strong), var(--accent-mint));
 }
@@ -134,7 +290,7 @@ html, body {
   background: rgba(255, 255, 255, 0.035);
   border: 1px solid rgba(255, 255, 255, 0.09);
   color: #a1a1aa;
-  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.18s ease;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
 .entry-sec-chip:hover {
   background: rgba(255, 255, 255, 0.075);
@@ -149,7 +305,7 @@ html, body {
 }
 
 /* =========================================
-   AMBIENT STAGE: AURORA RAYS, ARCH-GRID & MICRO-PARTICLES (Video 1)
+   SCHLICHTER OBSIDIAN-HINTERGRUND (ultrafeine Flecken + flüssige GPU-Effekte)
    ========================================= */
 .ambient-bg {
   position: fixed;
@@ -157,27 +313,58 @@ html, body {
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
+  contain: strict;
+  transform: translateZ(0);
   background:
-    radial-gradient(ellipse 75% 50% at 80% -10%, rgba(var(--accent-rgb), 0.115), transparent 64%),
-    radial-gradient(ellipse 55% 45% at 12% 108%, rgba(var(--accent-sec-rgb), 0.075), transparent 64%),
-    #07090c;
+    radial-gradient(ellipse 60% 38% at 80% -14%, rgba(var(--accent-rgb), 0.022), transparent 62%),
+    radial-gradient(ellipse 46% 36% at 12% 112%, rgba(var(--accent-sec-rgb), 0.016), transparent 60%),
+    #070709;
 }
 
-/* Feines Architektur-Raster, weich nach außen ausgeblendet */
+/* Interaktiver 60fps Konstellations- & Kometen-Canvas */
+.ambient-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+/* Ultrafeines atmendes Punkt-Raster */
 .ambient-grid {
   position: absolute;
   inset: 0;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
-  background-size: 40px 40px;
-  mask-image: radial-gradient(ellipse 80% 65% at 50% 25%, rgba(0, 0, 0, 0.9), transparent 82%);
-  -webkit-mask-image: radial-gradient(ellipse 80% 65% at 50% 25%, rgba(0, 0, 0, 0.9), transparent 82%);
+  background-image: radial-gradient(rgba(var(--accent-soft-rgb), 0.11) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: radial-gradient(ellipse 80% 68% at 50% 30%, rgba(0, 0, 0, 0.65), transparent 84%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 68% at 50% 30%, rgba(0, 0, 0, 0.65), transparent 84%);
+  animation: gridBreath 8s ease-in-out infinite alternate;
 }
 
-/* Schwebende Lichtpartikel (2 Parallax-Ebenen, reine Compositor-Animation) */
+/* Langsam gleitender diagonaler Licht-Sweep (100 % GPU-Compositor) */
+.ambient-sweep {
+  position: absolute;
+  top: -40%;
+  left: -30%;
+  width: 34%;
+  height: 180%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(var(--accent-rgb), 0.055) 45%,
+    rgba(var(--accent-soft-rgb), 0.075) 50%,
+    rgba(var(--accent-rgb), 0.055) 55%,
+    transparent 100%
+  );
+  transform: translate3d(-120%, 0, 0) rotate(-22deg);
+  animation: diagonalSweep 14s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* Schwebende Lichtpartikel (2 Parallax-Ebenen + Twinkle-Sternenfeld, reine Compositor-Animation) */
 .ambient-particles,
-.ambient-particles-2 {
+.ambient-particles-2,
+.ambient-twinkle {
   position: absolute;
   inset: -12%;
   pointer-events: none;
@@ -185,72 +372,126 @@ html, body {
 
 .ambient-particles {
   background-image:
-    radial-gradient(1.6px 1.6px at 14% 22%, rgba(var(--accent-soft-rgb), 0.6) 50%, transparent 100%),
-    radial-gradient(1.6px 1.6px at 78% 18%, rgba(var(--accent-rgb), 0.52) 50%, transparent 100%),
-    radial-gradient(1.2px 1.2px at 42% 38%, rgba(255, 255, 255, 0.42) 50%, transparent 100%),
-    radial-gradient(2px 2px at 64% 62%, rgba(var(--accent-soft-rgb), 0.4) 50%, transparent 100%),
-    radial-gradient(1.6px 1.6px at 26% 74%, rgba(var(--accent-sec-rgb), 0.48) 50%, transparent 100%),
-    radial-gradient(1.2px 1.2px at 88% 72%, rgba(255, 255, 255, 0.36) 50%, transparent 100%),
-    radial-gradient(1.6px 1.6px at 54% 12%, rgba(var(--accent-rgb), 0.46) 50%, transparent 100%);
-  opacity: 0.72;
+    radial-gradient(1.5px 1.5px at 14% 22%, rgba(var(--accent-soft-rgb), 0.5) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 78% 18%, rgba(var(--accent-rgb), 0.42) 50%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 42% 38%, rgba(255, 255, 255, 0.34) 50%, transparent 100%),
+    radial-gradient(1.8px 1.8px at 64% 62%, rgba(var(--accent-soft-rgb), 0.36) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 26% 74%, rgba(var(--accent-sec-rgb), 0.4) 50%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 88% 72%, rgba(255, 255, 255, 0.3) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 54% 12%, rgba(var(--accent-rgb), 0.38) 50%, transparent 100%);
+  opacity: 0.62;
   animation: particlesDrift 20s ease-in-out infinite alternate;
 }
 
 .ambient-particles-2 {
   background-image:
-    radial-gradient(1.4px 1.4px at 31% 16%, rgba(var(--accent-soft-rgb), 0.45) 50%, transparent 100%),
-    radial-gradient(2px 2px at 84% 46%, rgba(var(--accent-rgb), 0.38) 50%, transparent 100%),
-    radial-gradient(1.3px 1.3px at 18% 58%, rgba(255, 255, 255, 0.36) 50%, transparent 100%),
-    radial-gradient(1.8px 1.8px at 69% 84%, rgba(var(--accent-soft-rgb), 0.42) 50%, transparent 100%),
-    radial-gradient(1.4px 1.4px at 49% 68%, rgba(var(--accent-sec-rgb), 0.4) 50%, transparent 100%);
-  opacity: 0.55;
+    radial-gradient(1.3px 1.3px at 31% 16%, rgba(var(--accent-soft-rgb), 0.38) 50%, transparent 100%),
+    radial-gradient(1.8px 1.8px at 84% 46%, rgba(var(--accent-rgb), 0.32) 50%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 18% 58%, rgba(255, 255, 255, 0.3) 50%, transparent 100%),
+    radial-gradient(1.6px 1.6px at 69% 84%, rgba(var(--accent-soft-rgb), 0.34) 50%, transparent 100%),
+    radial-gradient(1.3px 1.3px at 49% 68%, rgba(var(--accent-sec-rgb), 0.32) 50%, transparent 100%);
+  opacity: 0.48;
   animation: particlesDriftReverse 26s ease-in-out infinite alternate;
 }
 
-/* Gleitende Laser-Lichtstrahlen entlang des Architektur-Rasters (Video 1 Stil, 100 % GPU-Compositor!) */
+.ambient-twinkle {
+  background-image:
+    radial-gradient(1.4px 1.4px at 22% 32%, rgba(255, 255, 255, 0.68) 45%, transparent 100%),
+    radial-gradient(1.6px 1.6px at 61% 24%, rgba(var(--accent-soft-rgb), 0.65) 45%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 79% 63%, rgba(255, 255, 255, 0.6) 45%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 37% 81%, rgba(var(--accent-soft-rgb), 0.58) 45%, transparent 100%),
+    radial-gradient(1.3px 1.3px at 91% 29%, rgba(255, 255, 255, 0.55) 45%, transparent 100%);
+  animation: twinklePulse 4.8s ease-in-out infinite alternate;
+}
+
+/* Leuchtende gleitende Laser-Kometen im Hintergrund (100 % GPU-Compositor) */
 .ambient-beam-h {
   position: absolute;
   left: 0;
-  width: 240px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent 0%, rgba(var(--accent-soft-rgb), 0.65) 50%, transparent 100%);
-  box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.45);
+  width: 280px;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent 0%, rgba(var(--accent-rgb), 0.6) 45%, rgba(var(--accent-soft-rgb), 0.95) 85%, #ffffff 96%, transparent 100%);
+  box-shadow: 0 0 18px rgba(var(--accent-rgb), 0.85), 0 0 6px rgba(var(--accent-soft-rgb), 0.9);
   opacity: 0;
 }
 .ambient-beam-h1 {
-  top: 200px;
-  animation: beamSweepX 9.5s cubic-bezier(0.4, 0, 0.2, 1) infinite 0.5s;
+  top: 224px;
+  animation: beamSweepX 7.5s cubic-bezier(0.4, 0, 0.2, 1) infinite 0.4s;
 }
 .ambient-beam-h2 {
-  top: 520px;
-  animation: beamSweepX 13s cubic-bezier(0.4, 0, 0.2, 1) infinite 5.5s;
+  top: 544px;
+  animation: beamSweepX 10.5s cubic-bezier(0.4, 0, 0.2, 1) infinite 4.2s;
 }
 
 .ambient-beam-v {
   position: absolute;
   top: 0;
-  width: 1px;
-  height: 220px;
-  background: linear-gradient(180deg, transparent 0%, rgba(var(--accent-soft-rgb), 0.6) 50%, transparent 100%);
-  box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.4);
+  width: 1.5px;
+  height: 240px;
+  background: linear-gradient(180deg, transparent 0%, rgba(var(--accent-rgb), 0.55) 45%, rgba(var(--accent-soft-rgb), 0.9) 85%, #ffffff 96%, transparent 100%);
+  box-shadow: 0 0 18px rgba(var(--accent-rgb), 0.8), 0 0 6px rgba(var(--accent-soft-rgb), 0.85);
   opacity: 0;
 }
 .ambient-beam-v1 {
   left: 320px;
-  animation: beamSweepY 11.5s cubic-bezier(0.4, 0, 0.2, 1) infinite 2.2s;
+  animation: beamSweepY 9s cubic-bezier(0.4, 0, 0.2, 1) infinite 1.8s;
 }
 .ambient-beam-v2 {
   left: 72%;
-  animation: beamSweepY 14.5s cubic-bezier(0.4, 0, 0.2, 1) infinite 7.2s;
+  animation: beamSweepY 12s cubic-bezier(0.4, 0, 0.2, 1) infinite 5.8s;
 }
 
-/* Volumetrische Aurora-Lichtstrahlen (reine weiche Radial-Gradients ohne teuren GPU blur(95px)-Filter!) */
+/* =========================================
+   NACH DEM LOGIN: DUNKLES, DEZENTES ARCHITEKTUR-RASTER (1 statischer GPU-Layer, 0ms Lag!)
+   ========================================= */
+body.app-unlocked .ambient-bg {
+  background:
+    radial-gradient(ellipse 68% 56% at 74% 98%, rgba(var(--accent-rgb), 0.12) 0%, rgba(var(--accent-sec-rgb), 0.036) 44%, transparent 72%),
+    #030509;
+}
+
+body.app-unlocked .ambient-grid {
+  background-image:
+    radial-gradient(circle 1.25px at 0.5px 0.5px, rgba(var(--accent-soft-rgb), 0.34) 0%, rgba(var(--accent-soft-rgb), 0.14) 55%, transparent 100%),
+    linear-gradient(to right, rgba(var(--accent-rgb), 0.032) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(var(--accent-rgb), 0.032) 1px, transparent 1px);
+  background-size: 80px 80px, 20px 20px, 20px 20px;
+  mask-image: none;
+  -webkit-mask-image: none;
+  animation: none;
+  opacity: 0.85;
+}
+
+/* Nach dem Login: Canvas-Leuchtkreise & alle Login-Overlays komplett ausblenden (0 GPU-Overdraw!) */
+body.app-unlocked .ambient-canvas,
+body.app-unlocked .ambient-sweep,
+body.app-unlocked .ambient-beam-h,
+body.app-unlocked .ambient-beam-v,
+body.app-unlocked .ambient-particles,
+body.app-unlocked .ambient-particles-2,
+body.app-unlocked .ambient-twinkle,
+body.app-unlocked .ambient-bg::before,
+body.app-unlocked .ambient-bg::after {
+  display: none;
+}
+
+/* Blickdichte Chrome-Leisten (Sidebar, Topbar, Composer, Mobile-Nav): niemals Grid-Durchscheinen */
+#app-shell > aside,
+#chat-composer,
+#mobile-bottom-nav {
+  background-color: #07090d;
+}
+#app-shell header {
+  background-color: #06080d;
+}
+
+/* Ultrafeine, kaum sichtbare Lichtschleier (nur für Login/Lock-Screen) */
 .ambient-bg::before,
 .ambient-bg::after {
   content: "";
   position: absolute;
   border-radius: 9999px;
-  opacity: 0.42;
+  opacity: 0.075;
   contain: strict;
 }
 
@@ -297,14 +538,139 @@ html, body {
     inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
 
-/* Leichtes Glas-Blur nur für kompakte Overlays (Toast, Quick-Menu) */
+/* Kompakte schwebende Overlays (Toast, Quick-Menu) — 0 Backdrop-Blur-Overhead */
 .glass-floating {
-  background: rgba(14, 18, 25, 0.88);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: rgba(12, 15, 22, 0.96);
 }
 
-/* Premium Auth & Lock Card mit leuchtender oberer Kante & diagonalem Lichtschimmer (Image 1) */
+/* =========================================
+   HANGING SECURITY BADGE (Lanyard Login & Unlock Screen)
+   ========================================= */
+.lanyard-screen {
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.012) 0px,
+    rgba(255, 255, 255, 0.012) 1px,
+    transparent 1px,
+    transparent 10px
+  );
+}
+
+.lanyard-stage {
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+  transform-origin: top center;
+  animation: badgeSwingIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Hinteres Lanyard-Band (läuft leicht rechts nach oben hinter der Karte weg) */
+.lanyard-strap-back {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - 26px);
+  width: 38px;
+  height: 55vh;
+  min-height: 360px;
+  margin-left: -17px;
+  z-index: 0;
+  pointer-events: none;
+  transform-origin: center bottom;
+  transform: rotate(12deg);
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(0, 0, 0, 0) 24%,
+    var(--lanyard-back-mid) 68%,
+    var(--lanyard-back-bot) 100%
+  );
+  border-radius: 2px;
+  filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.6));
+}
+
+/* Clip-Container schneidet das vordere Band exakt waagerecht im Ausweis-Schlitz ab */
+.lanyard-front-clip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% - 32px);
+  height: 55vh;
+  min-height: 360px;
+  overflow: hidden;
+  z-index: 20;
+  pointer-events: none;
+}
+
+/* Vorderes Lanyard-Band (läuft leicht links von oben direkt in den Ausweis-Schlitz) */
+.lanyard-strap-front {
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 44px;
+  height: 112%;
+  margin-left: -22px;
+  pointer-events: none;
+  transform-origin: center bottom;
+  transform: rotate(-9.5deg);
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.14) 0%, transparent 24%, transparent 78%, rgba(0, 0, 0, 0.24) 100%),
+    linear-gradient(
+      180deg,
+      transparent 0%,
+      rgba(0, 0, 0, 0) 18%,
+      var(--lanyard-front-mid) 62%,
+      var(--lanyard-front-bot) 100%
+    );
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.55);
+}
+
+/* Matte Obsidian Ausweis-Karte (schlicht wie Referenzbild) */
+.lanyard-badge-card {
+  position: relative;
+  z-index: 10;
+  background: linear-gradient(180deg, #161619 0%, #101013 100%);
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  box-shadow:
+    0 30px 76px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* Ausgestanzter Lanyard-Schlitz oben mittig in der Karte */
+.lanyard-slot {
+  position: absolute;
+  top: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 68px;
+  height: 15px;
+  border-radius: 9999px;
+  background: #08080a;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.95),
+    0 1px 0 rgba(255, 255, 255, 0.04);
+  pointer-events: none;
+}
+
+/* Schlichte matte Eingabefelder auf der Ausweis-Karte */
+.badge-input {
+  background: #1d1d21;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #f4f4f5;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+.badge-input::placeholder {
+  color: #63636c;
+}
+.badge-input:focus {
+  outline: none;
+  background: #222227;
+  border-color: rgba(var(--accent-soft-rgb), 0.42);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.1);
+}
+
+/* Premium Auth & Lock Card (Fallback für Boot-Icon) */
 .luminous-auth-card {
   position: relative;
   overflow: hidden;
@@ -352,78 +718,270 @@ html, body {
 }
 
 /* =========================================
-   GLASS CARDS MIT LASER-BORDER SPOTLIGHT & 3D TILT (Video 1 + Image 2 & 6)
+   SCHLICHTE DIMENSION-KACHELN & RECESSED NODES (0 pointermove / 0 mask-composite Repaints!)
    ========================================= */
 .glass-card {
   position: relative;
   contain: layout style;
-  background: linear-gradient(180deg, rgba(21, 26, 33, 0.9) 0%, rgba(13, 16, 21, 0.96) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.075);
+  background: linear-gradient(180deg, #111217 0%, #0d0e12 100%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
   box-shadow:
-    0 10px 26px rgba(0, 0, 0, 0.36),
-    inset 0 1px 0 rgba(255, 255, 255, 0.055);
+    0 8px 20px rgba(0, 0, 0, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.045);
   transition:
-    border-color 0.2s ease,
-    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    border-color 0.16s ease,
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* 1px Laser-Rand-Spotlight folgt der Maus (Video 1 Grid-Effekt!) */
+/* Statischer 1px Top-Rim-Glanz: blendet rein per GPU-opacity ein (0 mask-composite / 0 Maus-Repaints!) */
 .glass-card::before {
   content: "";
   position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  padding: 1px;
+  top: 0;
+  left: 14%;
+  right: 14%;
+  height: 1px;
   pointer-events: none;
   opacity: 0;
-  background: radial-gradient(
-    240px circle at var(--mx, 50%) var(--my, 0%),
-    rgba(var(--accent-soft-rgb), 0.78),
-    rgba(var(--accent-rgb), 0.28) 38%,
-    transparent 68%
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(var(--accent-soft-rgb), 0.72) 50%,
+    transparent 100%
   );
-  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  transition: opacity 0.25s ease;
-}
-
-/* Weicher innerer Maus-Lichtschein */
-.glass-card::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(300px circle at var(--mx, 50%) var(--my, 0%), rgba(var(--accent-rgb), 0.095), transparent 65%);
-  transition: opacity 0.28s ease;
+  transition: opacity 0.18s ease;
 }
 
 .glass-card:hover {
-  border-color: rgba(var(--accent-rgb), 0.28);
-  transform: translateY(-2px);
+  border-color: rgba(var(--accent-rgb), 0.36);
+  box-shadow:
+    0 12px 26px rgba(0, 0, 0, 0.44),
+    0 0 18px rgba(var(--accent-rgb), 0.1),
+    inset 0 1px 0 rgba(var(--accent-soft-rgb), 0.14);
+  transform: translate3d(0, -2px, 0);
 }
 
-.glass-card:hover::before,
-.glass-card:hover::after {
+.glass-card:hover::before {
   opacity: 1;
 }
 
-/* Dezenter 3D-Tilt auf Dashboard-Bento- & Galerie-Karten (kein dauerhaftes will-change VRAM-Leck) */
-.tilt-card {
-  transform-style: preserve-3d;
+.entry-meta-badge {
+  transition: border-color 0.16s ease, background-color 0.16s ease;
 }
-.tilt-card:hover {
-  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-2px);
+.glass-card:hover .entry-meta-badge {
+  border-color: rgba(var(--accent-rgb), 0.26);
+  background: rgba(var(--accent-rgb), 0.075);
 }
 
-/* Offscreen-Rendering-Optimierung für große Tresore (Karten, Chat & Galerie) */
-#entries-grid > article,
+/* Feine Dimension-Horizontlinie in Kacheln */
+.dimension-horizon {
+  height: 1px;
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.08) 22%,
+    rgba(var(--accent-soft-rgb), 0.34) 50%,
+    rgba(255, 255, 255, 0.08) 78%,
+    transparent 100%
+  );
+}
+
+/* Dimension Pill-Button unten in Kacheln ("Inhalt öffnen →") mit GPU-Glint-Sweep */
+.btn-dimension {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.018) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f4f4f5;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease, color 0.15s ease;
+}
+.btn-dimension::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.14) 50%, transparent 70%);
+  transform: translate3d(-130%, 0, 0);
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+.btn-dimension:hover::before {
+  transform: translate3d(130%, 0, 0);
+}
+.btn-dimension:hover {
+  background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.16) 0%, rgba(var(--accent-rgb), 0.06) 100%);
+  border-color: rgba(var(--accent-soft-rgb), 0.55);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 4px 16px rgba(var(--accent-rgb), 0.18);
+}
+.btn-dimension:active {
+  transform: scale(0.98);
+}
+.btn-dimension .btn-arrow {
+  display: inline-block;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.btn-dimension:hover .btn-arrow {
+  transform: translate3d(4px, 0, 0);
+}
+
+/* Bold Chunky Solid-Silhouette Icons oben rechts — 0 Leerlauf-Animation, knackiger GPU-Hover! */
+.card-chunky-icon {
+  position: absolute;
+  top: 0.95rem;
+  right: 1.05rem;
+  pointer-events: none;
+  color: rgba(var(--accent-soft-rgb), 0.34);
+  transition:
+    color 0.18s ease,
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.glass-card:hover .card-chunky-icon,
+.mint-glow-card:hover .card-chunky-icon {
+  color: rgba(var(--accent-soft-rgb), 0.7);
+  transform: translate3d(0, -4px, 0) rotate(6deg) scale(1.08);
+}
+
+/* Doppel-Stern-Icon in Drive-Hero: reagiert flüssig auf Hover (0 Leerlauf-GPU-Last) */
+.sparkle-float {
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+.drive-hero-card:hover .sparkle-float {
+  transform: translate3d(-2px, -4px, 0) rotate(6deg) scale(1.08);
+}
+
+.drive-hero-card {
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.4),
+    0 0 22px rgba(var(--accent-rgb), 0.1),
+    inset 0 1px 0 rgba(var(--accent-soft-rgb), 0.16);
+}
+.drive-hero-card:hover {
+  border-color: rgba(var(--accent-rgb), 0.48);
+  box-shadow:
+    0 14px 30px rgba(0, 0, 0, 0.48),
+    0 0 26px rgba(var(--accent-rgb), 0.18),
+    inset 0 1px 0 rgba(var(--accent-soft-rgb), 0.24);
+  transform: translate3d(0, -2px, 0);
+}
+
+/* Statische feine Lichtkante oben auf der Drive-Hero-Karte (0 laufender GPU-Beam) */
+.drive-edge-beam {
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, rgba(var(--accent-rgb), 0.5) 30%, rgba(var(--accent-soft-rgb), 0.9) 50%, rgba(var(--accent-rgb), 0.5) 70%, transparent 100%);
+  opacity: 0.7;
+}
+.drive-edge-top {
+  top: 0;
+}
+.drive-edge-bottom {
+  display: none;
+}
+
+/* Einheitliche Dimension-Pill-Suchleiste & Steuer-Pills (Filter / Sortieren) */
+.dimension-search-pill {
+  background: linear-gradient(180deg, #121216 0%, #0e0e11 100%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+.dimension-search-pill:hover {
+  border-color: rgba(255, 255, 255, 0.16);
+}
+.dimension-search-pill:focus-within {
+  background: #141418;
+  border-color: rgba(var(--accent-soft-rgb), 0.42);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 0 0 3px rgba(var(--accent-rgb), 0.1);
+}
+
+.dimension-ctrl-pill {
+  background: linear-gradient(180deg, #121216 0%, #0e0e11 100%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+.dimension-ctrl-pill:hover {
+  border-color: rgba(255, 255, 255, 0.2);
+  background: #15151a;
+}
+.dimension-ctrl-pill:focus {
+  outline: none;
+  border-color: rgba(var(--accent-soft-rgb), 0.38);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.09);
+}
+.dimension-ctrl-pill option {
+  background-color: #111115;
+  color: #f4f4f5;
+}
+
+/* Leicht transparentes Kachel-Icon oben rechts (Wasserzeichen-Stil) */
+.card-watermark-icon {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.45rem;
+  pointer-events: none;
+  color: rgba(var(--accent-soft-rgb), 0.085);
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.96) 0%, rgba(0, 0, 0, 0.38) 68%, transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.96) 0%, rgba(0, 0, 0, 0.38) 68%, transparent 100%);
+  transition: color 0.24s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.glass-card:hover .card-watermark-icon,
+.mint-glow-card:hover .card-watermark-icon {
+  color: rgba(var(--accent-soft-rgb), 0.145);
+  transform: scale(1.03);
+}
+
+/* Schlichte innere Inhalts-Boxen (Passwort, Text, 2FA, Felder) */
+.bento-node {
+  background: rgba(255, 255, 255, 0.028);
+  border: 1px solid rgba(255, 255, 255, 0.062);
+  border-radius: 0.95rem;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.032);
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+.bento-node:hover {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+}
+.bento-icon-box {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.62rem;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Sanfter GPU-Hover-Lift für Dashboard- & Galerie-Karten (0 3D-Tilt / 0 pointermove!) */
+.tilt-card:hover {
+  transform: translate3d(0, -2px, 0);
+}
+
+/* Sauberes Containment für Karten, Chat & Galerie (kein Scroll-Ruckeln durch content-visibility) */
+#entries-grid article[data-entry-card],
 #chat-stream > article,
 #gallery-grid > article {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 240px;
+  contain: layout style;
 }
 
 /* Horizont-Lichtlinie (Image 2 Dimension-Stil) */
@@ -441,35 +999,31 @@ html, body {
   box-shadow: 0 0 14px rgba(var(--accent-rgb), 0.45);
 }
 
-/* Highlight-Bento-Karte (Google Drive · Cloud Backup Stil aus Image 6) */
+/* Highlight-Bento-Karte (Google Drive · schlichter Dimension-Stil) */
 .mint-glow-card {
   position: relative;
   overflow: hidden;
+  contain: layout style;
   background:
-    radial-gradient(circle at 90% 50%, rgba(var(--accent-rgb), 0.26), rgba(var(--accent-sec-rgb), 0.07) 44%, transparent 72%),
-    linear-gradient(180deg, rgba(20, 26, 32, 0.94) 0%, rgba(12, 16, 21, 0.98) 100%);
-  border: 1px solid rgba(var(--accent-rgb), 0.22);
+    radial-gradient(circle at 84% 48%, rgba(var(--accent-rgb), 0.095), transparent 58%),
+    linear-gradient(180deg, #111114 0%, #0d0d10 100%);
+  border: 1px solid rgba(255, 255, 255, 0.11);
   box-shadow:
-    0 12px 32px rgba(0, 0, 0, 0.42),
-    inset 0 1px 0 rgba(var(--accent-soft-rgb), 0.16);
-  transition: border-color 0.24s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.26s ease;
+    0 8px 20px rgba(0, 0, 0, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition: border-color 0.16s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .mint-glow-card:hover {
-  border-color: rgba(var(--accent-rgb), 0.44);
+  border-color: rgba(var(--accent-soft-rgb), 0.28);
   box-shadow:
-    0 18px 40px rgba(0, 0, 0, 0.5),
-    0 0 30px rgba(var(--accent-rgb), 0.14),
-    inset 0 1px 0 rgba(var(--accent-soft-rgb), 0.28);
+    0 12px 26px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
 }
 
-/* Orbital Cloud Visual in Drive Bento-Karte (Image 6) */
-.drive-orbital-ring {
-  animation: spin 26s linear infinite;
-  transform-origin: center;
-}
+/* Statisches Orbital-Visual (0 Leerlauf-SVG-Rotation) */
+.drive-orbital-ring,
 .drive-orbital-ring-rev {
-  animation: spinReverse 34s linear infinite;
   transform-origin: center;
 }
 
@@ -552,16 +1106,14 @@ html, body {
   border: 1px solid rgba(255, 255, 255, 0.085);
   color: #f4f4f5;
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
-  transition: border-color 0.18s ease, box-shadow 0.2s ease, background 0.18s ease;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
 }
 
 .glass-input:focus {
   outline: none;
   background: rgba(10, 13, 18, 0.96);
   border-color: rgba(var(--accent-rgb), 0.52);
-  box-shadow:
-    0 0 0 3px rgba(var(--accent-rgb), 0.13),
-    0 4px 16px rgba(var(--accent-rgb), 0.1);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.14);
 }
 
 .glass-input option {
@@ -570,10 +1122,9 @@ html, body {
 }
 
 /* =========================================
-   NEXT-GEN LUMINOUS INNER-GLOW GLASS BUTTONS (Image 3 Stil)
+   NEXT-GEN LUMINOUS INNER-GLOW GLASS BUTTONS (Image 3 Stil, optimierte Schatten)
    ========================================= */
 
-/* Primärer CTA: satter Kern + leuchtender Innenrand-Halo + äußerer Glow + weißer Text */
 .btn-primary {
   position: relative;
   overflow: hidden;
@@ -582,41 +1133,36 @@ html, body {
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
   border: 1px solid var(--btn-border);
   box-shadow:
-    inset 0 0 14px var(--btn-inner-glow),
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.6),
-    inset 0 -1.5px 2px rgba(255, 255, 255, 0.24),
-    0 0 26px var(--btn-outer-glow),
-    0 6px 18px rgba(0, 0, 0, 0.38);
+    inset 0 0 10px var(--btn-inner-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 4px 16px var(--btn-outer-glow);
   transition:
-    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.22s ease,
-    border-color 0.2s ease,
-    opacity 0.15s ease;
+    transform 0.15s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.15s ease,
+    opacity 0.14s ease;
 }
 
 .btn-primary::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(112deg, transparent 28%, rgba(255, 255, 255, 0.34) 50%, transparent 72%);
-  transform: translateX(-130%);
-  transition: transform 0.58s cubic-bezier(0.22, 1, 0.36, 1);
+  background: linear-gradient(112deg, transparent 28%, rgba(255, 255, 255, 0.32) 50%, transparent 72%);
+  transform: translate3d(-130%, 0, 0);
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: none;
 }
 
 .btn-primary:hover::before {
-  transform: translateX(130%);
+  transform: translate3d(130%, 0, 0);
 }
 
 .btn-primary:hover {
   border-color: rgba(255, 255, 255, 0.72);
   box-shadow:
-    inset 0 0 18px var(--btn-inner-glow),
-    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.78),
-    inset 0 -1.5px 3px rgba(255, 255, 255, 0.34),
-    0 0 34px var(--btn-outer-glow-hover),
-    0 10px 24px rgba(0, 0, 0, 0.44);
-  transform: translateY(-1px);
+    inset 0 0 14px var(--btn-inner-glow),
+    inset 0 1px 1px rgba(255, 255, 255, 0.72),
+    0 6px 22px var(--btn-outer-glow-hover);
+  transform: translate3d(0, -1px, 0);
 }
 
 .btn-primary:active {
@@ -636,23 +1182,19 @@ html, body {
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
   border: 1px solid var(--btn-border);
   box-shadow:
-    inset 0 0 14px var(--btn-inner-glow),
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.62),
-    inset 0 -1.5px 2px rgba(255, 255, 255, 0.24),
-    0 0 28px var(--btn-outer-glow),
-    0 6px 18px rgba(0, 0, 0, 0.4);
-  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.2s ease;
+    inset 0 0 10px var(--btn-inner-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.58),
+    0 4px 18px var(--btn-outer-glow);
+  transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.15s ease;
 }
 
 .btn-split-shell:hover {
-  transform: translateY(-1px);
+  transform: translate3d(0, -1px, 0);
   border-color: rgba(255, 255, 255, 0.74);
   box-shadow:
-    inset 0 0 18px var(--btn-inner-glow),
-    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.8),
-    inset 0 -1.5px 3px rgba(255, 255, 255, 0.34),
-    0 0 36px var(--btn-outer-glow-hover),
-    0 10px 24px rgba(0, 0, 0, 0.46);
+    inset 0 0 14px var(--btn-inner-glow),
+    inset 0 1px 1px rgba(255, 255, 255, 0.74),
+    0 6px 22px var(--btn-outer-glow-hover);
 }
 
 .btn-plus-badge {
@@ -665,7 +1207,7 @@ html, body {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
 }
 
 .btn-split-divider {
@@ -675,7 +1217,7 @@ html, body {
 }
 
 .btn-split-part {
-  transition: background 0.15s ease;
+  transition: background-color 0.14s ease;
 }
 .btn-split-part:hover {
   background: rgba(255, 255, 255, 0.14);
@@ -689,25 +1231,20 @@ html, body {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.065) 0%, rgba(255, 255, 255, 0.02) 100%);
   border: 1px solid rgba(255, 255, 255, 0.12);
   color: #f4f4f5;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    0 4px 14px rgba(0, 0, 0, 0.35);
-  transition: background 0.18s ease, border-color 0.2s ease, box-shadow 0.22s ease, transform 0.16s ease;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
 }
 .btn-recessed:hover {
   background: linear-gradient(180deg, rgba(var(--accent-soft-rgb), 0.13) 0%, rgba(var(--accent-rgb), 0.05) 100%);
   border-color: rgba(var(--accent-rgb), 0.42);
-  box-shadow:
-    inset 0 1px 0 rgba(var(--accent-soft-rgb), 0.25),
-    0 6px 20px rgba(var(--accent-rgb), 0.16);
-  transform: translateY(-1px);
+  transform: translate3d(0, -1px, 0);
 }
 .btn-recessed .btn-arrow {
   display: inline-block;
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .btn-recessed:hover .btn-arrow {
-  transform: translateX(3px);
+  transform: translate3d(3px, 0, 0);
 }
 
 /* Theme-angepasster Öffnen-Button im selben Inner-Glow-Glas-Stil */
@@ -715,34 +1252,30 @@ html, body {
   background: radial-gradient(120% 130% at 50% 50%, rgba(var(--accent-rgb), 0.14) 0%, rgba(var(--accent-soft-rgb), 0.22) 100%);
   border: 1px solid rgba(var(--accent-soft-rgb), 0.32);
   color: #f4f4f5;
-  box-shadow: inset 0 0 8px rgba(var(--accent-soft-rgb), 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.24);
-  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
 }
 .btn-open:hover {
   background: radial-gradient(120% 130% at 50% 45%, var(--btn-core) 18%, var(--btn-edge) 100%);
   border-color: var(--btn-border);
   color: #ffffff;
-  box-shadow: inset 0 0 10px var(--btn-inner-glow), 0 0 18px var(--btn-outer-glow);
-  transform: translateY(-1px);
+  box-shadow: 0 4px 14px var(--btn-outer-glow);
+  transform: translate3d(0, -1px, 0);
 }
 .btn-open:active { transform: scale(0.95); }
 
-/* Direkt-Download-Button mit animiertem Pfeil (Video 2) */
+/* Direkt-Download-Button mit animiertem Pfeil */
 .btn-quick-dl {
   background: rgba(var(--accent-soft-rgb), 0.1);
   border: 1px solid rgba(var(--accent-soft-rgb), 0.24);
   color: var(--accent-mint);
-  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
 }
 .btn-quick-dl:hover {
   background: var(--accent-mint);
   border-color: var(--accent-mint);
   color: var(--accent-ink);
-  box-shadow: 0 4px 16px rgba(var(--accent-rgb), 0.34);
-  transform: translateY(-1px);
-}
-.btn-quick-dl:hover .anim-dl-arrow {
-  animation: dlBounce 0.55s ease-in-out infinite alternate;
+  transform: translate3d(0, -1px, 0);
 }
 .btn-quick-dl:active { transform: scale(0.94); }
 
@@ -751,18 +1284,17 @@ html, body {
   border: 1px solid rgba(255, 255, 255, 0.085);
   color: #e4e4e7;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  transition: background 0.16s ease, border-color 0.16s ease, transform 0.15s ease, box-shadow 0.18s ease;
+  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.14s ease;
 }
 .btn-ghost:hover {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.05) 100%);
   border-color: rgba(255, 255, 255, 0.18);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 4px 14px rgba(0, 0, 0, 0.28);
 }
 .btn-ghost:active { transform: scale(0.97); }
 .btn-ghost:disabled { opacity: 0.55; cursor: not-allowed; }
 
 /* =========================================
-   ANIMATED MICRO-ICONS (Video 2 — Circle, Dots, Radar, Clock, Signal)
+   MICRO-ICONS (0 dauerhafte SVG-Repaints im Leerlauf!)
    ========================================= */
 .anim-arc-spinner {
   animation: spin 1.15s linear infinite;
@@ -773,28 +1305,16 @@ html, body {
   animation: arcDash 1.5s ease-in-out infinite;
 }
 
-/* Concentric Radar Sync Pulse */
+/* Statischer klarer Status-Glow-Punkt (0 60fps Pseudo-Element-Repaint) */
 .anim-radar-dot {
   position: relative;
-}
-.anim-radar-dot::after {
-  content: "";
-  position: absolute;
-  inset: -3px;
-  border-radius: 9999px;
-  border: 1.5px solid currentColor;
-  opacity: 0;
-  animation: radarRing 2.2s cubic-bezier(0.2, 0.8, 0.4, 1) infinite;
+  box-shadow: 0 0 6px currentColor;
 }
 
-/* Animated Clock Hands (Auto-Lock Pill) */
-.anim-clock-min {
-  transform-origin: 12px 12px;
-  animation: clockTick 8s linear infinite;
-}
+/* Statische Uhrzeiger im Header (verhindert 60fps SVG-Rasterisierung in sticky Header!) */
+.anim-clock-min,
 .anim-clock-hr {
   transform-origin: 12px 12px;
-  animation: clockTick 48s linear infinite;
 }
 
 /* Animated 3-Dot Loader */
@@ -833,19 +1353,18 @@ html, body {
   transform: scale(1.08);
 }
 
-/* Große visuelle Datei-Vorschau-Kachel auf Karten & im Chat */
+/* Schlichte Datei-Vorschau-Kachel im Bento-Stil */
 .att-preview-card {
   position: relative;
   contain: layout style;
   border-radius: 0.95rem;
   overflow: hidden;
-  background: linear-gradient(180deg, rgba(22, 27, 34, 0.92) 0%, rgba(12, 15, 20, 0.97) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.085);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  background: #14171d;
+  border: 1px solid rgba(255, 255, 255, 0.068);
   transition: border-color 0.18s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .att-preview-card:hover {
-  border-color: rgba(var(--accent-rgb), 0.35);
+  border-color: rgba(255, 255, 255, 0.16);
   transform: translateY(-1px);
 }
 
@@ -869,9 +1388,11 @@ html, body {
 }
 
 .sidebar-nav-active {
-  background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.16) 0%, rgba(255, 255, 255, 0.03) 100%);
-  border: 1px solid rgba(var(--accent-rgb), 0.28);
-  box-shadow: inset 2px 0 0 var(--accent-mint-strong);
+  background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.2) 0%, rgba(255, 255, 255, 0.03) 100%);
+  border: 1px solid rgba(var(--accent-rgb), 0.34);
+  box-shadow:
+    inset 2.5px 0 0 var(--accent-mint-strong),
+    0 0 20px rgba(var(--accent-rgb), 0.14);
   color: #ffffff;
 }
 
@@ -1130,8 +1651,8 @@ body.stealth-blur #gallery-grid article:hover .att-preview-visual {
 .chat-msg-card {
   position: relative;
   contain: layout style;
-  background: linear-gradient(180deg, rgba(20, 25, 31, 0.92) 0%, rgba(13, 16, 21, 0.96) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: linear-gradient(180deg, #13151a 0%, #0d0f13 100%);
+  border: 1px solid rgba(255, 255, 255, 0.068);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   transition: border-color 0.18s ease;
 }
@@ -1144,7 +1665,10 @@ body.stealth-blur #gallery-grid article:hover .att-preview-visual {
 }
 
 .drawer-panel {
-  animation: drawerSlideIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  position: relative;
+  z-index: 1;
+  transform: translateZ(0);
+  animation: drawerSlideIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 @keyframes drawerSlideIn {
   from { transform: translateX(-100%); opacity: 0.6; }
@@ -1164,12 +1688,37 @@ body.stealth-blur #gallery-grid article:hover .att-preview-visual {
 
 .modal-overlay {
   padding-top: max(0.75rem, env(safe-area-inset-top));
-  animation: backdropFade 0.2s ease forwards;
+}
+
+/* Statischer GPU-gecachter Backdrop-Blur als eigener Sibling-Layer hinter .modal-sheet
+   (Kein isolation:isolate, damit backdrop-filter den Hintergrund hinter dem Modal weichzeichnet;
+    position:fixed + z-index erzeugt bereits den Stacking-Context für z-index:-1 -> 0 Re-Blur beim Scrollen/Tippen!) */
+.modal-overlay::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 
 .modal-sheet {
+  position: relative;
+  z-index: 1;
+  contain: layout paint style;
+  transform: translateZ(0);
   max-height: calc(100dvh - max(1rem, env(safe-area-inset-top)) - 0.5rem);
-  animation: sheetSpring 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: sheetSpring 0.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Innerhalb von Einstellungs- & Eintrags-Modals kein Hover-Lift beim Scrollen */
+.modal-sheet .glass-card::before {
+  display: none;
+}
+.modal-sheet .glass-card:hover {
+  transform: none;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.045);
 }
 
 @media (min-width: 640px) {
@@ -1219,6 +1768,20 @@ body.stealth-blur #gallery-grid article:hover .att-preview-visual {
   100% { transform: translate3d(0, 108vh, 0); opacity: 0; }
 }
 
+@keyframes diagonalSweep {
+  0% { transform: translate3d(-120%, 0, 0) rotate(-22deg); opacity: 0; }
+  12% { opacity: 1; }
+  44% { opacity: 0.9; }
+  56% { transform: translate3d(420%, 0, 0) rotate(-22deg); opacity: 0; }
+  100% { transform: translate3d(420%, 0, 0) rotate(-22deg); opacity: 0; }
+}
+
+@keyframes twinklePulse {
+  0% { opacity: 0.18; transform: scale(0.98); }
+  50% { opacity: 0.72; transform: scale(1.01); }
+  100% { opacity: 0.25; transform: scale(0.99); }
+}
+
 @keyframes arcDash {
   0% { stroke-dashoffset: 48; }
   50% { stroke-dashoffset: 12; }
@@ -1255,8 +1818,68 @@ body.stealth-blur #gallery-grid article:hover .att-preview-visual {
 }
 
 @keyframes sheetSpring {
-  from { opacity: 0; transform: translateY(18px) scale(0.985); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from { opacity: 0; transform: translate3d(0, 12px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes titleShimmer {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes gridBreath {
+  0% { opacity: 0.45; }
+  100% { opacity: 0.9; }
+}
+
+@keyframes chunkyIconFloat {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(-3deg) scale(1);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate3d(-2px, -5px, 0) rotate(2.5deg) scale(1.04);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(1px, -2px, 0) rotate(-1deg) scale(1.015);
+    opacity: 0.84;
+  }
+}
+
+@keyframes sparkleTwinkle {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(-5deg) scale(0.96);
+    opacity: 0.65;
+  }
+  50% {
+    transform: translate3d(-3px, -6px, 0) rotate(5deg) scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(2px, -3px, 0) rotate(-2deg) scale(1.01);
+    opacity: 0.78;
+  }
+}
+
+@keyframes arrowGlide {
+  0% { transform: translateX(2px); }
+  100% { transform: translateX(7px); }
+}
+
+@keyframes driveBeamSlide {
+  0% { transform: translate3d(-280px, 0, 0); opacity: 0; }
+  14% { opacity: 1; }
+  58% { opacity: 0.9; }
+  74% { transform: translate3d(1200px, 0, 0); opacity: 0; }
+  100% { transform: translate3d(1200px, 0, 0); opacity: 0; }
+}
+
+@keyframes badgeSwingIn {
+  0% { opacity: 0; transform: translate3d(0, -18px, 0) rotate(-1.8deg); }
+  55% { opacity: 1; transform: translate3d(0, 2px, 0) rotate(0.7deg); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg); }
 }
 
 @keyframes fadeUp {
@@ -1268,12 +1891,12 @@ body.stealth-blur #gallery-grid article:hover .att-preview-visual {
 }
 
 @keyframes cardEnter {
-  from { opacity: 0; transform: translateY(14px) scale(0.985); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from { opacity: 0; transform: translate3d(0, 8px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 .entry-card-anim {
   opacity: 0;
-  animation: cardEnter 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: cardEnter 0.18s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes fieldReveal {
@@ -1308,33 +1931,53 @@ body.stealth-blur #gallery-grid article:hover .att-preview-visual {
 }
 .animate-spin-slow { animation: spin 1s linear infinite; }
 
-@media (prefers-reduced-motion: reduce) {
-  .ambient-beam-h,
-  .ambient-beam-v {
-    display: none !important;
-  }
-  .ambient-bg::before,
-  .ambient-bg::after,
-  .ambient-particles,
-  .ambient-particles-2,
-  .entry-card-anim,
-  .modal-sheet,
-  .modal-overlay,
-  .animate-fade-up,
-  .entry-jump-highlight,
-  .anim-arc-spinner,
-  .anim-arc-stroke,
-  .anim-radar-dot::after,
-  .anim-clock-min,
-  .anim-clock-hr,
-  .drive-orbital-ring,
-  .drive-orbital-ring-rev,
-  .att-preview-loading::after {
-    animation: none !important;
-    opacity: 1 !important;
-    transform: none !important;
-  }
-  .glass-card, .mint-glow-card, .btn-primary, .btn-split-shell, .btn-recessed, .btn-open, .btn-quick-dl, .thumb-frame img, .att-preview-card {
-    transition: none !important;
-  }
+body.reduced-motion .ambient-beam-h,
+body.reduced-motion .ambient-beam-v,
+body.reduced-motion .ambient-sweep,
+body.reduced-motion .ambient-canvas,
+body.reduced-motion .drive-edge-beam {
+  display: none !important;
+}
+body.reduced-motion .ambient-bg::before,
+body.reduced-motion .ambient-bg::after,
+body.reduced-motion .ambient-grid,
+body.reduced-motion .ambient-particles,
+body.reduced-motion .ambient-particles-2,
+body.reduced-motion .ambient-twinkle,
+body.reduced-motion .card-chunky-icon,
+body.reduced-motion .sparkle-float,
+body.reduced-motion .entry-title-accent,
+body.reduced-motion .stat-number-glow,
+body.reduced-motion .lanyard-stage,
+body.reduced-motion .entry-card-anim,
+body.reduced-motion .modal-sheet,
+body.reduced-motion .modal-overlay,
+body.reduced-motion .animate-fade-up,
+body.reduced-motion .entry-jump-highlight,
+body.reduced-motion .anim-arc-spinner,
+body.reduced-motion .anim-arc-stroke,
+body.reduced-motion .anim-radar-dot::after,
+body.reduced-motion .anim-clock-min,
+body.reduced-motion .anim-clock-hr,
+body.reduced-motion .drive-orbital-ring,
+body.reduced-motion .drive-orbital-ring-rev,
+body.reduced-motion .att-preview-loading::after {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+body.reduced-motion .glass-card,
+body.reduced-motion .mint-glow-card,
+body.reduced-motion .card-watermark-icon,
+body.reduced-motion .card-chunky-icon,
+body.reduced-motion .bento-node,
+body.reduced-motion .btn-dimension,
+body.reduced-motion .btn-primary,
+body.reduced-motion .btn-split-shell,
+body.reduced-motion .btn-recessed,
+body.reduced-motion .btn-open,
+body.reduced-motion .btn-quick-dl,
+body.reduced-motion .thumb-frame img,
+body.reduced-motion .att-preview-card {
+  transition: none !important;
 }

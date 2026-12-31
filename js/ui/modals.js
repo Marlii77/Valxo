@@ -11,6 +11,7 @@ import {
   MAX_ATTACHMENTS_PER_ENTRY,
   MAX_TOTAL_INLINE_THUMB_BYTES,
   ENTRY_TEMPLATES,
+  ENTRY_ICONS,
   TAG_COLORS,
   TAG_COLOR_KEYS,
   THEMES,
@@ -63,6 +64,8 @@ import {
   resolveChannelForEntry,
   getDriveFolderForChannel,
   getChannelIcon,
+  inferEntryIconId,
+  renderEntryIconSvg,
   normalizeTagName,
   normalizeEntryTags,
   getAllTagsWithCounts,
@@ -1149,9 +1152,9 @@ export function updateArchitectureSettingsUI() {
 
   if (badge) {
     badge.textContent = isV2 ? "Schema v2" : "Schema v1";
-    badge.className = isV2
+    setClassIfChanged(badge, isV2
       ? "text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-400/15 text-emerald-300 border border-emerald-400/30"
-      : "text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/[0.07] text-zinc-300 border border-white/10";
+      : "text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/[0.07] text-zinc-300 border border-white/10");
   }
   if (desc) {
     desc.textContent = isV2
@@ -1208,6 +1211,77 @@ export function closeMigrationModal() {
 // =========================================================================
 let currentEditingHistoryCount = 0;
 let lastTemplateAutoTag = "";
+let userPickedIconManually = false;
+let suppressSectionTabRender = false;
+let lastChannelSelectSig = "";
+let lastTagSuggestionsSig = "";
+let lastSectionTabsHtml = "";
+
+function setClassIfChanged(el, nextClass) {
+  if (el && el.className !== nextClass) el.className = nextClass;
+}
+
+function getEffectiveDraftIconId() {
+  if (state.draftIcon && state.draftIcon !== "auto") return state.draftIcon;
+  const ch = getChannelById(document.getElementById("entry-category")?.value);
+  return inferEntryIconId({
+    icon: null,
+    fields: state.draftFields,
+    attachments: state.draftAttachments,
+    note: document.getElementById("entry-note")?.value || ""
+  }, ch);
+}
+
+function updateEntryIconPickerUI() {
+  const previewBtn = document.getElementById("entry-icon-btn");
+  const autoBtn = document.getElementById("entry-icon-auto-btn");
+  const grid = document.getElementById("entry-icon-grid");
+  const isAuto = !state.draftIcon || state.draftIcon === "auto";
+  const effectiveId = getEffectiveDraftIconId();
+
+  if (previewBtn) {
+    previewBtn.innerHTML = renderEntryIconSvg(effectiveId, "w-4 h-4", 1.85);
+    const meta = ENTRY_ICONS.find((ic) => ic.id === effectiveId);
+    previewBtn.title = isAuto
+      ? `Kachel-Icon: Auto (${meta?.label || "Notiz"})`
+      : `Kachel-Icon: ${meta?.label || effectiveId}`;
+  }
+  if (autoBtn) {
+    setClassIfChanged(autoBtn, isAuto
+      ? "text-[10px] font-semibold px-2.5 py-1 rounded-full border accent-pill-active transition-colors"
+      : "text-[10px] font-medium px-2.5 py-1 rounded-full border entry-sec-chip transition-colors");
+  }
+  if (grid) {
+    grid.querySelectorAll("button[data-entry-icon]").forEach((btn) => {
+      const selected = !isAuto && btn.dataset.entryIcon === state.draftIcon;
+      setClassIfChanged(btn, selected
+        ? "h-9 rounded-xl flex items-center justify-center accent-pill-active border transition-colors"
+        : "h-9 rounded-xl flex items-center justify-center bg-white/[0.04] hover:bg-white/[0.11] text-zinc-300 hover:text-white border border-white/[0.07] transition-colors");
+    });
+  }
+}
+
+function renderEntryIconPicker() {
+  const grid = document.getElementById("entry-icon-grid");
+  if (!grid) return;
+  if (grid.dataset.built !== "1") {
+    grid.dataset.built = "1";
+    grid.innerHTML = ENTRY_ICONS.map((ic) =>
+      `<button type="button" data-entry-icon="${escapeHtml(ic.id)}" title="${escapeHtml(ic.label)}" aria-label="${escapeHtml(ic.label)}" class="h-9 rounded-xl flex items-center justify-center bg-white/[0.04] hover:bg-white/[0.11] text-zinc-300 hover:text-white border border-white/[0.07] transition-colors">${renderEntryIconSvg(ic.id, "w-4 h-4", 1.8)}</button>`
+    ).join("");
+
+    grid.querySelectorAll("button[data-entry-icon]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.draftIcon = btn.dataset.entryIcon || "auto";
+        userPickedIconManually = true;
+        updateEntryIconPickerUI();
+        document.getElementById("entry-icon-picker")?.classList.add("hidden");
+        document.getElementById("entry-icon-btn")?.setAttribute("aria-expanded", "false");
+      });
+    });
+  }
+  updateEntryIconPickerUI();
+}
 
 function updateEntryTemplatesBarActive() {
   const bar = document.getElementById("entry-templates-bar");
@@ -1215,13 +1289,14 @@ function updateEntryTemplatesBarActive() {
   const activeId = state.draftTemplateId || "text";
   bar.querySelectorAll("button[data-template-id]").forEach((btn) => {
     const isAct = btn.dataset.templateId === activeId;
-    btn.className = isAct
+    setClassIfChanged(btn, isAct
       ? "shrink-0 px-3 py-1.5 rounded-full text-[11px] font-semibold accent-pill-active transition-colors"
-      : "shrink-0 px-3 py-1.5 rounded-full text-[11px] font-medium bg-white/[0.045] hover:bg-white/[0.11] text-zinc-300 hover:text-white border border-white/[0.09] hover:border-white/20 transition-colors";
+      : "shrink-0 px-3 py-1.5 rounded-full text-[11px] font-medium bg-white/[0.045] hover:bg-white/[0.11] text-zinc-300 hover:text-white border border-white/[0.09] hover:border-white/20 transition-colors");
   });
 }
 
 function renderEntrySectionTabs() {
+  if (suppressSectionTabRender) return;
   const wrap = document.getElementById("entry-section-tabs");
   if (!wrap) return;
   const sec = state.draftSections || { text: true, fields: false, attachments: false, meta: false, history: false };
@@ -1241,13 +1316,13 @@ function renderEntrySectionTabs() {
     items.push({ key: "history", label: "Verlauf", badge: String(currentEditingHistoryCount) });
   }
 
-  wrap.innerHTML = items.map((item) => {
+  const nextHtml = items.map((item) => {
     const active = Boolean(sec[item.key]);
     const prefix = active
       ? `<span class="w-1.5 h-1.5 rounded-full accent-dot shrink-0"></span>`
       : `<span class="text-zinc-500 font-semibold leading-none">+</span>`;
     const badgeHtml = item.badge
-      ? `<span class="text-[10px] font-mono px-1.5 py-0.2 rounded-full ${active ? "bg-white/15 text-white" : "bg-white/[0.08] text-zinc-300"}">${escapeHtml(item.badge)}</span>`
+      ? `<span class="text-[10px] font-mono px-1.5 py-0.5 rounded-full ${active ? "bg-white/15 text-white" : "bg-white/[0.08] text-zinc-300"}">${escapeHtml(item.badge)}</span>`
       : "";
     return `<button type="button" data-entry-sec="${item.key}" aria-pressed="${active ? "true" : "false"}" class="entry-sec-chip ${active ? "active" : ""} inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-medium">
       ${prefix}
@@ -1255,6 +1330,9 @@ function renderEntrySectionTabs() {
       ${badgeHtml}
     </button>`;
   }).join("");
+  if (nextHtml === lastSectionTabsHtml) return;
+  lastSectionTabsHtml = nextHtml;
+  wrap.innerHTML = nextHtml;
 
   wrap.querySelectorAll("button[data-entry-sec]").forEach((btn) => {
     btn.addEventListener("click", () => toggleEntrySection(btn.dataset.entrySec));
@@ -1306,6 +1384,9 @@ function applyEntryTemplate(templateId, { silent = false } = {}) {
   if (!tpl) return;
 
   state.draftTemplateId = tpl.id;
+  if (!userPickedIconManually && tpl.suggestedIcon) {
+    state.draftIcon = tpl.suggestedIcon;
+  }
   const titleEl = document.getElementById("entry-title");
   if (titleEl && !titleEl.value.trim()) {
     titleEl.placeholder = tpl.titlePlaceholder;
@@ -1317,40 +1398,46 @@ function applyEntryTemplate(templateId, { silent = false } = {}) {
     updateDriveStatusUI();
   }
 
-  // Wenn Nutzer noch keine eigenen Feldwerte eingetippt hat, Vorlagen-Felder sauber tauschen
-  const hasTypedFieldValue = state.draftFields.some((f) => (f.value || "").trim() !== "");
-  if (!hasTypedFieldValue) {
-    state.draftFields = (tpl.fields || []).map((f) => ({ ...f }));
-  } else if ((tpl.fields || []).length > 0 && state.draftFields.length === 0) {
-    state.draftFields = tpl.fields.map((f) => ({ ...f }));
-  }
-  renderFieldsEditor();
+  suppressSectionTabRender = true;
+  try {
+    // Wenn Nutzer noch keine eigenen Feldwerte eingetippt hat, Vorlagen-Felder sauber tauschen
+    const hasTypedFieldValue = state.draftFields.some((f) => (f.value || "").trim() !== "");
+    if (!hasTypedFieldValue) {
+      state.draftFields = (tpl.fields || []).map((f) => ({ ...f }));
+    } else if ((tpl.fields || []).length > 0 && state.draftFields.length === 0) {
+      state.draftFields = tpl.fields.map((f) => ({ ...f }));
+    }
+    renderFieldsEditor();
 
-  // Vorherigen unberührten Vorlagen-Tag ggf. sauber austauschen
-  if (lastTemplateAutoTag && (!tpl.suggestedTag || tpl.suggestedTag.name !== lastTemplateAutoTag)) {
-    state.draftTags = state.draftTags.filter((t) => t.name !== lastTemplateAutoTag);
-    lastTemplateAutoTag = "";
-  }
-  if (tpl.suggestedTag && !state.draftTags.some((t) => t.name === tpl.suggestedTag.name)) {
-    state.draftTags.push({ ...tpl.suggestedTag });
-    lastTemplateAutoTag = tpl.suggestedTag.name;
-  }
-  renderTagsEditor();
+    // Vorherigen unberührten Vorlagen-Tag ggf. sauber austauschen
+    if (lastTemplateAutoTag && (!tpl.suggestedTag || tpl.suggestedTag.name !== lastTemplateAutoTag)) {
+      state.draftTags = state.draftTags.filter((t) => t.name !== lastTemplateAutoTag);
+      lastTemplateAutoTag = "";
+    }
+    if (tpl.suggestedTag && !state.draftTags.some((t) => t.name === tpl.suggestedTag.name)) {
+      state.draftTags.push({ ...tpl.suggestedTag });
+      lastTemplateAutoTag = tpl.suggestedTag.name;
+    }
+    renderTagsEditor();
 
-  // Nur passende Bausteine öffnen (+ bereits befüllte Bausteine offen halten)
-  const wanted = new Set(tpl.sections || ["text"]);
-  const hasNote = Boolean((document.getElementById("entry-note")?.value || "").trim());
-  const hasAtts = state.draftAttachments.length > 0;
-  const hasExpiry = Boolean((document.getElementById("entry-expires-at")?.value || "").trim());
-  state.draftSections = {
-    text: wanted.has("text") || hasNote,
-    fields: wanted.has("fields") || hasTypedFieldValue,
-    attachments: wanted.has("attachments") || hasAtts,
-    meta: wanted.has("meta") || hasExpiry,
-    history: false
-  };
+    // Nur passende Bausteine öffnen (+ bereits befüllte Bausteine offen halten)
+    const wanted = new Set(tpl.sections || ["text"]);
+    const hasNote = Boolean((document.getElementById("entry-note")?.value || "").trim());
+    const hasAtts = state.draftAttachments.length > 0;
+    const hasExpiry = Boolean((document.getElementById("entry-expires-at")?.value || "").trim());
+    state.draftSections = {
+      text: wanted.has("text") || hasNote,
+      fields: wanted.has("fields") || hasTypedFieldValue,
+      attachments: wanted.has("attachments") || hasAtts,
+      meta: wanted.has("meta") || hasExpiry,
+      history: false
+    };
+  } finally {
+    suppressSectionTabRender = false;
+  }
 
   updateEntryTemplatesBarActive();
+  updateEntryIconPickerUI();
   syncEntrySectionsUI();
   if (!silent) showToast(`Vorlage „${tpl.label}“ aktiv`);
 }
@@ -1376,7 +1463,7 @@ function updateTagColorPickerSelection() {
   if (!wrap) return;
   wrap.querySelectorAll("button[data-tag-color]").forEach((btn) => {
     const selected = btn.dataset.tagColor === state.draftTagColor;
-    btn.className = `w-5 h-5 rounded-full flex items-center justify-center border transition-transform ${selected ? "border-white scale-110" : "border-white/15 opacity-65 hover:opacity-100"}`;
+    setClassIfChanged(btn, `w-5 h-5 rounded-full flex items-center justify-center border transition-transform ${selected ? "border-white scale-110" : "border-white/15 opacity-65 hover:opacity-100"}`);
   });
 }
 
@@ -1406,6 +1493,9 @@ function populateTagSuggestions() {
   const list = document.getElementById("entry-tag-suggestions");
   if (!list) return;
   const existing = getAllTagsWithCounts();
+  const sig = existing.map((t) => t.name).join("|");
+  if (sig === lastTagSuggestionsSig) return;
+  lastTagSuggestionsSig = sig;
   list.innerHTML = existing.map((t) => `<option value="#${escapeHtml(t.name)}"></option>`).join("");
 }
 
@@ -1703,7 +1793,7 @@ function updatePhotoCompressionActive() {
   const active = state.settings.photoCompression || "original";
   wrap.querySelectorAll("button[data-photo-comp]").forEach((btn) => {
     const isAct = btn.dataset.photoComp === active;
-    btn.className = `flex-1 py-1.5 px-2 rounded-lg text-[10px] font-medium transition-colors truncate ${isAct ? "accent-pill-active" : "text-zinc-400 hover:text-white"}`;
+    setClassIfChanged(btn, `flex-1 py-1.5 px-2 rounded-lg text-[10px] font-medium transition-colors truncate ${isAct ? "accent-pill-active" : "text-zinc-400 hover:text-white"}`);
   });
 }
 
@@ -1813,10 +1903,14 @@ export async function addFilesToDraft(fileList, { overrideCompression = null } =
 export function populateEntryChannelSelect(selectedChannelId) {
   const sel = document.getElementById("entry-category");
   if (!sel) return;
-  sel.innerHTML = state.channels.map((ch) => {
-    const label = `#${ch.name} (${ch.group || "Channel"})`;
-    return `<option value="${escapeHtml(ch.id)}">${escapeHtml(label)}</option>`;
-  }).join("");
+  const sig = state.channels.map((ch) => `${ch.id}:${ch.name}:${ch.group || ""}`).join("|");
+  if (sig !== lastChannelSelectSig) {
+    lastChannelSelectSig = sig;
+    sel.innerHTML = state.channels.map((ch) => {
+      const label = `#${ch.name} (${ch.group || "Channel"})`;
+      return `<option value="${escapeHtml(ch.id)}">${escapeHtml(label)}</option>`;
+    }).join("");
+  }
   const targetId = getChannelById(selectedChannelId)
     ? selectedChannelId
     : (getActiveChannel()?.id || state.channels[0]?.id || "");
@@ -1846,9 +1940,14 @@ export function openEntryModal(entry = null, prefillFiles = null) {
   document.getElementById("entry-tag-input").value = "";
 
   lastTemplateAutoTag = "";
+  userPickedIconManually = Boolean(isEdit && entry?.icon);
   state.draftTemplateId = "text";
+  state.draftIcon = isEdit && entry?.icon ? entry.icon : "auto";
+  document.getElementById("entry-icon-picker")?.classList.add("hidden");
+  document.getElementById("entry-icon-btn")?.setAttribute("aria-expanded", "false");
   document.getElementById("entry-templates-wrap")?.classList.toggle("hidden", isEdit);
   renderEntryTemplatesBar();
+  renderEntryIconPicker();
 
   // Standard beim neuen Eintrag: sauberer Nur-Text-Modus (0 leere Felder!)
   state.draftFields = isEdit
@@ -1901,21 +2000,27 @@ export function openEntryModal(entry = null, prefillFiles = null) {
     }
   }
 
-  populateTagSuggestions();
-  renderTagColorPicker();
-  renderTagsEditor();
-  renderEntryHistory(isEdit ? entry : null);
+  suppressSectionTabRender = true;
+  try {
+    populateTagSuggestions();
+    renderTagColorPicker();
+    renderTagsEditor();
+    renderEntryHistory(isEdit ? entry : null);
 
-  document.getElementById("delete-entry-btn").classList.toggle("hidden", !isEdit);
-  document.getElementById("entry-upload-progress").classList.add("hidden");
-  document.getElementById("save-entry-btn").disabled = false;
-  updateDriveStatusUI();
-  renderPhotoCompressionPicker();
-  renderFieldsEditor();
-  renderAttachmentsEditor();
+    document.getElementById("delete-entry-btn").classList.toggle("hidden", !isEdit);
+    document.getElementById("entry-upload-progress").classList.add("hidden");
+    document.getElementById("save-entry-btn").disabled = false;
+    updateDriveStatusUI();
+    renderPhotoCompressionPicker();
+    renderFieldsEditor();
+    renderAttachmentsEditor();
+    updateEntryIconPickerUI();
+  } finally {
+    suppressSectionTabRender = false;
+  }
   syncEntrySectionsUI();
   document.getElementById("entry-modal").classList.remove("hidden");
-  if (!isEdit) setTimeout(() => titleEl?.focus(), 60);
+  if (!isEdit) setTimeout(() => titleEl?.focus({ preventScroll: true }), 170);
 }
 
 export function closeEntryModal() {
@@ -1925,7 +2030,9 @@ export function closeEntryModal() {
   document.getElementById("entry-modal").classList.add("hidden");
   currentEditingHistoryCount = 0;
   lastTemplateAutoTag = "";
+  userPickedIconManually = false;
   state.draftTemplateId = "text";
+  state.draftIcon = "auto";
   state.draftSections = { text: true, fields: false, attachments: false, meta: false, history: false };
   state.draftFields = [];
   state.draftTags = [];
@@ -1939,7 +2046,7 @@ export function closeEntryModal() {
 function updateThemePickerSelection() {
   const grid = document.getElementById("settings-themes-grid");
   if (!grid) return;
-  const activeTheme = state.settings.theme || "mono";
+  const activeTheme = state.settings.theme || "cyan";
   grid.querySelectorAll("button[data-theme-pick]").forEach((btn) => {
     const active = btn.dataset.themePick === activeTheme;
     btn.classList.toggle("active", active);
@@ -1955,17 +2062,18 @@ export function renderThemePicker() {
     return;
   }
   grid.dataset.built = "1";
-  grid.innerHTML = THEMES.map((t) =>
-    `<button type="button" data-theme-pick="${t.id}" class="theme-swatch-card glass-card rounded-2xl p-3 text-left flex items-center gap-3">
-      <span class="w-8 h-8 rounded-xl shrink-0 border border-white/15 flex items-center justify-center shadow-inner" style="background: radial-gradient(circle at 30% 30%, ${t.primary}, ${t.strong});">
+  grid.innerHTML = THEMES.map((t) => {
+    const swatchBg = t.swatchGradient || `radial-gradient(circle at 30% 30%, ${t.primary}, ${t.strong})`;
+    return `<button type="button" data-theme-pick="${t.id}" class="theme-swatch-card glass-card rounded-2xl p-3 text-left flex items-center gap-3">
+      <span class="w-8 h-8 rounded-xl shrink-0 border border-white/15 flex items-center justify-center shadow-inner" style="background: ${swatchBg};">
         <svg data-theme-check="1" class="hidden w-4 h-4 text-[#08110e]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
       </span>
       <span class="min-w-0">
         <span class="block text-xs font-semibold text-white truncate">${escapeHtml(t.name)}</span>
         <span class="block text-[10px] text-zinc-400 truncate">${escapeHtml(t.desc)}</span>
       </span>
-    </button>`
-  ).join("");
+    </button>`;
+  }).join("");
 
   grid.querySelectorAll("button[data-theme-pick]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -1998,7 +2106,7 @@ export function updateSecuritySettingsUI() {
   if (!bioDot || !bioTxt || !bioSetupBtn || !bioRemoveBtn) return;
 
   if (!isWebAuthnAvailable()) {
-    bioDot.className = "w-2 h-2 rounded-full bg-zinc-600 shrink-0";
+    setClassIfChanged(bioDot, "w-2 h-2 rounded-full bg-zinc-600 shrink-0");
     bioTxt.textContent = "Nicht unterstützt (HTTPS / moderner Browser nötig)";
     bioSetupBtn.classList.add("hidden");
     bioRemoveBtn.classList.add("hidden");
@@ -2007,12 +2115,12 @@ export function updateSecuritySettingsUI() {
 
   const enabled = hasBiometricUnlock(state.user?.uid);
   if (enabled) {
-    bioDot.className = "w-2 h-2 rounded-full bg-emerald-300 shrink-0";
+    setClassIfChanged(bioDot, "w-2 h-2 rounded-full bg-emerald-300 shrink-0");
     bioTxt.textContent = "Auf diesem Gerät aktiv (Master-Passwort bleibt Fallback)";
     bioSetupBtn.classList.add("hidden");
     bioRemoveBtn.classList.remove("hidden");
   } else {
-    bioDot.className = "w-2 h-2 rounded-full bg-zinc-500 shrink-0";
+    setClassIfChanged(bioDot, "w-2 h-2 rounded-full bg-zinc-500 shrink-0");
     bioTxt.textContent = "Auf diesem Gerät nicht eingerichtet";
     bioSetupBtn.classList.remove("hidden");
     bioRemoveBtn.classList.add("hidden");
@@ -2708,7 +2816,25 @@ export function initModals(callbacks = {}) {
     document.getElementById("entry-history-list")?.classList.toggle("hidden");
   });
 
-  document.getElementById("entry-category")?.addEventListener("change", updateDriveStatusUI);
+  document.getElementById("entry-icon-btn")?.addEventListener("click", () => {
+    const picker = document.getElementById("entry-icon-picker");
+    const btn = document.getElementById("entry-icon-btn");
+    if (!picker) return;
+    const willOpen = picker.classList.contains("hidden");
+    picker.classList.toggle("hidden", !willOpen);
+    btn?.setAttribute("aria-expanded", willOpen ? "true" : "false");
+  });
+  document.getElementById("entry-icon-auto-btn")?.addEventListener("click", () => {
+    state.draftIcon = "auto";
+    userPickedIconManually = false;
+    updateEntryIconPickerUI();
+    document.getElementById("entry-icon-picker")?.classList.add("hidden");
+    document.getElementById("entry-icon-btn")?.setAttribute("aria-expanded", "false");
+  });
+  document.getElementById("entry-category")?.addEventListener("change", () => {
+    updateDriveStatusUI();
+    updateEntryIconPickerUI();
+  });
   document.getElementById("add-field-btn")?.addEventListener("click", () => {
     state.draftFields.push({ label: "", value: "", secret: false });
     state.draftSections.fields = true;
@@ -2914,6 +3040,7 @@ export function initModals(callbacks = {}) {
         createdAt: oldEntry?.createdAt || Date.now(),
         updatedAt: Date.now()
       };
+      if (state.draftIcon && state.draftIcon !== "auto") entryObj.icon = state.draftIcon;
       if (cleanTags.length > 0) entryObj.tags = cleanTags;
       if (expiresAt) entryObj.expiresAt = expiresAt;
       if (oldEntry?.deletedAt) entryObj.deletedAt = oldEntry.deletedAt;

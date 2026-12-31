@@ -49,21 +49,24 @@
 </head>
 <body class="selection:bg-white/20 selection:text-white">
 
-  <!-- Ambient Stage: Aurora Rays, Arch-Grid, Laser Grid Beams & Parallax Particles -->
+  <!-- Ambient Stage: Interaktiver 60fps Konstellations-Canvas, Kometen, Laser-Beams & Punkt-Raster -->
   <div class="ambient-bg" aria-hidden="true">
     <div class="ambient-grid"></div>
+    <canvas id="ambient-canvas" class="ambient-canvas"></canvas>
+    <div class="ambient-sweep"></div>
     <div class="ambient-beam-h ambient-beam-h1"></div>
     <div class="ambient-beam-h ambient-beam-h2"></div>
     <div class="ambient-beam-v ambient-beam-v1"></div>
     <div class="ambient-beam-v ambient-beam-v2"></div>
     <div class="ambient-particles"></div>
     <div class="ambient-particles-2"></div>
+    <div class="ambient-twinkle"></div>
   </div>
 
   <!-- =========================================
        TOAST NOTIFICATION
        ========================================= -->
-  <div id="toast" role="status" aria-live="polite" class="fixed top-4 left-1/2 -translate-x-1/2 z-[90] pointer-events-none opacity-0 -translate-y-2 transition-all duration-200 max-w-[92vw]">
+  <div id="toast" role="status" aria-live="polite" class="fixed top-4 left-1/2 -translate-x-1/2 z-[90] pointer-events-none opacity-0 -translate-y-2 transition-[opacity,transform] duration-200 max-w-[92vw]">
     <div class="glass glass-floating rounded-full px-4 py-2.5 flex items-center gap-2.5 shadow-2xl border border-white/[0.12]">
       <svg id="toast-icon" class="w-4 h-4 shrink-0 text-emerald-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
         <polyline points="20 6 9 17 4 12"></polyline>
@@ -115,123 +118,145 @@
   </section>
 
   <!-- =========================================
-       SCREEN 1: FIREBASE LOGIN (Luminous Obsidian Card)
+       SCREEN 1: FIREBASE LOGIN (Hanging Security Badge)
        ========================================= -->
-  <section id="auth-screen" class="hidden relative z-10 min-h-[100dvh] flex items-center justify-center p-4 sm:p-6">
-    <div id="auth-card" class="luminous-auth-card tilt-card w-full max-w-sm rounded-[1.75rem] p-6 sm:p-7 space-y-6 animate-fade-up">
-      <div class="text-center space-y-2.5">
-        <div class="w-14 h-14 rounded-2xl bg-white/[0.06] border border-white/[0.14] shadow-lg shadow-black/40 flex items-center justify-center mx-auto">
-          <svg class="w-8 h-8 text-white" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path fill-rule="evenodd" clip-rule="evenodd" d="M12 1.4L21.2 6.7V17.3L12 22.6L2.8 17.3V6.7L12 1.4ZM12 5.4C11.4 8.5 10.1 9.8 6.8 10.6C10.1 11.4 11.2 12.6 12 21.6C12.8 12.6 13.9 11.4 17.2 10.6C13.9 9.8 12.6 8.5 12 5.4Z" />
-          </svg>
+  <section id="auth-screen" class="hidden lanyard-screen relative z-10 min-h-[100dvh] flex items-center justify-center px-4 pt-20 pb-8 overflow-hidden">
+    <div class="lanyard-stage animate-fade-up">
+      <div class="lanyard-strap-back" aria-hidden="true"></div>
+      <div class="lanyard-front-clip" aria-hidden="true"><div class="lanyard-strap-front"></div></div>
+
+      <div id="auth-card" class="lanyard-badge-card w-full rounded-[22px] px-6 sm:px-8 pt-14 pb-7 space-y-6">
+        <div class="lanyard-slot" aria-hidden="true"></div>
+
+        <div class="space-y-2.5 text-left">
+          <div class="inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-500">
+            <svg class="w-4 h-4 text-zinc-300" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M12 1.4L21.2 6.7V17.3L12 22.6L2.8 17.3V6.7L12 1.4ZM12 5.4C11.4 8.5 10.1 9.8 6.8 10.6C10.1 11.4 11.2 12.6 12 21.6C12.8 12.6 13.9 11.4 17.2 10.6C13.9 9.8 12.6 8.5 12 5.4Z" />
+            </svg>
+            <span>Valxo Vault</span>
+          </div>
+          <h1 class="text-2xl font-bold tracking-[-0.025em] text-white leading-tight">Bei Valxo anmelden</h1>
+          <p class="text-[13px] text-zinc-400 leading-relaxed">
+            Melde dich mit deinem Konto an, um auf deine verschlüsselten Passwörter, Notizen und Dateien zuzugreifen.
+          </p>
         </div>
-        <div>
-          <h1 class="text-xl font-semibold tracking-tight text-white">Willkommen bei Valxo</h1>
-          <p class="text-xs text-zinc-400 mt-1">Melde dich mit deinem Konto an.</p>
+
+        <form id="auth-form" class="space-y-4">
+          <div>
+            <label for="auth-email" class="block text-xs font-medium text-zinc-300 mb-1.5">E-Mail-Adresse</label>
+            <input id="auth-email" type="email" required autocomplete="username" placeholder="name@beispiel.de" class="badge-input w-full rounded-xl px-3.5 py-3 text-sm" />
+          </div>
+
+          <div>
+            <label for="auth-password" class="block text-xs font-medium text-zinc-300 mb-1.5">Passwort</label>
+            <div class="relative">
+              <input id="auth-password" type="password" required autocomplete="current-password" placeholder="••••••••" class="badge-input w-full rounded-xl pl-3.5 pr-11 py-3 text-sm" />
+              <button id="toggle-auth-pw" type="button" aria-label="Passwort anzeigen" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-zinc-400 hover:text-white transition-colors">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 5C6.5 5 2.3 9.2 1.4 11.3a1.8 1.8 0 0 0 0 1.4C2.3 14.8 6.5 19 12 19s9.7-4.2 10.6-6.3a1.8 1.8 0 0 0 0-1.4C21.7 9.2 17.5 5 12 5Zm0 10.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <p id="auth-error" class="hidden text-xs text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-xl px-3.5 py-2.5 leading-relaxed"></p>
+
+          <button id="auth-submit-btn" type="submit" class="btn-primary w-full py-3 rounded-xl text-sm font-semibold mt-1">
+            <span id="auth-submit-text">Anmelden</span>
+          </button>
+        </form>
+
+        <div class="pt-1 text-center text-[11px] text-zinc-500">
+          Ende-zu-Ende verschlüsselt · <span class="font-mono text-zinc-400">AES-256-GCM</span>
         </div>
       </div>
-
-      <form id="auth-form" class="space-y-4">
-        <div>
-          <label for="auth-email" class="block text-xs font-medium text-zinc-400 mb-1.5">E-Mail</label>
-          <input id="auth-email" type="email" required autocomplete="username" placeholder="name@beispiel.de" class="glass-input w-full rounded-xl px-3.5 py-2.5 text-sm" />
-        </div>
-
-        <div>
-          <label for="auth-password" class="block text-xs font-medium text-zinc-400 mb-1.5">Passwort</label>
-          <div class="relative">
-            <input id="auth-password" type="password" required autocomplete="current-password" placeholder="••••••••" class="glass-input w-full rounded-xl pl-3.5 pr-11 py-2.5 text-sm" />
-            <button id="toggle-auth-pw" type="button" aria-label="Passwort anzeigen" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-zinc-400 hover:text-white transition-colors">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 5C6.5 5 2.3 9.2 1.4 11.3a1.8 1.8 0 0 0 0 1.4C2.3 14.8 6.5 19 12 19s9.7-4.2 10.6-6.3a1.8 1.8 0 0 0 0-1.4C21.7 9.2 17.5 5 12 5Zm0 10.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg>
-            </button>
-          </div>
-        </div>
-
-        <p id="auth-error" class="hidden text-xs text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-xl px-3.5 py-2.5 leading-relaxed"></p>
-
-        <button id="auth-submit-btn" type="submit" class="btn-primary w-full py-3 rounded-full text-sm font-semibold">
-          <span id="auth-submit-text">Anmelden</span>
-        </button>
-      </form>
     </div>
   </section>
 
   <!-- =========================================
-       SCREEN 2: MASTER PASSWORD UNLOCK / SETUP (Luminous Obsidian Card)
+       SCREEN 2: MASTER PASSWORD UNLOCK / SETUP (Hanging Security Badge)
        ========================================= -->
-  <section id="lock-screen" class="hidden relative z-10 min-h-[100dvh] flex items-center justify-center p-4 sm:p-6">
-    <div id="lock-card" class="luminous-auth-card tilt-card w-full max-w-sm rounded-[1.75rem] p-6 sm:p-7 space-y-5 animate-fade-up">
-      <div class="text-center space-y-2.5">
-        <div class="w-14 h-14 rounded-2xl bg-white/[0.06] border border-white/[0.14] shadow-lg shadow-black/40 flex items-center justify-center mx-auto">
-          <svg class="w-8 h-8 text-white" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path fill-rule="evenodd" clip-rule="evenodd" d="M12 1.4L21.2 6.7V17.3L12 22.6L2.8 17.3V6.7L12 1.4ZM12 5.4C11.4 8.5 10.1 9.8 6.8 10.6C10.1 11.4 11.2 12.6 12 21.6C12.8 12.6 13.9 11.4 17.2 10.6C13.9 9.8 12.6 8.5 12 5.4Z" />
-          </svg>
-        </div>
-        <div>
-          <h1 class="text-xl font-semibold tracking-tight text-white">Valxo</h1>
-          <p id="lock-subtitle" class="text-xs text-zinc-400 mt-1 leading-relaxed">
-            Gib dein Master-Passwort ein, um deine Daten lokal zu entschlüsseln.
+  <section id="lock-screen" class="hidden lanyard-screen relative z-10 min-h-[100dvh] flex items-center justify-center px-4 pt-20 pb-8 overflow-hidden">
+    <div class="lanyard-stage animate-fade-up">
+      <div class="lanyard-strap-back" aria-hidden="true"></div>
+      <div class="lanyard-front-clip" aria-hidden="true"><div class="lanyard-strap-front"></div></div>
+
+      <div id="lock-card" class="lanyard-badge-card w-full rounded-[22px] px-6 sm:px-8 pt-14 pb-7 space-y-5">
+        <div class="lanyard-slot" aria-hidden="true"></div>
+
+        <div class="space-y-2.5 text-left">
+          <div class="inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-500">
+            <svg class="w-4 h-4 text-zinc-300" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M12 1.4L21.2 6.7V17.3L12 22.6L2.8 17.3V6.7L12 1.4ZM12 5.4C11.4 8.5 10.1 9.8 6.8 10.6C10.1 11.4 11.2 12.6 12 21.6C12.8 12.6 13.9 11.4 17.2 10.6C13.9 9.8 12.6 8.5 12 5.4Z" />
+            </svg>
+            <span>Valxo Vault</span>
+          </div>
+          <h1 class="text-2xl font-bold tracking-[-0.025em] text-white leading-tight">Tresor entsperren</h1>
+          <p id="lock-subtitle" class="text-[13px] text-zinc-400 leading-relaxed">
+            Gib dein Master-Passwort ein, um deine Daten lokal auf diesem Gerät zu entschlüsseln.
           </p>
         </div>
-      </div>
 
-      <div class="rounded-2xl bg-white/[0.035] border border-white/[0.09] px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-inner shadow-black/30">
-        <div class="min-w-0">
-          <div id="lock-user-email" class="text-xs font-medium text-white truncate">-</div>
-          <div class="flex items-center gap-1.5 mt-0.5">
-            <span class="w-1.5 h-1.5 rounded-full accent-dot anim-radar-dot accent-text shrink-0"></span>
-            <span id="lock-source-label" class="text-[10px] accent-text">Cloud bereit</span>
+        <div class="rounded-xl bg-[#19191d] border border-white/[0.075] px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div id="lock-user-email" class="text-xs font-medium text-white truncate">-</div>
+            <div class="flex items-center gap-1.5 mt-0.5">
+              <span class="w-1.5 h-1.5 rounded-full accent-dot anim-radar-dot accent-text shrink-0"></span>
+              <span id="lock-source-label" class="text-[10px] text-zinc-400">Cloud bereit</span>
+            </div>
           </div>
+          <button id="lock-logout-btn" type="button" class="btn-ghost px-3 py-1.5 rounded-lg text-[11px] font-medium shrink-0">
+            Abmelden
+          </button>
         </div>
-        <button id="lock-logout-btn" type="button" class="btn-recessed px-3 py-1.5 rounded-full text-[11px] font-medium shrink-0">
-          Abmelden
-        </button>
-      </div>
 
-      <form id="unlock-form" class="space-y-4">
-        <div>
-          <label for="master-password" class="block text-xs font-medium text-zinc-400 mb-1.5">Master-Passwort</label>
-          <div class="relative">
-            <input id="master-password" type="password" required autocomplete="off" placeholder="Master-Passwort eingeben" class="glass-input w-full rounded-xl pl-3.5 pr-11 py-2.5 text-sm" />
-            <button id="toggle-master-pw" type="button" aria-label="Passwort anzeigen" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-zinc-400 hover:text-white transition-colors">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 5C6.5 5 2.3 9.2 1.4 11.3a1.8 1.8 0 0 0 0 1.4C2.3 14.8 6.5 19 12 19s9.7-4.2 10.6-6.3a1.8 1.8 0 0 0 0-1.4C21.7 9.2 17.5 5 12 5Zm0 10.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg>
-            </button>
+        <form id="unlock-form" class="space-y-4">
+          <div>
+            <label for="master-password" class="block text-xs font-medium text-zinc-300 mb-1.5">Master-Passwort</label>
+            <div class="relative">
+              <input id="master-password" type="password" required autocomplete="off" placeholder="Master-Passwort eingeben" class="badge-input w-full rounded-xl pl-3.5 pr-11 py-3 text-sm" />
+              <button id="toggle-master-pw" type="button" aria-label="Passwort anzeigen" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-zinc-400 hover:text-white transition-colors">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 5C6.5 5 2.3 9.2 1.4 11.3a1.8 1.8 0 0 0 0 1.4C2.3 14.8 6.5 19 12 19s9.7-4.2 10.6-6.3a1.8 1.8 0 0 0 0-1.4C21.7 9.2 17.5 5 12 5Zm0 10.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg>
+              </button>
+            </div>
           </div>
+
+          <div id="confirm-pw-wrapper" class="hidden">
+            <label for="master-password-confirm" class="block text-xs font-medium text-zinc-300 mb-1.5">Master-Passwort bestätigen</label>
+            <input id="master-password-confirm" type="password" autocomplete="off" placeholder="Passwort wiederholen" class="badge-input w-full rounded-xl px-3.5 py-3 text-sm" />
+          </div>
+
+          <p id="lock-error" class="hidden text-xs text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-xl px-3.5 py-2.5 leading-relaxed"></p>
+
+          <button id="unlock-btn" type="submit" class="btn-primary w-full py-3 rounded-xl text-sm font-semibold">
+            <span id="unlock-btn-text">Entsperren</span>
+          </button>
+
+          <!-- Biometrie-Entsperren (Face ID / Windows Hello per WebAuthn-PRF, Paket 2.7) -->
+          <button id="bio-unlock-btn" type="button" class="hidden btn-ghost w-full py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 border-white/15 text-zinc-100 hover:bg-white/10">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"></path>
+              <path d="M14 13.12c0 2.38 0 6.38-1 8.88"></path>
+              <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"></path>
+              <path d="M2 12a10 10 0 0 1 18-6"></path>
+              <path d="M2 16h.01"></path>
+              <path d="M21.8 16c.2-2 .131-5.354 0-6"></path>
+              <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"></path>
+              <path d="M8.65 22c.21-.66.45-1.32.57-2"></path>
+              <path d="M9 6.8a6 6 0 0 1 9 5.2v2"></path>
+            </svg>
+            <span>Mit Face ID / Windows Hello entsperren</span>
+          </button>
+        </form>
+
+        <div id="lock-retry-wrap" class="hidden space-y-3">
+          <p id="lock-fatal-error" class="text-xs text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-xl px-3.5 py-3 leading-relaxed"></p>
+          <button id="lock-retry-btn" type="button" class="btn-primary w-full py-3 rounded-xl text-sm font-semibold">
+            Erneut verbinden
+          </button>
         </div>
 
-        <div id="confirm-pw-wrapper" class="hidden">
-          <label for="master-password-confirm" class="block text-xs font-medium text-zinc-400 mb-1.5">Master-Passwort bestätigen</label>
-          <input id="master-password-confirm" type="password" autocomplete="off" placeholder="Passwort wiederholen" class="glass-input w-full rounded-xl px-3.5 py-2.5 text-sm" />
+        <div class="pt-1 text-center text-[11px] text-zinc-500">
+          Zero-Knowledge · Schlüssel bleiben nur im RAM
         </div>
-
-        <p id="lock-error" class="hidden text-xs text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-xl px-3.5 py-2.5 leading-relaxed"></p>
-
-        <button id="unlock-btn" type="submit" class="btn-primary w-full py-3 rounded-full text-sm font-semibold">
-          <span id="unlock-btn-text">Entsperren</span>
-        </button>
-
-        <!-- Biometrie-Entsperren (Face ID / Windows Hello per WebAuthn-PRF, Paket 2.7) -->
-        <button id="bio-unlock-btn" type="button" class="hidden btn-ghost w-full py-2.5 rounded-full text-xs font-semibold flex items-center justify-center gap-2 border-white/20 text-zinc-100 hover:bg-white/10">
-          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"></path>
-            <path d="M14 13.12c0 2.38 0 6.38-1 8.88"></path>
-            <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"></path>
-            <path d="M2 12a10 10 0 0 1 18-6"></path>
-            <path d="M2 16h.01"></path>
-            <path d="M21.8 16c.2-2 .131-5.354 0-6"></path>
-            <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"></path>
-            <path d="M8.65 22c.21-.66.45-1.32.57-2"></path>
-            <path d="M9 6.8a6 6 0 0 1 9 5.2v2"></path>
-          </svg>
-          <span>Mit Face ID / Windows Hello entsperren</span>
-        </button>
-      </form>
-
-      <div id="lock-retry-wrap" class="hidden space-y-3">
-        <p id="lock-fatal-error" class="text-xs text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-xl px-3.5 py-3 leading-relaxed"></p>
-        <button id="lock-retry-btn" type="button" class="btn-primary w-full py-3 rounded-full text-sm font-semibold">
-          Erneut verbinden
-        </button>
       </div>
     </div>
   </section>
@@ -257,8 +282,8 @@
        ========================================= -->
   <div id="app-shell" class="hidden relative z-10 min-h-[100dvh] flex">
 
-    <!-- Desktop Channel Sidebar (Fest am Viewport fixiert – scrollt niemals weg!) -->
-    <aside class="hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:w-64 bg-[#0b0e12]/96 border-r border-white/[0.06] p-4 justify-between">
+    <!-- Desktop Channel Sidebar (Fest am Viewport fixiert – 100% blickdicht ohne Durchscheinen) -->
+    <aside class="hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:w-64 bg-[#07090d] border-r border-white/[0.06] p-4 justify-between">
       <div class="flex flex-col min-h-0 flex-1">
         <!-- Sidebar Brand -->
         <div class="flex items-center justify-between px-2 pt-1 pb-4 shrink-0">
@@ -279,8 +304,12 @@
         <nav id="sidebar-categories" class="flex-1 overflow-y-auto no-scrollbar space-y-4 pr-0.5" aria-label="Channels"></nav>
       </div>
 
-      <!-- Sidebar Footer Actions -->
-      <div class="pt-4 mt-3 border-t border-white/[0.06] space-y-1.5 shrink-0">
+      <!-- Sidebar Footer Actions & dezenter Sync-Status -->
+      <div class="pt-3 mt-3 border-t border-white/[0.06] space-y-1 shrink-0">
+        <div class="flex items-center gap-2 px-3 py-1.5 text-[11px] text-zinc-500">
+          <span id="sync-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-300 text-emerald-300 anim-radar-dot shrink-0"></span>
+          <span id="sync-status-label" class="truncate">Synchronisiert</span>
+        </div>
         <button id="sidebar-settings-btn" type="button" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium text-zinc-400 hover:text-white hover:bg-white/[0.05] transition-colors">
           <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M10.6 2.6a2.8 2.8 0 0 1 2.8 0l6 3.5a2.8 2.8 0 0 1 1.4 2.4v7a2.8 2.8 0 0 1-1.4 2.4l-6 3.5a2.8 2.8 0 0 1-2.8 0l-6-3.5a2.8 2.8 0 0 1-1.4-2.4v-7a2.8 2.8 0 0 1 1.4-2.4l6-3.5ZM12 8.7a3.3 3.3 0 1 0 0 6.6 3.3 3.3 0 0 0 0-6.6Z" /></svg>
           <span>Einstellungen &amp; Drive</span>
@@ -326,30 +355,24 @@
     <!-- Main Right Column -->
     <div class="flex-1 min-w-0 flex flex-col lg:pl-64">
 
-      <!-- Sticky Top Bar -->
-      <header class="sticky top-0 z-30 bg-[#090b0d]/92 backdrop-blur-md border-b border-white/[0.06] pt-safe">
-        <div class="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
-          <!-- Left: Mobile Drawer Button + Channel Title -->
-          <div class="flex items-center gap-2 sm:gap-2.5 min-w-0">
-            <button id="open-mobile-drawer-btn" type="button" aria-label="Channels öffnen" class="lg:hidden w-9 h-9 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.09] flex items-center justify-center text-zinc-200 shrink-0">
+      <!-- Sticky Top Bar (Desktop zentriert mittig, blickdicht & ohne Backdrop-Blur-Overhead) -->
+      <header class="sticky top-0 z-30 bg-[#06080d] border-b border-white/[0.06] pt-safe">
+        <div class="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between lg:justify-center gap-2 sm:gap-3">
+          <!-- Mobile Only: Drawer Button + Channel Title -->
+          <div class="flex lg:hidden items-center gap-2 min-w-0">
+            <button id="open-mobile-drawer-btn" type="button" aria-label="Channels öffnen" class="w-9 h-9 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.09] flex items-center justify-center text-zinc-200 shrink-0">
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="17" x2="15" y2="17"></line></svg>
             </button>
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5 min-w-0">
-                <span id="topbar-channel-prefix" class="accent-text font-mono text-sm font-semibold hidden">#</span>
-                <div id="topbar-title" class="text-sm sm:text-base font-semibold tracking-tight text-white leading-tight truncate">Valxo</div>
-                <button id="edit-active-channel-btn" type="button" title="Channel bearbeiten" aria-label="Channel bearbeiten" class="hidden p-1 rounded-lg text-zinc-500 hover:text-white hover:bg-white/[0.08] transition-colors shrink-0">
-                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M16.9 3.6a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3l-9.9 9.9a2.5 2.5 0 0 1-1.15.65l-3.4.85a1 1 0 0 1-1.22-1.22l.85-3.4c.1-.43.33-.83.65-1.15L16.9 3.6Z"/></svg>
-                </button>
-              </div>
-              <div class="flex items-center gap-1.5 mt-0.5">
-                <span id="sync-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-300 text-emerald-300 anim-radar-dot shrink-0"></span>
-                <span id="sync-status-label" class="text-[11px] text-zinc-400 truncate">Synchronisiert</span>
-              </div>
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span id="topbar-channel-prefix" class="accent-text font-mono text-sm font-semibold hidden">#</span>
+              <div id="topbar-title" class="text-sm font-semibold tracking-tight text-white leading-tight truncate">Valxo</div>
+              <button id="edit-active-channel-btn" type="button" title="Channel bearbeiten" aria-label="Channel bearbeiten" class="hidden p-1 rounded-lg text-zinc-500 hover:text-white hover:bg-white/[0.08] transition-colors shrink-0">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M16.9 3.6a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3l-9.9 9.9a2.5 2.5 0 0 1-1.15.65l-3.4.85a1 1 0 0 1-1.22-1.22l.85-3.4c.1-.43.33-.83.65-1.15L16.9 3.6Z"/></svg>
+              </button>
             </div>
           </div>
 
-          <!-- Center/Right: 3-Way View Mode Switcher (Chat | Karten | Galerie) -->
+          <!-- Zentrierte Topbar-Steuerung (Chat | Karten | Galerie + Tools + Neuer Eintrag) -->
           <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <div id="view-switcher" class="flex items-center p-1 rounded-full bg-white/[0.04] border border-white/[0.08]" role="tablist" aria-label="Ansichtsmodus">
               <button type="button" data-view-mode="chat" title="Chat-Modus" class="view-seg-btn px-2.5 sm:px-3 py-1.5 rounded-full text-[11px] font-medium flex items-center gap-1.5">
@@ -367,7 +390,7 @@
             </div>
 
             <!-- Auto-Clipboard-Wipe Countdown Pill (Paket 2.3) -->
-            <div id="clipboard-pill" class="hidden flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-amber-400/12 border border-amber-400/30 text-[10px] sm:text-[11px] text-amber-200 font-mono" title="Zwischenablage wird automatisch geleert">
+            <div id="clipboard-pill" class="hidden flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-amber-400/15 border border-amber-400/30 text-[10px] sm:text-[11px] text-amber-200 font-mono" title="Zwischenablage wird automatisch geleert">
               <span id="clipboard-timer">30s</span>
               <button id="clipboard-clear-btn" type="button" title="Zwischenablage sofort leeren" aria-label="Zwischenablage sofort leeren" class="hover:text-white leading-none font-sans text-xs">&times;</button>
             </div>
@@ -433,84 +456,34 @@
       <!-- Main Content -->
       <main id="main-content" class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 pt-4 pb-28 sm:pb-12 flex flex-col">
 
-        <!-- Dashboard Overview Bento Cards (mit Laser-Border, 3D-Tilt & Cloud-Orbital-Visual) -->
-        <section id="overview-cards" class="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 mb-5">
-          <div class="glass-card tilt-card rounded-2xl p-4 sm:p-5 min-w-0 flex flex-col justify-between overflow-hidden">
-            <div class="flex items-center justify-between gap-2">
-              <div class="text-[11px] font-medium text-zinc-400 truncate">Gespeicherte Einträge</div>
-              <button id="stat-expiring-btn" type="button" class="hidden text-[10px] font-medium px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-200 border border-amber-400/30 hover:bg-amber-500/25 transition-colors shrink-0">0 laufen ab</button>
-            </div>
-            <div class="flex items-baseline gap-2.5 mt-2.5">
-              <span id="stat-entries" class="text-2xl sm:text-3xl font-semibold tracking-tight text-white tabular-nums">0</span>
-              <span class="text-[10px] font-mono font-medium px-2 py-0.5 rounded-full bg-white/[0.05] accent-text border border-white/[0.1]">AES-256</span>
-            </div>
-            <div class="horizon-beam mt-3.5 opacity-60"></div>
-          </div>
-
-          <div class="glass-card tilt-card rounded-2xl p-4 sm:p-5 min-w-0 flex flex-col justify-between overflow-hidden">
-            <div class="flex items-center justify-between gap-2">
-              <div class="text-[11px] font-medium text-zinc-400 truncate">Verschlüsselte Dateien</div>
-              <button id="overview-gallery-btn" type="button" class="btn-recessed text-[10px] font-medium px-2.5 py-1 rounded-full shrink-0 inline-flex items-center gap-1">
-                <span>Galerie</span><span class="btn-arrow">→</span>
-              </button>
-            </div>
-            <div class="flex items-baseline gap-2.5 mt-2.5 min-w-0">
-              <span id="stat-files" class="text-2xl sm:text-3xl font-semibold tracking-tight text-white tabular-nums">0</span>
-              <span id="stat-files-size" class="text-xs text-zinc-400 font-mono truncate">0 B</span>
-            </div>
-            <div class="horizon-beam mt-3.5 opacity-60"></div>
-          </div>
-
-          <div class="mint-glow-card tilt-card rounded-2xl p-4 sm:p-5 col-span-2 lg:col-span-1 flex items-center justify-between gap-3 min-w-0">
-            <!-- Dekoratives Cloud-Backup Orbital Visual (Image 6) -->
-            <svg class="pointer-events-none absolute -right-5 -bottom-6 w-32 h-32 opacity-30 accent-text" viewBox="0 0 120 120" fill="none" aria-hidden="true">
-              <circle class="drive-orbital-ring" cx="68" cy="68" r="46" stroke="currentColor" stroke-width="1" stroke-dasharray="6 7" stroke-opacity="0.65"></circle>
-              <circle class="drive-orbital-ring-rev" cx="68" cy="68" r="32" stroke="currentColor" stroke-width="1" stroke-dasharray="3 5" stroke-opacity="0.45"></circle>
-              <circle cx="68" cy="68" r="20" fill="currentColor" fill-opacity="0.18"></circle>
-              <path d="M76 75H61.5a5.5 5.5 0 0 1-.4-10.98 6.8 6.8 0 0 1 13.1-1.9 4.8 4.8 0 0 1 1.8 12.88Z" fill="currentColor" fill-opacity="0.55"></path>
-            </svg>
-            <div class="relative z-10 min-w-0">
-              <div class="flex items-center gap-1.5 text-[11px] font-medium text-zinc-300">
-                <span class="w-1.5 h-1.5 rounded-full accent-dot"></span>
-                <span>Google Drive · 5 TB</span>
-              </div>
-              <div id="stat-drive-title" class="text-sm font-semibold text-white truncate mt-1.5">Nicht verbunden</div>
-              <div id="stat-drive-sub" class="text-[11px] text-zinc-400 truncate mt-0.5">Für große Dateien bis 100 GB</div>
-            </div>
-            <button id="overview-drive-btn" type="button" class="relative z-10 btn-primary px-4 py-2 rounded-full text-[11px] font-semibold shrink-0">
-              Verbinden
-            </button>
-          </div>
-        </section>
-
-        <!-- Glowing Command Search Bar + Sort (Image 6 "All-in-One Search") -->
-        <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 mb-2.5">
-          <div class="search-glow-shell flex-1 flex items-center min-w-0">
-            <svg class="w-4 h-4 text-zinc-400 ml-3.5 shrink-0 pointer-events-none" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M10.5 3a7.5 7.5 0 1 0 4.54 13.47l4.24 4.25a1.25 1.25 0 0 0 1.77-1.77l-4.25-4.24A7.5 7.5 0 0 0 10.5 3Zm-5 7.5a5 5 0 1 1 10 0 5 5 0 0 1-10 0Z" /></svg>
+        <!-- 1. GANZ OBEN: Suchleiste + Filter + Sortierung -->
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 mb-3">
+          <div class="dimension-search-pill flex-1 flex items-center min-w-0 rounded-full">
+            <svg class="w-4 h-4 text-zinc-500 ml-4 shrink-0 pointer-events-none" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M10.5 3a7.5 7.5 0 1 0 4.54 13.47l4.24 4.25a1.25 1.25 0 0 0 1.77-1.77l-4.25-4.24A7.5 7.5 0 0 0 10.5 3Zm-5 7.5a5 5 0 1 1 10 0 5 5 0 0 1-10 0Z" /></svg>
             <input
               id="search-input"
               type="search"
               placeholder="Suche nach Titel, Text, #Tag, Passwort-Label, Datei..."
               class="flex-1 min-w-0 bg-transparent border-0 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none px-3 py-2.5"
             />
-            <button id="open-quick-search-btn" type="button" title="Globale Schnellsuche (Strg+K)" aria-label="Globale Schnellsuche öffnen" class="mr-2 flex items-center gap-1 shrink-0 opacity-85 hover:opacity-100 transition-opacity">
+            <button id="open-quick-search-btn" type="button" title="Globale Schnellsuche (Strg+K)" aria-label="Globale Schnellsuche öffnen" class="mr-2.5 flex items-center gap-1 shrink-0 opacity-75 hover:opacity-100 transition-opacity">
               <kbd class="kbd-cap">Strg</kbd>
               <kbd class="kbd-cap">K</kbd>
             </button>
           </div>
           <div class="flex items-center justify-between sm:justify-end gap-2 shrink-0">
-            <button id="toggle-filter-bar-btn" type="button" aria-expanded="false" class="glass-input hover:border-white/25 rounded-xl px-3 py-2 text-xs font-medium text-zinc-200 hover:text-white inline-flex items-center gap-1.5 transition-colors shrink-0">
+            <button id="toggle-filter-bar-btn" type="button" aria-expanded="false" class="dimension-ctrl-pill rounded-full px-3.5 py-2.5 text-xs font-medium text-zinc-200 hover:text-white inline-flex items-center gap-1.5 shrink-0">
               <svg class="w-3.5 h-3.5 text-zinc-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
               <span>Filter</span>
               <span id="active-filter-badge" class="hidden text-[10px] font-mono px-1.5 py-0.5 rounded-full accent-pill-active leading-none">1</span>
             </button>
-            <select id="sort-select" aria-label="Sortierung" class="glass-input rounded-xl px-3 py-2 text-xs font-medium text-zinc-200">
+            <select id="sort-select" aria-label="Sortierung" class="dimension-ctrl-pill rounded-full px-3.5 py-2.5 text-xs font-medium text-zinc-200 cursor-pointer">
               <option value="newest">Sortieren: Neueste</option>
               <option value="title-asc">Sortieren: A–Z</option>
               <option value="size-desc">Sortieren: Größe</option>
               <option value="expiry-asc">Sortieren: Ablaufdatum</option>
             </select>
-            <span id="entry-count" class="text-xs text-zinc-400 px-1 shrink-0">0 Einträge</span>
+            <span id="entry-count" class="text-[11px] font-mono text-zinc-500 px-1.5 shrink-0">0 Einträge</span>
           </div>
         </div>
 
@@ -521,7 +494,72 @@
         <div id="tag-filter-bar" class="hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2 mb-2"></div>
 
         <!-- Mobile Quick Channel Pills -->
-        <div id="category-pills" class="lg:hidden flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 mb-3"></div>
+        <div id="category-pills" class="lg:hidden flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 mb-2.5"></div>
+
+        <!-- 2. DARUNTER: Tresor & Verschlüsselte Dateien (2-Spalten-Header) -->
+        <section id="overview-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4 mb-3.5">
+          <div class="glass-card tilt-card rounded-[24px] p-5 min-w-0 flex flex-col justify-between gap-4 overflow-hidden relative">
+            <svg class="card-chunky-icon w-[64px] h-[64px] sm:w-[70px] sm:h-[70px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M11.1 2.2L20 4.5C20.8 4.7 21.35 5.45 21.3 6.3L20.9 12.3C20.6 17.1 17.4 20.7 12.4 22.3C7.2 21.4 3.5 18.2 3.1 13.3L2.6 7.3C2.55 6.45 3.05 5.65 3.85 5.35L11.1 2.2ZM16.65 9.45L14.8 7.85L10.75 12.55L8.65 10.75L7.05 12.6L11 16L16.65 9.45Z"/>
+            </svg>
+            <div class="relative z-10 pr-20">
+              <div class="text-[10px] font-semibold uppercase tracking-[0.13em] text-zinc-500 truncate">Tresor · Einträge</div>
+            </div>
+            <div class="relative z-10 flex items-end justify-between gap-2">
+              <div class="flex items-baseline gap-2.5 min-w-0">
+                <span id="stat-entries" class="stat-number-glow text-3xl font-bold tracking-tight tabular-nums">0</span>
+                <span class="text-[10px] font-mono accent-text opacity-80 truncate">AES-256-GCM</span>
+              </div>
+              <button id="stat-expiring-btn" type="button" class="hidden text-[10px] font-medium px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-200 border border-amber-400/30 hover:bg-amber-500/25 transition-colors shrink-0">0 laufen ab</button>
+            </div>
+          </div>
+
+          <div class="glass-card tilt-card rounded-[24px] p-5 min-w-0 flex flex-col justify-between gap-4 overflow-hidden relative">
+            <svg class="card-chunky-icon w-[64px] h-[64px] sm:w-[70px] sm:h-[70px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M2.2 5.4L8.7 4.7C9.45 4.62 10.18 4.98 10.58 5.62L11.6 7.15L19.8 6.25C20.95 6.12 22 6.95 22.12 8.1L23.1 17.1C23.22 18.25 22.4 19.3 21.25 19.42L4.25 21.28C3.1 21.4 2.05 20.58 1.92 19.42L0.85 7.42C0.72 6.32 1.45 5.48 2.2 5.4ZM6.4 13.2L17.4 12L17.65 14.2L6.65 15.4L6.4 13.2Z"/>
+            </svg>
+            <div class="relative z-10 pr-20">
+              <div class="text-[10px] font-semibold uppercase tracking-[0.13em] text-zinc-500 truncate">Verschlüsselte Dateien</div>
+            </div>
+            <div class="relative z-10 flex items-end justify-between gap-2 min-w-0">
+              <div class="flex items-baseline gap-2.5 min-w-0">
+                <span id="stat-files" class="stat-number-glow text-3xl font-bold tracking-tight tabular-nums">0</span>
+                <span id="stat-files-size" class="text-xs text-zinc-400 font-mono truncate">0 B</span>
+              </div>
+              <button id="overview-gallery-btn" type="button" class="btn-recessed text-[11px] font-medium px-3 py-1.5 rounded-full shrink-0 inline-flex items-center gap-1">
+                <span>Galerie</span><span class="btn-arrow">→</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. EIGENER VOLLBREITEN-BEREICH NUR FÜR GOOGLE DRIVE -->
+        <section id="drive-hero-section" class="mb-5">
+          <div class="mint-glow-card drive-hero-card tilt-card rounded-[24px] p-5 sm:p-6 min-w-0 relative overflow-hidden">
+            <div class="drive-edge-beam drive-edge-top" aria-hidden="true"></div>
+            <div class="drive-edge-beam drive-edge-bottom" aria-hidden="true"></div>
+            <!-- Schwebendes Doppel-Stern-Icon oben rechts frei & unbedeckt -->
+            <svg class="card-chunky-icon sparkle-float w-[74px] h-[74px] sm:w-[86px] sm:h-[86px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M10.4 4.2C11.1 9.1 13.1 11.1 18 11.8C13.1 12.5 11.1 14.5 10.4 19.4C9.7 14.5 7.7 12.5 2.8 11.8C7.7 11.1 9.7 9.1 10.4 4.2Z"/>
+              <path d="M18.6 1.8C18.95 4.1 19.9 5.05 22.2 5.4C19.9 5.75 18.95 6.7 18.6 9C18.25 6.7 17.3 5.75 15 5.4C17.3 5.05 18.25 4.1 18.6 1.8Z"/>
+            </svg>
+            <div class="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4 pr-0 sm:pr-24">
+              <div class="min-w-0 space-y-1.5">
+                <div class="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400">
+                  <span class="w-2 h-2 rounded-full accent-dot anim-radar-dot accent-text shrink-0"></span>
+                  <span>Google Drive · 5 TB Cloud-Tresor</span>
+                </div>
+                <div id="stat-drive-title" class="entry-title-accent text-xl sm:text-2xl font-bold tracking-tight truncate">Nicht verbunden</div>
+                <div id="stat-drive-sub" class="text-xs sm:text-[13px] text-zinc-400 truncate">Für große verschlüsselte Dateien bis 100 GB · Zero-Knowledge VLX2-Streaming</div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button id="overview-drive-btn" type="button" class="btn-primary px-5 py-2.5 rounded-full text-xs font-semibold shrink-0">
+                  Verbinden
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
 
         <!-- Papierkorb-Hinweis-Banner (nur im Papierkorb sichtbar) -->
         <div id="trash-banner" class="hidden glass-card rounded-2xl px-4 py-3 mb-4 flex flex-wrap items-center justify-between gap-3 border-rose-500/20">
@@ -574,7 +612,7 @@
       </main>
 
       <!-- STICKY CHAT COMPOSER (nur im Chat-Modus aktiv) -->
-      <div id="chat-composer" class="hidden fixed bottom-0 left-0 lg:left-64 right-0 z-30 bg-[#0b0e11]/96 border-t border-white/[0.08] px-3 sm:px-6 pt-2.5 pb-safe">
+      <div id="chat-composer" class="hidden fixed bottom-0 left-0 lg:left-64 right-0 z-30 bg-[#07090d] border-t border-white/[0.08] px-3 sm:px-6 pt-2.5 pb-safe">
         <div class="max-w-4xl mx-auto space-y-2">
 
           <!-- Upload-Fortschritt im Chat -->
@@ -647,7 +685,7 @@
     </div>
 
     <!-- Mobile Bottom Navigation (Karten- & Galerie-Modus) -->
-    <nav id="mobile-bottom-nav" class="sm:hidden fixed bottom-0 left-0 right-0 z-30 bg-[#0d1013]/96 border-t border-white/[0.08] pb-safe">
+    <nav id="mobile-bottom-nav" class="sm:hidden fixed bottom-0 left-0 right-0 z-30 bg-[#07090d] border-t border-white/[0.08] pb-safe">
       <div class="grid grid-cols-3 items-center h-16 px-4">
         <button id="mob-nav-vault" type="button" class="flex flex-col items-center justify-center gap-1 text-white">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -676,7 +714,7 @@
   <!-- =========================================
        MODAL: CHANNEL CREATE / EDIT (Discord-Style)
        ========================================= -->
-  <div id="channel-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#040609]/82 px-0 sm:p-4 modal-overlay">
+  <div id="channel-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#040609]/80 px-0 sm:p-4 modal-overlay">
     <div class="glass modal-sheet w-full max-w-md rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden animate-fade-up border-b-0 sm:border-b">
       <div class="shrink-0 flex items-center justify-between gap-3 px-5 py-4 border-b border-white/[0.08] bg-[#12161a]/95">
         <h2 id="channel-modal-title" class="text-base font-semibold text-white truncate">Neuer Channel</h2>
@@ -750,9 +788,39 @@
   </div>
 
   <!-- =========================================
+       MODAL: ENTRY DETAIL VIEW (öffnet auf Klick aus der Übersicht)
+       ========================================= -->
+  <div id="entry-detail-modal" class="hidden fixed inset-0 z-[45] flex items-end sm:items-center justify-center bg-[#03050a]/70 px-0 sm:p-4 modal-overlay">
+    <div class="glass modal-sheet relative w-full max-w-2xl rounded-t-3xl sm:rounded-[26px] flex flex-col overflow-hidden animate-fade-up border-b-0 sm:border-b border-white/[0.11]">
+      <div id="entry-detail-watermark" class="pointer-events-none"></div>
+      <div class="relative z-10 shrink-0 flex items-start justify-between gap-3 px-5 sm:px-6 py-4 sm:py-5 border-b border-white/[0.08] bg-[#101013]/95">
+        <div class="min-w-0 flex-1">
+          <h2 id="entry-detail-title" class="stealth-target entry-title-accent text-lg sm:text-xl font-bold tracking-[-0.02em] leading-snug break-words">Eintrag</h2>
+          <div id="entry-detail-meta" class="flex items-center gap-2 flex-wrap mt-1.5 text-[10px] font-semibold uppercase tracking-[0.11em] text-zinc-500"></div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="entry-detail-pin-btn" type="button" title="Anheften" aria-label="Anheften" class="w-9 h-9 rounded-xl bg-white/[0.05] hover:bg-white/[0.12] border border-white/10 flex items-center justify-center text-zinc-300 hover:text-white transition-colors"></button>
+          <button id="entry-detail-edit-btn" type="button" title="Bearbeiten" aria-label="Bearbeiten" class="px-3 h-9 rounded-xl bg-white/[0.06] hover:bg-white/[0.13] border border-white/10 inline-flex items-center gap-1.5 text-xs font-medium text-zinc-200 hover:text-white transition-colors">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M16.9 3.6a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3l-9.9 9.9a2.5 2.5 0 0 1-1.15.65l-3.4.85a1 1 0 0 1-1.22-1.22l.85-3.4c.1-.43.33-.83.65-1.15L16.9 3.6Z"/><rect x="13" y="19" width="7.5" height="2" rx="1"/></svg>
+            <span class="hidden sm:inline">Bearbeiten</span>
+          </button>
+          <button id="close-entry-detail-modal" type="button" aria-label="Schließen" class="w-9 h-9 rounded-xl bg-white/[0.06] hover:bg-white/[0.14] border border-white/10 flex items-center justify-center text-zinc-200 hover:text-white transition-colors shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="entry-detail-body" class="relative z-10 flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 sm:p-6 space-y-4 pb-safe"></div>
+    </div>
+  </div>
+
+  <!-- =========================================
        MODAL: ENTRY CREATE / EDIT (Aufgeräumt & Modular!)
        ========================================= -->
-  <div id="entry-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#040609]/82 px-0 sm:p-4 modal-overlay">
+  <div id="entry-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#03050a]/70 px-0 sm:p-4 modal-overlay">
     <div class="glass modal-sheet w-full max-w-lg rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden animate-fade-up border-b-0 sm:border-b">
       <div class="shrink-0 flex items-center justify-between gap-3 px-5 py-4 border-b border-white/[0.08] bg-[#12161a]/95">
         <h2 id="entry-modal-title" class="text-base font-semibold text-white truncate">Neuer Eintrag</h2>
@@ -773,16 +841,28 @@
           <div id="entry-templates-bar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
         </div>
 
-        <!-- Kernfelder: Titel & Channel (immer sichtbar) -->
+        <!-- Kernfelder: Icon + Titel & Channel (immer sichtbar) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label for="entry-title" class="block text-xs font-medium text-zinc-400 mb-1.5">Titel</label>
-            <input id="entry-title" type="text" required placeholder="z. B. Schnelle Notiz oder Liste" class="glass-input w-full rounded-xl px-3.5 py-2.5 text-sm" />
+            <label for="entry-title" class="block text-xs font-medium text-zinc-400 mb-1.5">Titel &amp; Icon</label>
+            <div class="flex items-center gap-2">
+              <button id="entry-icon-btn" type="button" title="Kachel-Icon auswählen" aria-label="Kachel-Icon auswählen" aria-expanded="false" class="glass-input hover:border-white/25 w-10 h-10 rounded-xl flex items-center justify-center text-zinc-200 hover:text-white transition-colors shrink-0"></button>
+              <input id="entry-title" type="text" required placeholder="z. B. Schnelle Notiz oder Liste" class="glass-input flex-1 min-w-0 rounded-xl px-3.5 py-2.5 text-sm" />
+            </div>
           </div>
           <div>
             <label for="entry-category" class="block text-xs font-medium text-zinc-400 mb-1.5">Channel</label>
             <select id="entry-category" class="glass-input w-full rounded-xl px-3.5 py-2.5 text-sm"></select>
           </div>
+        </div>
+
+        <!-- Einklappbarer Kachel-Icon-Picker (wird oben rechts leicht transparent auf der Kachel gezeigt) -->
+        <div id="entry-icon-picker" class="hidden rounded-2xl bg-white/[0.025] border border-white/[0.08] p-3 space-y-2.5 animate-fade-up">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Kachel-Icon (oben rechts)</span>
+            <button id="entry-icon-auto-btn" type="button" class="text-[10px] font-medium px-2.5 py-1 rounded-full border transition-colors">Auto</button>
+          </div>
+          <div id="entry-icon-grid" class="grid grid-cols-8 gap-1.5"></div>
         </div>
 
         <!-- Modulare Baustein- / Bereichs-Toggles (Neu & Bearbeiten aufgeräumt steuern) -->
@@ -960,7 +1040,7 @@
   <!-- =========================================
        MODAL: SETTINGS, SYNC & BACKUP (Mobile-Safe!)
        ========================================= -->
-  <div id="settings-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#040609]/82 px-0 sm:p-4 modal-overlay">
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#040609]/80 px-0 sm:p-4 modal-overlay">
     <div class="glass modal-sheet w-full max-w-lg rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden animate-fade-up border-b-0 sm:border-b">
       <div class="shrink-0 flex items-center justify-between gap-3 px-5 py-4 border-b border-white/[0.08] bg-[#12161a]/95">
         <h2 class="text-base font-semibold text-white truncate">Einstellungen &amp; Sync</h2>
@@ -1218,7 +1298,7 @@
   <!-- =========================================
        MODAL: FILE VIEWER (Galerie-Navigation, Swipe & Image-Zoom, Paket 3.1)
        ========================================= -->
-  <div id="viewer-modal" class="hidden fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-[#040609]/88 px-0 sm:p-4 modal-overlay">
+  <div id="viewer-modal" class="hidden fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-[#040609]/90 px-0 sm:p-4 modal-overlay">
     <div class="glass modal-sheet w-full max-w-4xl rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden animate-fade-up border-b-0 sm:border-b">
       <div class="shrink-0 flex items-center justify-between gap-2.5 px-4 sm:px-5 py-3.5 border-b border-white/[0.08] bg-[#12161a]/95">
         <div class="min-w-0 flex-1">
@@ -1340,7 +1420,7 @@
   <!-- =========================================
        MODAL: GLOBALE SCHNELLSUCHE (Strg+K / Cmd+K)
        ========================================= -->
-  <div id="quick-search-modal" class="hidden fixed inset-0 z-[65] flex items-start justify-center bg-[#040609]/82 p-3 sm:pt-20 modal-overlay">
+  <div id="quick-search-modal" class="hidden fixed inset-0 z-[65] flex items-start justify-center bg-[#040609]/80 p-3 sm:pt-20 modal-overlay">
     <div class="glass modal-sheet w-full max-w-xl rounded-3xl flex flex-col overflow-hidden animate-fade-up border border-white/[0.12]">
       <div class="shrink-0 flex items-center gap-2.5 px-4 py-3.5 border-b border-white/[0.08] bg-[#12161a]/95">
         <svg class="w-4 h-4 text-zinc-400 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M10.5 3a7.5 7.5 0 1 0 4.54 13.47l4.24 4.25a1.25 1.25 0 0 0 1.77-1.77l-4.25-4.24A7.5 7.5 0 0 0 10.5 3Zm-5 7.5a5 5 0 1 1 10 0 5 5 0 0 1-10 0Z" /></svg>
@@ -1358,7 +1438,7 @@
   <!-- =========================================
        GLOBAL DRAG & DROP OVERLAY (Paket 1.7)
        ========================================= -->
-  <div id="global-drop-overlay" class="hidden fixed inset-0 z-[80] bg-[#040609]/86 flex items-center justify-center p-6 pointer-events-none">
+  <div id="global-drop-overlay" class="hidden fixed inset-0 z-[80] bg-[#040609]/85 flex items-center justify-center p-6 pointer-events-none">
     <div class="global-drop-box max-w-md w-full rounded-3xl p-8 text-center space-y-3 animate-fade-up">
       <div class="w-14 h-14 rounded-2xl bg-white/[0.07] border border-white/15 flex items-center justify-center mx-auto accent-text">
         <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1377,7 +1457,7 @@
   <!-- =========================================
        MODAL: MASTER-PASSWORT ÄNDERN (DEK v2, Paket 2.1)
        ========================================= -->
-  <div id="change-pw-modal" class="hidden fixed inset-0 z-[65] flex items-end sm:items-center justify-center bg-[#040609]/82 px-0 sm:p-4 modal-overlay">
+  <div id="change-pw-modal" class="hidden fixed inset-0 z-[65] flex items-end sm:items-center justify-center bg-[#040609]/80 px-0 sm:p-4 modal-overlay">
     <div class="glass modal-sheet w-full max-w-md rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden animate-fade-up border-b-0 sm:border-b">
       <div class="shrink-0 flex items-center justify-between gap-3 px-5 py-4 border-b border-white/[0.08] bg-[#12161a]/95">
         <h2 class="text-base font-semibold text-white truncate">Master-Passwort ändern</h2>
@@ -1417,7 +1497,7 @@
   <!-- =========================================
        MODAL: PASSWORT- & PIN-GENERATOR (Paket 2.5)
        ========================================= -->
-  <div id="pwgen-modal" class="hidden fixed inset-0 z-[68] flex items-end sm:items-center justify-center bg-[#040609]/82 px-0 sm:p-4 modal-overlay">
+  <div id="pwgen-modal" class="hidden fixed inset-0 z-[68] flex items-end sm:items-center justify-center bg-[#040609]/80 px-0 sm:p-4 modal-overlay">
     <div class="glass modal-sheet w-full max-w-md rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden animate-fade-up border-b-0 sm:border-b">
       <div class="shrink-0 flex items-center justify-between gap-3 px-5 py-4 border-b border-white/[0.08] bg-[#12161a]/95">
         <h2 class="text-base font-semibold text-white truncate">Passwort- &amp; PIN-Generator</h2>
@@ -1489,7 +1569,7 @@
   <!-- =========================================
        MODAL: OFFLINE-SICHERHEITS-CHECK (Paket 2.5)
        ========================================= -->
-  <div id="security-audit-modal" class="hidden fixed inset-0 z-[66] flex items-end sm:items-center justify-center bg-[#040609]/82 px-0 sm:p-4 modal-overlay">
+  <div id="security-audit-modal" class="hidden fixed inset-0 z-[66] flex items-end sm:items-center justify-center bg-[#040609]/80 px-0 sm:p-4 modal-overlay">
     <div class="glass modal-sheet w-full max-w-lg rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden animate-fade-up border-b-0 sm:border-b">
       <div class="shrink-0 flex items-center justify-between gap-3 px-5 py-4 border-b border-white/[0.08] bg-[#12161a]/95">
         <h2 class="text-base font-semibold text-white truncate">Offline-Sicherheits-Check</h2>
@@ -1504,7 +1584,7 @@
   <!-- =========================================
        MODAL: DRUCKBARES NOTFALL- & RECOVERY-KIT (Paket 2.8)
        ========================================= -->
-  <div id="recovery-kit-modal" class="hidden fixed inset-0 z-[67] flex items-end sm:items-center justify-center bg-[#040609]/86 px-0 sm:p-4 modal-overlay">
+  <div id="recovery-kit-modal" class="hidden fixed inset-0 z-[67] flex items-end sm:items-center justify-center bg-[#040609]/85 px-0 sm:p-4 modal-overlay">
     <div class="glass modal-sheet w-full max-w-2xl rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden animate-fade-up border-b-0 sm:border-b">
       <div class="no-print shrink-0 flex items-center justify-between gap-3 px-5 py-4 border-b border-white/[0.08] bg-[#12161a]/95">
         <h2 class="text-base font-semibold text-white truncate">Notfall- &amp; Recovery-Kit</h2>
@@ -1524,7 +1604,7 @@
   <!-- =========================================
        MODAL: OFFLINE QR-CODE (WLAN / SEPA GIROCODE / FELD, Paket 3.6)
        ========================================= -->
-  <div id="qr-modal" class="hidden fixed inset-0 z-[68] flex items-end sm:items-center justify-center bg-[#040609]/86 px-0 sm:p-4 modal-overlay">
+  <div id="qr-modal" class="hidden fixed inset-0 z-[68] flex items-end sm:items-center justify-center bg-[#040609]/85 px-0 sm:p-4 modal-overlay">
     <div class="glass modal-sheet w-full max-w-md rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden animate-fade-up border-b-0 sm:border-b">
       <div class="shrink-0 flex items-center justify-between gap-3 px-5 py-4 border-b border-white/[0.08] bg-[#12161a]/95">
         <div class="min-w-0">
@@ -1544,7 +1624,7 @@
 
         <div class="flex flex-col items-center gap-2.5">
           <div id="qr-svg-box" class="w-56 h-56 rounded-2xl bg-white p-2.5 shadow-2xl border border-white/15 flex items-center justify-center overflow-hidden"></div>
-          <div id="qr-secret-warn" class="hidden text-[10px] text-amber-200 bg-amber-500/12 border border-amber-400/25 rounded-full px-3 py-1">
+          <div id="qr-secret-warn" class="hidden text-[10px] text-amber-200 bg-amber-500/15 border border-amber-400/25 rounded-full px-3 py-1">
             Hinweis: Geheimwert ist im QR-Code scanbar enthalten
           </div>
           <p id="qr-error" class="hidden text-xs text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-xl px-3 py-2 text-center w-full"></p>
@@ -1621,7 +1701,7 @@
   <!-- =========================================
        MODAL: MULTI-FOTO -> PDF ERSTELLEN (Lokal im Browser, Paket 3.4)
        ========================================= -->
-  <div id="pdf-builder-modal" class="hidden fixed inset-0 z-[68] flex items-end sm:items-center justify-center bg-[#040609]/86 px-0 sm:p-4 modal-overlay">
+  <div id="pdf-builder-modal" class="hidden fixed inset-0 z-[68] flex items-end sm:items-center justify-center bg-[#040609]/85 px-0 sm:p-4 modal-overlay">
     <div class="glass modal-sheet w-full max-w-lg rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden animate-fade-up border-b-0 sm:border-b">
       <div class="shrink-0 flex items-center justify-between gap-3 px-5 py-4 border-b border-white/[0.08] bg-[#12161a]/95">
         <div class="min-w-0">
@@ -1676,7 +1756,7 @@
   <!-- =========================================
        MODAL: VERSCHLÜSSELTE AUDIO-SPRACHNOTIZ (Paket 3.5)
        ========================================= -->
-  <div id="voice-recorder-modal" class="hidden fixed inset-0 z-[68] flex items-end sm:items-center justify-center bg-[#040609]/86 px-0 sm:p-4 modal-overlay">
+  <div id="voice-recorder-modal" class="hidden fixed inset-0 z-[68] flex items-end sm:items-center justify-center bg-[#040609]/85 px-0 sm:p-4 modal-overlay">
     <div class="glass modal-sheet w-full max-w-md rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden animate-fade-up border-b-0 sm:border-b">
       <div class="shrink-0 flex items-center justify-between gap-3 px-5 py-4 border-b border-white/[0.08] bg-[#12161a]/95">
         <div class="min-w-0">
@@ -1736,7 +1816,7 @@
   <!-- =========================================
        MODAL: SPEICHER-ANALYSE & DRIVE-MANAGER (Paket 3.7)
        ========================================= -->
-  <div id="storage-manager-modal" class="hidden fixed inset-0 z-[66] flex items-end sm:items-center justify-center bg-[#040609]/86 px-0 sm:p-4 modal-overlay">
+  <div id="storage-manager-modal" class="hidden fixed inset-0 z-[66] flex items-end sm:items-center justify-center bg-[#040609]/85 px-0 sm:p-4 modal-overlay">
     <div class="glass modal-sheet w-full max-w-xl rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden animate-fade-up border-b-0 sm:border-b">
       <div class="shrink-0 flex items-center justify-between gap-3 px-5 py-4 border-b border-white/[0.08] bg-[#12161a]/95">
         <div class="min-w-0">
@@ -1775,7 +1855,7 @@
   <!-- =========================================
        MODAL: FIRESTORE SKALIERUNG / MULTI-CHANNEL MIGRATION (Paket 4)
        ========================================= -->
-  <div id="migration-modal" class="hidden fixed inset-0 z-[67] flex items-end sm:items-center justify-center bg-[#040609]/86 px-0 sm:p-4 modal-overlay">
+  <div id="migration-modal" class="hidden fixed inset-0 z-[67] flex items-end sm:items-center justify-center bg-[#040609]/85 px-0 sm:p-4 modal-overlay">
     <div class="glass modal-sheet w-full max-w-xl rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden animate-fade-up border-b-0 sm:border-b">
       <div class="shrink-0 flex items-center justify-between gap-3 px-5 py-4 border-b border-white/[0.08] bg-[#12161a]/95">
         <div class="min-w-0">
@@ -1831,7 +1911,7 @@
   <!-- =========================================
        CONFIRM MODAL (No native confirm/alert)
        ========================================= -->
-  <div id="confirm-modal" class="hidden fixed inset-0 z-[70] flex items-center justify-center bg-[#040609]/82 p-4">
+  <div id="confirm-modal" class="hidden fixed inset-0 z-[70] flex items-center justify-center bg-[#040609]/75 p-4 modal-overlay">
     <div class="glass w-full max-w-sm rounded-3xl p-6 animate-fade-up">
       <h3 id="confirm-title" class="text-base font-semibold text-white">Bestätigen</h3>
       <p id="confirm-message" class="text-xs text-zinc-400 mt-2 leading-relaxed">Bist du sicher?</p>
